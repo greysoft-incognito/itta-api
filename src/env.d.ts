@@ -1,3 +1,5 @@
+// import type { User as AppUser } from './app/models/User'
+
 declare module 'resora' {
   interface Config {
     stubs: {
@@ -6,6 +8,26 @@ declare module 'resora' {
       model: string;
       apiResource: string;
     };
+  }
+}
+
+declare module '@arkstack/auth' {
+  interface User {
+    id: string
+  }
+}
+
+declare module 'clear-router/types/h3' {
+  interface HttpRequest {
+    rawBody?: Buffer | undefined;
+  }
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      rawBody?: Buffer | undefined;
+    }
   }
 }
 

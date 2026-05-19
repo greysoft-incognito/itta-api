@@ -1,8 +1,9 @@
-import { Resource, ResourceCollection } from 'resora'
-
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { Hash } from '@arkstack/common'
 import { User } from 'src/app/models/User'
+import UserCollection from 'src/app/http/resources/UserCollection'
+import UserResource from 'src/app/http/resources/UserResource'
 
 /**
  * UserController
@@ -16,7 +17,7 @@ export default class UserController extends BaseController {
   async index () {
     const users = await User.query().paginate(5)
 
-    return new ResourceCollection(users)
+    return new UserCollection(users)
       .additional({
         status: 'success',
         message: 'OK',
@@ -33,7 +34,7 @@ export default class UserController extends BaseController {
    */
   @Bind()
   async show (user: User) {
-    return new Resource(user)
+    return new UserResource(user)
       .additional({
         status: 'success',
         message: 'OK',
@@ -49,7 +50,16 @@ export default class UserController extends BaseController {
    * @param res
    */
   async create () {
-    return new Resource({ data: {} })
+    const body = {
+      ...this.body,
+      password: await Hash.make(String(this.body.password)),
+    }
+
+    const data = await User.query().create({
+      data: body,
+    })
+
+    return new UserResource(data)
       .additional({
         status: 'success',
         message: 'New User created successfully',
@@ -64,13 +74,13 @@ export default class UserController extends BaseController {
    *
    * @param res
    */
-  async update () {
-    const data = await this.validate({
-      name: 'string|required',
-      age: 'numeric|required|min:30',
+  @Bind()
+  async update (user: User) {
+    await user.update({
+      data: this.body,
     })
 
-    return new Resource({ data })
+    return new UserResource(user)
       .additional({
         status: 'success',
         message: 'User updated successfully',
@@ -85,14 +95,10 @@ export default class UserController extends BaseController {
    *
    * @param res
    */
-  async destroy () {
-    return new Resource({ data: {} })
-      .additional({
-        status: 'success',
-        message: 'User deleted successfully',
-        code: 202,
-      })
-      .response()
-      .setStatusCode(202)
+  @Bind()
+  async destroy (user: User) {
+    await user.delete()
+
+    return this.ctx.res.status(204).send()
   }
 }

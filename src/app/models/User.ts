@@ -5,9 +5,11 @@ import { UserTwoFactor } from './UserTwoFactor'
 import { UserFactory } from 'src/database/factories/UserFactory'
 
 export class User extends BaseUser {
+    declare id: string
     declare email: string
     declare password: string
     declare name: string
+    declare role: string
     declare createdAt: Date
     declare updatedAt: Date
 
