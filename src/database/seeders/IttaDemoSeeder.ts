@@ -3,7 +3,7 @@ import { Bid } from 'src/app/models/Bid'
 import { CustomerProfile } from 'src/app/models/CustomerProfile'
 import { Design } from 'src/app/models/Design'
 import { Fabric } from 'src/app/models/Fabric'
-import { FashioneerProfile } from 'src/app/models/FashioneerProfile'
+import { Fashioneer } from 'src/app/models/Fashioneer'
 import { Job } from 'src/app/models/Job'
 import { Measurement } from 'src/app/models/Measurement'
 import { Seeder } from '@arkstack/database'
@@ -67,7 +67,7 @@ export class IttaDemoSeeder extends Seeder {
             },
         ], 'id')
 
-        await FashioneerProfile.query().upsert([
+        await Fashioneer.query().upsert([
             {
                 id: profileIds.esther,
                 userId: userIds.esther,

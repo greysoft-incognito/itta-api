@@ -13,8 +13,9 @@ export default class SewRequestController extends BaseController {
      */
     async index () {
         const query = SewRequest.query().orderBy({ id: 'asc' })
+        const user = this.ctx.req.user!
 
-        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
+        if (user.role === 'customer') query.whereKey('userId', user.id)
         if (this.query.status) query.whereKey('status', String(this.query.status))
         if (this.query.excludeStatus) query.whereKeyNot('status', String(this.query.excludeStatus))
         if (this.query.limit) query.limit(Number(this.query.limit))
@@ -48,7 +49,6 @@ export default class SewRequestController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['required', 'string'],
             title: ['required', 'string'],
             notes: ['nullable', 'string'],
             images: ['nullable', 'array'],
@@ -66,7 +66,10 @@ export default class SewRequestController extends BaseController {
             location: ['nullable', 'string'],
         })
 
-        const sewRequest = await new SewRequest().fill(data).save()
+        const sewRequest = await new SewRequest().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
         return new SewRequestResource(sewRequest).additional({
             status: 'success',
@@ -84,7 +87,6 @@ export default class SewRequestController extends BaseController {
     @Bind()
     async update (sewrequest: SewRequest) {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             title: ['nullable', 'string'],
             notes: ['nullable', 'string'],
             images: ['nullable', 'array'],

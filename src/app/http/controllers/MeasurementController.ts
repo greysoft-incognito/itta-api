@@ -14,8 +14,8 @@ export default class MeasurementController extends BaseController {
     async index () {
         const query = Measurement.query().orderBy({ id: 'asc' })
 
-        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
         if (this.query.code) query.whereKey('code', String(this.query.code))
+        else query.whereKey('userId', this.ctx.req.user!.id)
 
         return new MeasurementCollection(await query.get()).additional({
             status: 'success',
@@ -46,13 +46,15 @@ export default class MeasurementController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['required', 'string'],
             label: ['required', 'string'],
             values: ['required', 'object'],
             code: ['nullable', 'string'],
             photoUrl: ['nullable', 'string'],
         })
-        const measurement = await new Measurement().fill(data).save()
+        const measurement = await new Measurement().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
         return new MeasurementResource(measurement).additional({
             status: 'success',
@@ -70,7 +72,6 @@ export default class MeasurementController extends BaseController {
     @Bind()
     async update (measurement: Measurement) {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             label: ['nullable', 'string'],
             values: ['nullable', 'object'],
             code: ['nullable', 'string'],

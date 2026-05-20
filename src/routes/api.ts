@@ -3,13 +3,14 @@ import BidController from 'src/app/http/controllers/BidController'
 import CustomerProfileController from 'src/app/http/controllers/CustomerProfileController'
 import DesignController from 'src/app/http/controllers/DesignController'
 import FabricController from 'src/app/http/controllers/FabricController'
-import FashioneerProfileController from 'src/app/http/controllers/FashioneerProfileController'
+import FashioneerController from 'src/app/http/controllers/FashioneerController'
 import JobController from 'src/app/http/controllers/JobController'
 import MeasurementController from 'src/app/http/controllers/MeasurementController'
 import NotificationController from 'src/app/http/controllers/NotificationController'
 import { Router } from '@arkstack/driver-express'
 import SewRequestController from 'src/app/http/controllers/SewRequestController'
 import UserController from 'src/app/http/controllers/UserController'
+import { auth } from '@arkstack/driver-express/middlewares'
 import { importFile } from '@arkstack/common'
 import { join } from 'node:path'
 import { readdir } from 'node:fs/promises'
@@ -19,16 +20,19 @@ Router.get('/', () => {
 })
 
 Router.apiResource('/users', UserController)
-Router.apiResource('/customer-profiles', CustomerProfileController)
-Router.apiResource('/fashioneer-profiles', FashioneerProfileController)
+Router.apiResource('/customer-profiles', CustomerProfileController, {
+  middlewares: [auth]
+})
+Router.apiResource('/fashioneers', FashioneerController)
 Router.apiResource('/designs', DesignController)
 Router.apiResource('/fabrics', FabricController)
-Router.apiResource('/requests', SewRequestController)
+Router.get('/customer/profile/:id', [CustomerProfileController, 'show'], [auth])
+Router.apiResource('/requests', SewRequestController, { middlewares: [auth] })
 Router.apiResource('/bids', BidController)
 Router.apiResource('/jobs', JobController)
-Router.apiResource('/measurements', MeasurementController)
-Router.apiResource('/notifications', NotificationController)
-Router.apiResource('/activities', ActivityController)
+Router.apiResource('/measurements', MeasurementController, { middlewares: [auth] })
+Router.apiResource('/notifications', NotificationController, { middlewares: [auth] })
+Router.apiResource('/activities', ActivityController, { middlewares: [auth] })
 
 await Router.group('/', async () => {
   const files = await readdir(join(process.cwd(), 'src/routes'), {

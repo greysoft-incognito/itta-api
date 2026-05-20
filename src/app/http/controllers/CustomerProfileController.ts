@@ -12,7 +12,11 @@ export default class CustomerProfileController extends BaseController {
      * Get all resource from the database
      */
     async index () {
-        return new CustomerProfileCollection(await CustomerProfile.query().orderBy({ id: 'asc' }).get()).additional({
+        const query = CustomerProfile.query().orderBy({ id: 'asc' })
+
+        if (this.ctx.req.user) query.whereKey('userId', this.ctx.req.user.id)
+
+        return new CustomerProfileCollection(await query.get()).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -41,7 +45,6 @@ export default class CustomerProfileController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             name: ['required', 'string'],
             location: ['required', 'string'],
             email: ['nullable', 'email'],
@@ -52,7 +55,10 @@ export default class CustomerProfileController extends BaseController {
             birthday: ['nullable', 'string'],
             countryRegion: ['nullable', 'string'],
         })
-        const customerProfile = await new CustomerProfile().fill(data).save()
+        const customerProfile = await new CustomerProfile().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
         return new CustomerProfileResource(customerProfile).additional({
             status: 'success',
@@ -70,7 +76,6 @@ export default class CustomerProfileController extends BaseController {
     @Bind()
     async update (customerprofile: CustomerProfile) {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             name: ['nullable', 'string'],
             location: ['nullable', 'string'],
             email: ['nullable', 'email'],

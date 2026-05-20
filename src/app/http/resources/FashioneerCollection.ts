@@ -1,18 +1,18 @@
-import FashioneerProfileResource from './FashioneerProfileResource'
+import FashioneerResource from './FashioneerResource'
 import { ResourceCollection } from 'resora'
 
 /**
  * FashioneerProfileCollection
  */
-export default class FashioneerProfileCollection extends ResourceCollection {
+export default class FashioneerCollection extends ResourceCollection {
     /**
  * The resource that this collection collects.
  */
-    collects = FashioneerProfileResource
+    collects = FashioneerResource
     /**
      * Transform the resource into a plain JavaScript object.
      *
-     * @memberof FashioneerProfileCollection
+     * @memberof FashioneerCollection
      */
     data () {
         return this.toObject()

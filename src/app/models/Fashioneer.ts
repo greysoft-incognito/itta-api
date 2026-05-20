@@ -1,7 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 import { Job } from './Job'
 
-export class FashioneerProfile extends Model {
+export class Fashioneer extends Model {
     protected static override table = 'fashioneer_profiles'
 
     declare userId?: string

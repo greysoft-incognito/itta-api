@@ -1,18 +1,18 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { FashioneerProfile } from '@app/models/FashioneerProfile'
-import FashioneerProfileCollection from 'src/app/http/resources/FashioneerProfileCollection'
-import FashioneerProfileResource from 'src/app/http/resources/FashioneerProfileResource'
+import { Fashioneer } from 'src/app/models/Fashioneer'
+import FashioneerCollection from 'src/app/http/resources/FashioneerCollection'
+import FashioneerResource from 'src/app/http/resources/FashioneerResource'
 
 /**
- * FashioneerProfileController
+ * FashioneerController
  */
-export default class FashioneerProfileController extends BaseController {
+export default class FashioneerController extends BaseController {
     /**
      * Get all resource from the database
      */
     async index () {
-        const query = FashioneerProfile.query()
+        const query = Fashioneer.query()
             .when(this.query.filter === 'top', q => {
                 return q
                     .whereHas('jobs', (jobQuery) => jobQuery.whereKey('status', 'completed'))
@@ -22,7 +22,7 @@ export default class FashioneerProfileController extends BaseController {
                 return q.orderBy({ createdAt: 'asc' })
             })
 
-        return new FashioneerProfileCollection(await query.get()).additional({
+        return new FashioneerCollection(await query.get()).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -32,11 +32,13 @@ export default class FashioneerProfileController extends BaseController {
     /**
      * Get a specific resource from the database
      * 
-     * @param fashioneerprofile  
+     * @param fashioneer  
      */
     @Bind()
-    async show (fashioneerprofile: FashioneerProfile) {
-        return new FashioneerProfileResource(fashioneerprofile).additional({
+    async show (fashioneer: Fashioneer) {
+        console.log(fashioneer, 'fashioneer')
+
+        return new FashioneerResource(fashioneer).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -61,11 +63,11 @@ export default class FashioneerProfileController extends BaseController {
             serviceInfo: ['nullable', 'string'],
             verified: ['nullable', 'boolean'],
         })
-        const fashioneerProfile = await new FashioneerProfile().fill(data).save()
+        const fashioneer = await new Fashioneer().fill(data).save()
 
-        return new FashioneerProfileResource(fashioneerProfile).additional({
+        return new FashioneerResource(fashioneer).additional({
             status: 'success',
-            message: 'New fashioneerProfile created successfully',
+            message: 'New fashioneer created successfully',
             code: 201,
         }).response().setStatusCode(201)
     }
@@ -73,11 +75,11 @@ export default class FashioneerProfileController extends BaseController {
     /**
      * Update a specific resource in the database
      * 
-     * @param fashioneerprofile 
+     * @param fashioneer 
      * @param req 
      */
     @Bind()
-    async update (fashioneerprofile: FashioneerProfile) {
+    async update (fashioneer: Fashioneer) {
         const data = await this.validate({
             userId: ['nullable', 'string'],
             name: ['nullable', 'string'],
@@ -89,11 +91,11 @@ export default class FashioneerProfileController extends BaseController {
             serviceInfo: ['nullable', 'string'],
             verified: ['nullable', 'boolean'],
         })
-        await fashioneerprofile.fill(data).save()
+        await fashioneer.fill(data).save()
 
-        return new FashioneerProfileResource(fashioneerprofile).additional({
+        return new FashioneerResource(fashioneer).additional({
             status: 'success',
-            message: 'fashioneerProfile updated successfully',
+            message: 'Fashioneer updated successfully',
             code: 202,
         }).response().setStatusCode(202)
     }
@@ -103,8 +105,8 @@ export default class FashioneerProfileController extends BaseController {
      * 
      * @param fashioneerprofile  
      */
-    async destroy (fashioneerprofile: FashioneerProfile) {
-        await fashioneerprofile.delete()
+    async destroy (fashioneer: Fashioneer) {
+        await fashioneer.delete()
 
         return this.ctx.res.status(204).send()
     }

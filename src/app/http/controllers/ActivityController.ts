@@ -3,6 +3,7 @@ import ActivityCollection from 'src/app/http/resources/ActivityCollection'
 import ActivityResource from 'src/app/http/resources/ActivityResource'
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { Request } from 'clear-router'
 
 /**
  * ActivityController
@@ -11,10 +12,9 @@ export default class ActivityController extends BaseController {
     /**
      * Get all resources from the database
      */
-    async index () {
-        const query = Activity.query().orderBy({ id: 'desc' })
-
-        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
+    @Bind()
+    async index (req: Request) {
+        const query = Activity.query().where({ userId: req.user!.id }).orderBy({ createdAt: 'desc' })
 
         return new ActivityCollection(
             await query.get()
@@ -45,14 +45,16 @@ export default class ActivityController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['required', 'string'],
             type: ['required', 'string'],
             title: ['required', 'string'],
             description: ['nullable', 'string'],
             icon: ['nullable', 'string'],
             meta: ['nullable', 'object'],
         })
-        const activity = await new Activity().fill(data).save()
+        const activity = await new Activity().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
         return new ActivityResource(activity).additional({
             status: 'success',
@@ -69,7 +71,6 @@ export default class ActivityController extends BaseController {
     @Bind()
     async update (activity: Activity) {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             type: ['nullable', 'string'],
             title: ['nullable', 'string'],
             description: ['nullable', 'string'],

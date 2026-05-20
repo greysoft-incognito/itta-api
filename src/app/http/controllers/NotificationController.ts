@@ -12,9 +12,7 @@ export default class NotificationController extends BaseController {
      * Get all resource from the database
      */
     async index () {
-        const query = UserNotification.query().orderBy({ id: 'asc' })
-
-        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
+        const query = UserNotification.query().whereKey('userId', this.ctx.req.user!.id).orderBy({ id: 'asc' })
 
         return new NotificationCollection(
             await query.get()
@@ -47,7 +45,6 @@ export default class NotificationController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['required', 'string'],
             type: ['required', 'string'],
             title: ['required', 'string'],
             message: ['nullable', 'string'],
@@ -59,6 +56,7 @@ export default class NotificationController extends BaseController {
         const { message, ...notificationData } = data
         const notification = await new UserNotification().fill({
             ...notificationData,
+            userId: this.ctx.req.user!.id,
             description: data.description ?? message,
         }).save()
 
@@ -78,7 +76,6 @@ export default class NotificationController extends BaseController {
     @Bind()
     async update (notification: UserNotification) {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             type: ['nullable', 'string'],
             title: ['nullable', 'string'],
             message: ['nullable', 'string'],
