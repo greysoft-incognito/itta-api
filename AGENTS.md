@@ -1,1 +1,1 @@
-READ: https://raw.githubusercontent.com/arkstack-hq/arkstack/main/AGENTS.md
+VISIT: https://raw.githubusercontent.com/arkstack-tmp/arkstack/main/AGENTS.md

@@ -3,7 +3,6 @@ import { Bind } from 'clear-router/decorators'
 import CustomerProfileResource from 'src/app/http/resources/CustomerProfileResource'
 import CustomerProfileCollection from 'src/app/http/resources/CustomerProfileCollection'
 import { CustomerProfile } from '@app/models/CustomerProfile'
-import { Request } from '@arkstack/http'
 
 /**
  * CustomerProfileController
@@ -40,12 +39,22 @@ export default class CustomerProfileController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await CustomerProfile.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            name: ['required', 'string'],
+            location: ['required', 'string'],
+            email: ['nullable', 'email'],
+            avatarUrl: ['nullable', 'string'],
+            rating: ['nullable', 'numeric'],
+            measurementCode: ['nullable', 'string'],
+            gender: ['nullable', 'string'],
+            birthday: ['nullable', 'string'],
+            countryRegion: ['nullable', 'string'],
         })
+        const customerProfile = await new CustomerProfile().fill(data).save()
 
-        return new CustomerProfileResource(data).additional({
+        return new CustomerProfileResource(customerProfile).additional({
             status: 'success',
             message: 'New customerProfile created successfully',
             code: 201,
@@ -59,10 +68,20 @@ export default class CustomerProfileController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, customerprofile: CustomerProfile) {
-        await customerprofile.update({
-            data: req.body,
+    async update (customerprofile: CustomerProfile) {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            name: ['nullable', 'string'],
+            location: ['nullable', 'string'],
+            email: ['nullable', 'email'],
+            avatarUrl: ['nullable', 'string'],
+            rating: ['nullable', 'numeric'],
+            measurementCode: ['nullable', 'string'],
+            gender: ['nullable', 'string'],
+            birthday: ['nullable', 'string'],
+            countryRegion: ['nullable', 'string'],
         })
+        await customerprofile.fill(data).save()
 
         return new CustomerProfileResource(customerprofile).additional({
             status: 'success',

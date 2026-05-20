@@ -1,1 +1,1 @@
-READ: https://raw.githubusercontent.com/arkstack-hq/arkstack/main/SKILLS.md
+VISIT: https://raw.githubusercontent.com/arkstack-tmp/arkstack/main/SKILLS.md

@@ -29,12 +29,12 @@ export default class NewPasswordController extends BaseController {
 
         const token = Hash.otp(6, user.email ?? user.phone!, 60 * 5).generate()
 
-        const pr = await PasswordReset.query().create({
+        const pr = await new PasswordReset().fill({
             token,
             phone: user.phone,
             email: user.email,
             createdAt: new Date(),
-        })
+        }).save()
 
         const msgs = config(`messages.password_reset.${data.email ? 'email' : 'sms'}`)
 
@@ -119,7 +119,7 @@ export default class NewPasswordController extends BaseController {
             .when(pr.phone, (query) => query.where({ phone: pr.phone! }))
             .firstOrFail()
 
-        user.password = data.password
+        user.password = await Hash.make(data.password)
         await user.save()
 
         await pr.delete()

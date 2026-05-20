@@ -5,6 +5,8 @@ export default class CreateIttaDomainTablesMigration extends Migration {
         schema.createTable('customer_profiles', (table) => {
             table.id('id', 'uuid').primary()
             table.uuid('userId').nullable().map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('customerProfiles')
             table.string('name')
             table.string('location')
             table.string('email').nullable()
@@ -20,6 +22,8 @@ export default class CreateIttaDomainTablesMigration extends Migration {
         schema.createTable('fashioneer_profiles', (table) => {
             table.id('id', 'uuid').primary()
             table.uuid('userId').nullable().map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('fashioneerProfiles')
             table.string('name')
             table.string('location')
             table.string('email').nullable()
@@ -33,6 +37,9 @@ export default class CreateIttaDomainTablesMigration extends Migration {
 
         schema.createTable('designs', (table) => {
             table.id('id', 'uuid').primary()
+            table.uuid('userId').map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('designs')
             table.string('title')
             table.integer('price')
             table.string('imageUrl').nullable().map('image_url')
@@ -53,6 +60,9 @@ export default class CreateIttaDomainTablesMigration extends Migration {
 
         schema.createTable('fabrics', (table) => {
             table.id('id', 'uuid').primary()
+            table.uuid('userId').map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('fabrics')
             table.string('name')
             table.string('tag').unique()
             table.string('imageUrl').nullable().map('image_url')
@@ -65,11 +75,16 @@ export default class CreateIttaDomainTablesMigration extends Migration {
 
         schema.createTable('sew_requests', (table) => {
             table.id('id', 'uuid').primary()
+            table.uuid('userId').map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('sewRequests')
             table.string('title')
             table.text('notes').nullable()
             table.json('images').nullable()
             table.json('attachedDesignIds').nullable().map('attached_design_ids')
-            table.string('attachedFabricId').nullable().map('attached_fabric_id')
+            table.uuid('attachedFabricId').nullable().map('attached_fabric_id')
+                .foreign().references('fabrics', 'id').onDelete('cascade').as('fabric')
+                .inverseAlias('sewRequests')
             table.string('attachedFabricTag').nullable().map('attached_fabric_tag')
             table.string('attachedFabricImage').nullable().map('attached_fabric_image')
             table.string('fabricIntent').nullable().map('fabric_intent')
@@ -85,8 +100,12 @@ export default class CreateIttaDomainTablesMigration extends Migration {
 
         schema.createTable('bids', (table) => {
             table.id('id', 'uuid').primary()
-            table.string('requestId').map('request_id')
-            table.string('fashioneerId').map('fashioneer_id')
+            table.uuid('requestId').map('request_id')
+                .foreign().references('sew_requests', 'id').onDelete('cascade').as('sew_request')
+                .inverseAlias('bids')
+            table.uuid('fashioneerId').map('fashioneer_id')
+                .foreign().references('fashioneer_profiles', 'id').onDelete('cascade')
+                .as('fashioneer_profile').inverseAlias('bids')
             table.string('fashioneerName').map('fashioneer_name')
             table.integer('amount')
             table.integer('durationDays').map('duration_days')
@@ -105,9 +124,15 @@ export default class CreateIttaDomainTablesMigration extends Migration {
             table.integer('progress').nullable()
             table.string('customerName').nullable().map('customer_name')
             table.string('fashioneerName').nullable().map('fashioneer_name')
-            table.string('selectedBidId').nullable().map('selected_bid_id')
-            table.string('seweeId').nullable().map('sewee_id')
-            table.string('fashioneerId').nullable().map('fashioneer_id')
+            table.uuid('selectedBidId').nullable().map('selected_bid_id')
+                .foreign().references('bids', 'id').onDelete('cascade')
+                .as('fashioneer_profile').inverseAlias('jobs')
+            table.uuid('seweeId').nullable().map('sewee_id')
+                .foreign().references('customer_profiles', 'id').onDelete('cascade')
+                .as('customer_profile').inverseAlias('jobs')
+            table.uuid('fashioneerId').nullable().map('fashioneer_id')
+                .foreign().references('fashioneer_profiles', 'id').onDelete('cascade')
+                .as('fashioneer_profile').inverseAlias('jobs')
             table.integer('durationDays').nullable().map('duration_days')
             table.string('endDate').nullable().map('end_date')
             table.json('progressUpdates').nullable().map('progress_updates')
@@ -116,6 +141,9 @@ export default class CreateIttaDomainTablesMigration extends Migration {
 
         schema.createTable('measurements', (table) => {
             table.id('id', 'uuid').primary()
+            table.uuid('userId').map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('measurements')
             table.string('label')
             table.json('values')
             table.string('code').nullable().unique()
@@ -123,12 +151,15 @@ export default class CreateIttaDomainTablesMigration extends Migration {
             table.timestamps()
         })
 
-        schema.createTable('notifications', (table) => {
+        schema.createTable('activities', (table) => {
             table.id('id', 'uuid').primary()
+            table.uuid('userId').map('user_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('user')
+                .inverseAlias('activities')
             table.string('type')
             table.string('title')
-            table.text('message')
-            table.boolean('read').nullable()
+            table.text('description').nullable()
+            table.string('icon').nullable()
             table.json('meta').nullable()
             table.timestamps()
         })
@@ -136,7 +167,7 @@ export default class CreateIttaDomainTablesMigration extends Migration {
     }
 
     public async down (schema: SchemaBuilder): Promise<void> {
-        schema.dropTable('notifications')
+        schema.dropTable('activities')
         schema.dropTable('measurements')
         schema.dropTable('jobs')
         schema.dropTable('bids')

@@ -1,9 +1,8 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import SewRequestResource from 'src/app/http/resources/SewRequestResource'
-import SewRequestCollection from 'src/app/http/resources/SewRequestCollection'
 import { SewRequest } from '@app/models/SewRequest'
-import { Request } from '@arkstack/http'
+import SewRequestCollection from 'src/app/http/resources/SewRequestCollection'
+import SewRequestResource from 'src/app/http/resources/SewRequestResource'
 
 /**
  * SewRequestController
@@ -13,7 +12,14 @@ export default class SewRequestController extends BaseController {
      * Get all resource from the database
      */
     async index () {
-        return new SewRequestCollection(await SewRequest.query().orderBy({ id: 'asc' }).get()).additional({
+        const query = SewRequest.query().orderBy({ id: 'asc' })
+
+        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
+        if (this.query.status) query.whereKey('status', String(this.query.status))
+        if (this.query.excludeStatus) query.whereKeyNot('status', String(this.query.excludeStatus))
+        if (this.query.limit) query.limit(Number(this.query.limit))
+
+        return new SewRequestCollection(await query.get()).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -25,7 +31,7 @@ export default class SewRequestController extends BaseController {
      * 
      * @param sewrequest  
      */
-     @Bind()
+    @Bind()
     async show (sewrequest: SewRequest) {
         return new SewRequestResource(sewrequest).additional({
             status: 'success',
@@ -40,14 +46,31 @@ export default class SewRequestController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await SewRequest.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            userId: ['required', 'string'],
+            title: ['required', 'string'],
+            notes: ['nullable', 'string'],
+            images: ['nullable', 'array'],
+            attachedDesignIds: ['nullable', 'array'],
+            attachedFabricId: ['nullable', 'string'],
+            attachedFabricTag: ['nullable', 'string'],
+            attachedFabricImage: ['nullable', 'string'],
+            fabricIntent: ['nullable', 'string'],
+            fabric: ['nullable', 'string'],
+            color: ['nullable', 'string'],
+            occasion: ['nullable', 'string'],
+            budgetMin: ['nullable', 'numeric'],
+            budgetMax: ['nullable', 'numeric'],
+            status: ['required', 'in:open,matched,closed'],
+            location: ['nullable', 'string'],
         })
 
-        return new SewRequestResource(data).additional({
+        const sewRequest = await new SewRequest().fill(data).save()
+
+        return new SewRequestResource(sewRequest).additional({
             status: 'success',
-            message: 'New sewRequest created successfully',
+            message: 'Your Sew Request was successfully sent',
             code: 201,
         }).response().setStatusCode(201)
     }
@@ -59,14 +82,30 @@ export default class SewRequestController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, sewrequest: SewRequest) {
-        await sewrequest.update({
-            data: req.body,
+    async update (sewrequest: SewRequest) {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            title: ['nullable', 'string'],
+            notes: ['nullable', 'string'],
+            images: ['nullable', 'array'],
+            attachedDesignIds: ['nullable', 'array'],
+            attachedFabricId: ['nullable', 'string'],
+            attachedFabricTag: ['nullable', 'string'],
+            attachedFabricImage: ['nullable', 'string'],
+            fabricIntent: ['nullable', 'string'],
+            fabric: ['nullable', 'string'],
+            color: ['nullable', 'string'],
+            occasion: ['nullable', 'string'],
+            budgetMin: ['nullable', 'numeric'],
+            budgetMax: ['nullable', 'numeric'],
+            status: ['nullable', 'in:open,matched,closed'],
+            location: ['nullable', 'string'],
         })
+        await sewrequest.fill(data).save()
 
         return new SewRequestResource(sewrequest).additional({
             status: 'success',
-            message: 'sewRequest updated successfully',
+            message: 'Your Sew Request was successfully updated',
             code: 202,
         }).response().setStatusCode(202)
     }

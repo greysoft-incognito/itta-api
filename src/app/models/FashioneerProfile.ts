@@ -1,4 +1,5 @@
-import { Model } from 'arkormx'
+import { CastMap, Model } from 'arkormx'
+import { Job } from './Job'
 
 export class FashioneerProfile extends Model {
     protected static override table = 'fashioneer_profiles'
@@ -12,4 +13,12 @@ export class FashioneerProfile extends Model {
     declare specialties?: string[]
     declare serviceInfo?: string
     declare verified?: boolean
+
+    protected override casts: CastMap = {
+        specialties: 'json',
+    }
+
+    jobs () {
+        return this.hasMany(Job, 'fashioneerId')
+    }
 }

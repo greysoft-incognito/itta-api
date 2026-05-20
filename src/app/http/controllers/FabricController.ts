@@ -3,7 +3,6 @@ import { Bind } from 'clear-router/decorators'
 import FabricResource from 'src/app/http/resources/FabricResource'
 import FabricCollection from 'src/app/http/resources/FabricCollection'
 import { Fabric } from '@app/models/Fabric'
-import { Request } from '@arkstack/http'
 
 /**
  * FabricController
@@ -15,7 +14,11 @@ export default class FabricController extends BaseController {
     async index () {
         const query = Fabric.query().orderBy({ id: 'asc' })
 
+        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
         if (this.query.tag) query.whereKey('tag', String(this.query.tag))
+        if (this.query.search) query.whereLike('name', String(this.query.search))
+        if (this.query.isBookmarked !== undefined) query.whereKey('isBookmarked', String(this.query.isBookmarked) === 'true')
+        if (this.query.limit) query.limit(Number(this.query.limit))
 
         return new FabricCollection(await query.get()).additional({
             status: 'success',
@@ -44,12 +47,20 @@ export default class FabricController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await Fabric.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            userId: ['required', 'string'],
+            name: ['required', 'string'],
+            tag: ['required', 'string'],
+            imageUrl: ['nullable', 'string'],
+            pricePerUnit: ['nullable', 'numeric'],
+            tags: ['nullable', 'array'],
+            description: ['nullable', 'string'],
+            isBookmarked: ['nullable', 'boolean'],
         })
+        const fabric = await new Fabric().fill(data).save()
 
-        return new FabricResource(data).additional({
+        return new FabricResource(fabric).additional({
             status: 'success',
             message: 'New fabric created successfully',
             code: 201,
@@ -63,10 +74,18 @@ export default class FabricController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, fabric: Fabric) {
-        await fabric.update({
-            data: req.body,
+    async update (fabric: Fabric) {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            name: ['nullable', 'string'],
+            tag: ['nullable', 'string'],
+            imageUrl: ['nullable', 'string'],
+            pricePerUnit: ['nullable', 'numeric'],
+            tags: ['nullable', 'array'],
+            description: ['nullable', 'string'],
+            isBookmarked: ['nullable', 'boolean'],
         })
+        await fabric.fill(data).save()
 
         return new FabricResource(fabric).additional({
             status: 'success',

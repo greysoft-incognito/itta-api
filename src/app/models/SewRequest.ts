@@ -1,8 +1,9 @@
-import { Model } from 'arkormx'
+import { CastMap, Model } from 'arkormx'
 
 export class SewRequest extends Model {
     protected static override table = 'sew_requests'
 
+    declare userId: string
     declare title: string
     declare notes?: string
     declare images?: string[]
@@ -18,4 +19,13 @@ export class SewRequest extends Model {
     declare budgetMax?: number
     declare status: string
     declare location?: string
+
+    protected static override columns = {
+        userId: 'user_id',
+    }
+
+    protected override casts: CastMap = {
+        images: 'json',
+        attachedDesignIds: 'json',
+    }
 }

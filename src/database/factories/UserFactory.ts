@@ -8,8 +8,11 @@ export class UserFactory extends ModelFactory<User> {
 
     protected definition (_sequence: number) {
         return {
-            'name': faker.person.fullName(),
+            'firstName': faker.person.firstName(),
+            'lastName': faker.person.lastName(),
             'email': faker.internet.email(),
+            'phone': faker.phone.number({ style: 'international' }),
+            'role': faker.helpers.arrayElement(['customer', 'fashioneer']),
             'password': Hash.make('password'),
         }
     }

@@ -3,7 +3,6 @@ import { Bind } from 'clear-router/decorators'
 import MeasurementResource from 'src/app/http/resources/MeasurementResource'
 import MeasurementCollection from 'src/app/http/resources/MeasurementCollection'
 import { Measurement } from '@app/models/Measurement'
-import { Request } from '@arkstack/http'
 
 /**
  * MeasurementController
@@ -15,6 +14,7 @@ export default class MeasurementController extends BaseController {
     async index () {
         const query = Measurement.query().orderBy({ id: 'asc' })
 
+        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
         if (this.query.code) query.whereKey('code', String(this.query.code))
 
         return new MeasurementCollection(await query.get()).additional({
@@ -44,12 +44,17 @@ export default class MeasurementController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await Measurement.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            userId: ['required', 'string'],
+            label: ['required', 'string'],
+            values: ['required', 'object'],
+            code: ['nullable', 'string'],
+            photoUrl: ['nullable', 'string'],
         })
+        const measurement = await new Measurement().fill(data).save()
 
-        return new MeasurementResource(data).additional({
+        return new MeasurementResource(measurement).additional({
             status: 'success',
             message: 'New measurement created successfully',
             code: 201,
@@ -63,10 +68,15 @@ export default class MeasurementController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, measurement: Measurement) {
-        await measurement.update({
-            data: req.body,
+    async update (measurement: Measurement) {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            label: ['nullable', 'string'],
+            values: ['nullable', 'object'],
+            code: ['nullable', 'string'],
+            photoUrl: ['nullable', 'string'],
         })
+        await measurement.fill(data).save()
 
         return new MeasurementResource(measurement).additional({
             status: 'success',

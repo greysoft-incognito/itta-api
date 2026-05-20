@@ -17,7 +17,7 @@ export default class RegisteredUserController extends BaseController {
      */
     create = async () => {
         const data = await this.validate({
-            name: ['nullable', 'string', 'min:2'],
+            name: ['nullable', 'required_without_all:firstname,lastname', 'string', 'min:2'],
             firstname: ['nullable', 'required_without:name', 'string', 'min:2'],
             lastname: ['nullable', 'string', 'min:2'],
             email: ['nullable', 'required_without:phone', 'email', 'unique:users,email'],
@@ -26,15 +26,17 @@ export default class RegisteredUserController extends BaseController {
             role: ['nullable', 'in:customer,fashioneer'],
         })
 
-        const name = data.name ?? [data.firstname, data.lastname].filter(Boolean).join(' ')
+        const firstName = data.firstname ?? data.name?.split(' ')[0] ?? data.email.split('@')[0] ?? 'User'
+        const lastName = data.lastname ?? (data.name ? data.name.split(' ').slice(1).join(' ') : '')
 
-        const user = await User.query().create({
-            name,
+        const user = await new User().fill({
+            firstName,
+            lastName,
             email: data.email,
             phone: data.phone,
             role: data.role ?? 'customer',
             password: await Hash.make(data.password)
-        })
+        }).save()
 
         await QuickActions.initVerify(user as never, 'email')
 

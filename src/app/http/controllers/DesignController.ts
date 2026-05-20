@@ -3,7 +3,6 @@ import { Bind } from 'clear-router/decorators'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
-import { Request } from '@arkstack/http'
 
 /**
  * DesignController
@@ -14,10 +13,18 @@ export default class DesignController extends BaseController {
      */
     async index () {
         const query = Design.query().orderBy({ id: 'asc' })
+        const category = String(this.query.category ?? '').toLowerCase()
 
-        if (this.query.category) query.whereKey('category', String(this.query.category))
+        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
+        if (this.query.search) query.whereLike('title', String(this.query.search))
+        if (this.query.isBookmarked !== undefined) query.whereKey('isBookmarked', String(this.query.isBookmarked) === 'true')
+        if (category === 'men') query.whereIn('audience', ['men', 'unisex'])
+        else if (category === 'women') query.whereIn('audience', ['women', 'unisex'])
+        else if (category === 'kids') query.whereKey('audience', 'kids')
+        else if (this.query.category) query.whereKey('category', String(this.query.category))
         if (this.query.tag) query.whereKey('tag', String(this.query.tag))
         if (this.query.location) query.whereKey('location', String(this.query.location))
+        if (this.query.limit) query.limit(Number(this.query.limit))
 
         return new DesignCollection(await query.get()).additional({
             status: 'success',
@@ -46,12 +53,28 @@ export default class DesignController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await Design.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            userId: ['required', 'string'],
+            title: ['required', 'string'],
+            price: ['required', 'numeric'],
+            imageUrl: ['nullable', 'string'],
+            imageRatio: ['nullable', 'numeric'],
+            rating: ['nullable', 'numeric'],
+            sewedCount: ['nullable', 'integer'],
+            audience: ['nullable', 'in:men,women,kids,unisex'],
+            location: ['nullable', 'string'],
+            category: ['nullable', 'string'],
+            sizes: ['nullable', 'array'],
+            tag: ['nullable', 'string'],
+            description: ['nullable', 'string'],
+            images: ['nullable', 'array'],
+            isBookmarked: ['nullable', 'boolean'],
+            designerName: ['nullable', 'string'],
         })
+        const design = await new Design().fill(data).save()
 
-        return new DesignResource(data).additional({
+        return new DesignResource(design).additional({
             status: 'success',
             message: 'New design created successfully',
             code: 201,
@@ -65,10 +88,26 @@ export default class DesignController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, design: Design) {
-        await design.update({
-            data: req.body,
+    async update (design: Design) {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            title: ['nullable', 'string'],
+            price: ['nullable', 'numeric'],
+            imageUrl: ['nullable', 'string'],
+            imageRatio: ['nullable', 'numeric'],
+            rating: ['nullable', 'numeric'],
+            sewedCount: ['nullable', 'integer'],
+            audience: ['nullable', 'in:men,women,kids,unisex'],
+            location: ['nullable', 'string'],
+            category: ['nullable', 'string'],
+            sizes: ['nullable', 'array'],
+            tag: ['nullable', 'string'],
+            description: ['nullable', 'string'],
+            images: ['nullable', 'array'],
+            isBookmarked: ['nullable', 'boolean'],
+            designerName: ['nullable', 'string'],
         })
+        await design.fill(data).save()
 
         return new DesignResource(design).additional({
             status: 'success',

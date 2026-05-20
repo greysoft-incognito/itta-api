@@ -1,9 +1,8 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { Notification } from '@app/models/Notification'
 import NotificationCollection from 'src/app/http/resources/NotificationCollection'
 import NotificationResource from 'src/app/http/resources/NotificationResource'
-import { Request } from '@arkstack/http'
+import { UserNotification } from '@app/models/UserNotification'
 
 /**
  * NotificationController
@@ -13,8 +12,12 @@ export default class NotificationController extends BaseController {
      * Get all resource from the database
      */
     async index () {
+        const query = UserNotification.query().orderBy({ id: 'asc' })
+
+        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
+
         return new NotificationCollection(
-            await Notification.query().orderBy({ id: 'asc' }).get()
+            await query.get()
         ).additional({
             status: 'success',
             message: 'OK',
@@ -28,7 +31,7 @@ export default class NotificationController extends BaseController {
      * @param notification  
      */
     @Bind()
-    async show (notification: Notification) {
+    async show (notification: UserNotification) {
         return new NotificationResource(notification).additional({
             status: 'success',
             message: 'OK',
@@ -42,12 +45,24 @@ export default class NotificationController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await Notification.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            userId: ['required', 'string'],
+            type: ['required', 'string'],
+            title: ['required', 'string'],
+            message: ['nullable', 'string'],
+            description: ['nullable', 'string'],
+            actionText: ['nullable', 'string'],
+            actionLink: ['nullable', 'string'],
+            meta: ['nullable', 'object'],
         })
+        const { message, ...notificationData } = data
+        const notification = await new UserNotification().fill({
+            ...notificationData,
+            description: data.description ?? message,
+        }).save()
 
-        return new NotificationResource(data).additional({
+        return new NotificationResource(notification).additional({
             status: 'success',
             message: 'New notification created successfully',
             code: 201,
@@ -61,10 +76,29 @@ export default class NotificationController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, notification: Notification) {
-        await notification.update({
-            data: req.body,
+    async update (notification: UserNotification) {
+        const data = await this.validate({
+            userId: ['nullable', 'string'],
+            type: ['nullable', 'string'],
+            title: ['nullable', 'string'],
+            message: ['nullable', 'string'],
+            description: ['nullable', 'string'],
+            actionText: ['nullable', 'string'],
+            actionLink: ['nullable', 'string'],
+            read: ['nullable', 'boolean'],
+            meta: ['nullable', 'object'],
         })
+        const { message, read, ...notificationData } = data
+        const updateData = {
+            ...notificationData,
+            readAt: read ? new Date() : notification.readAt,
+        }
+
+        if (data.description || message) {
+            updateData.description = data.description ?? message
+        }
+
+        await notification.fill(updateData).save()
 
         return new NotificationResource(notification).additional({
             status: 'success',
@@ -78,7 +112,7 @@ export default class NotificationController extends BaseController {
      * 
      * @param notification  
      */
-    async destroy (notification: Notification) {
+    async destroy (notification: UserNotification) {
         await notification.delete()
 
         return this.ctx.res.status(204).send()

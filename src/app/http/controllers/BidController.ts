@@ -3,7 +3,6 @@ import { Bind } from 'clear-router/decorators'
 import BidResource from 'src/app/http/resources/BidResource'
 import BidCollection from 'src/app/http/resources/BidCollection'
 import { Bid } from '@app/models/Bid'
-import { Request } from '@arkstack/http'
 
 /**
  * BidController
@@ -16,6 +15,8 @@ export default class BidController extends BaseController {
         const query = Bid.query().orderBy({ id: 'asc' })
 
         if (this.query.requestId) query.whereKey('requestId', String(this.query.requestId))
+        if (this.query.viewedBySewee !== undefined) query.whereKey('viewedBySewee', String(this.query.viewedBySewee) === 'true')
+        if (this.query.limit) query.limit(Number(this.query.limit))
 
         return new BidCollection(await query.get()).additional({
             status: 'success',
@@ -44,12 +45,19 @@ export default class BidController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create (req: Request) {
-        const data = await Bid.query().create({
-            data: req.body,
+    async create () {
+        const data = await this.validate({
+            requestId: ['required', 'string'],
+            fashioneerId: ['required', 'string'],
+            fashioneerName: ['required', 'string'],
+            amount: ['required', 'numeric'],
+            durationDays: ['required', 'integer'],
+            message: ['nullable', 'string'],
+            viewedBySewee: ['nullable', 'boolean'],
         })
+        const bid = await new Bid().fill(data).save()
 
-        return new BidResource(data).additional({
+        return new BidResource(bid).additional({
             status: 'success',
             message: 'New bid created successfully',
             code: 201,
@@ -63,10 +71,17 @@ export default class BidController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (req: Request, bid: Bid) {
-        await bid.update({
-            data: req.body,
+    async update (bid: Bid) {
+        const data = await this.validate({
+            requestId: ['nullable', 'string'],
+            fashioneerId: ['nullable', 'string'],
+            fashioneerName: ['nullable', 'string'],
+            amount: ['nullable', 'numeric'],
+            durationDays: ['nullable', 'integer'],
+            message: ['nullable', 'string'],
+            viewedBySewee: ['nullable', 'boolean'],
         })
+        await bid.fill(data).save()
 
         return new BidResource(bid).additional({
             status: 'success',

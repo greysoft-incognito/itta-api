@@ -1,3 +1,4 @@
+import ActivityController from 'src/app/http/controllers/ActivityController'
 import BidController from 'src/app/http/controllers/BidController'
 import CustomerProfileController from 'src/app/http/controllers/CustomerProfileController'
 import DesignController from 'src/app/http/controllers/DesignController'
@@ -27,6 +28,7 @@ Router.apiResource('/bids', BidController)
 Router.apiResource('/jobs', JobController)
 Router.apiResource('/measurements', MeasurementController)
 Router.apiResource('/notifications', NotificationController)
+Router.apiResource('/activities', ActivityController)
 
 await Router.group('/', async () => {
   const files = await readdir(join(process.cwd(), 'src/routes'), {

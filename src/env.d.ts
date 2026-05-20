@@ -14,6 +14,7 @@ declare module 'resora' {
 declare module '@arkstack/auth' {
   interface User {
     id: string
+    name (): any
   }
 }
 

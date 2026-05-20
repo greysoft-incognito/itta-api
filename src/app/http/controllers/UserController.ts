@@ -50,16 +50,23 @@ export default class UserController extends BaseController {
    * @param res
    */
   async create () {
+    const data = await this.validate({
+      name: ['nullable', 'string', 'min:2'],
+      firstName: ['nullable', 'string', 'min:2'],
+      lastName: ['nullable', 'string'],
+      email: ['required', 'email', 'unique:users,email'],
+      phone: ['nullable', 'string'],
+      role: ['nullable', 'in:customer,fashioneer'],
+      password: ['required', 'string', 'min:8'],
+    })
     const body = {
-      ...this.body,
-      password: await Hash.make(String(this.body.password)),
+      ...data,
+      password: await Hash.make(data.password),
     }
 
-    const data = await User.query().create({
-      data: body,
-    })
+    const user = await new User().fill(body).save()
 
-    return new UserResource(data)
+    return new UserResource(user)
       .additional({
         status: 'success',
         message: 'New User created successfully',
@@ -76,9 +83,21 @@ export default class UserController extends BaseController {
    */
   @Bind()
   async update (user: User) {
-    await user.update({
-      data: this.body,
+    const data = await this.validate({
+      name: ['nullable', 'string', 'min:2'],
+      firstName: ['nullable', 'string', 'min:2'],
+      lastName: ['nullable', 'string'],
+      email: ['nullable', 'email'],
+      phone: ['nullable', 'string'],
+      role: ['nullable', 'in:customer,fashioneer'],
+      password: ['nullable', 'string', 'min:8'],
     })
+    const body = {
+      ...data,
+      ...(data.password ? { password: await Hash.make(data.password) } : {}),
+    }
+
+    await user.fill(body).save()
 
     return new UserResource(user)
       .additional({
