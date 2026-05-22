@@ -1,0 +1,15 @@
+packages:
+  - .
+
+minimumReleaseAge: 1440
+
+minimumReleaseAgeExclude:
+  - '@arkstack/*'
+  - '@h3ravel/*'
+  - '@kanun-hq/*'
+  - '@resora/*'
+  - '@arkormx/*'
+  - clear-router
+  - arkormx
+  - resora
+  - kanun
