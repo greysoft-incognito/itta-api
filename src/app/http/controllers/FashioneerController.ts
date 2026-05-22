@@ -13,6 +13,7 @@ export default class FashioneerController extends BaseController {
      */
     async index () {
         const query = Fashioneer.query()
+            .when(this.query.userId, q => q.whereKey('userId', String(this.query.userId)))
             .when(this.query.filter === 'top', q => {
                 return q
                     .whereHas('jobs', (jobQuery) => jobQuery.whereKey('status', 'completed'))
