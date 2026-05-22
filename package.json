@@ -10,6 +10,7 @@
     "test:watch": "vitest",
     "dev": "ark dev",
     "build": "ark build",
+    "serve": "pm2 start serve.config.json",
     "postinstall": "node node_modules/@arkstack/console/dist/prepare.js"
   },
   "dependencies": {
