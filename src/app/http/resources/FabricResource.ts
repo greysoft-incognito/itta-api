@@ -10,12 +10,12 @@ export default class FabricResource extends Resource {
      * @memberof FabricResource
      */
     data () {
-        const { liked, likes, ...data } = this.toObject()
+        const { liked, likesCount, ...data } = this.toObject()
 
         return {
             ...data,
             isBookmarked: liked,
-            bookmarksCount: likes,
+            bookmarksCount: likesCount,
         }
     }
 }

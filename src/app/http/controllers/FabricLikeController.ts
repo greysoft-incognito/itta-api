@@ -8,7 +8,9 @@ export default class FabricLikeController extends BaseController {
     async create (fabric: Fabric) {
         await fabric.like(this.ctx.clearRequest.user)
 
-        await fabric.loadCount('likes')
+        const count = parseInt(fabric.getAttribute('likesCount'))
+        fabric.setAttribute('liked', !fabric.getAttribute('liked'))
+        fabric.setAttribute('likesCount', fabric.getAttribute('liked') ? count + 1 : count - 1)
 
         return new FabricResource(fabric).additional({
             status: 'success',

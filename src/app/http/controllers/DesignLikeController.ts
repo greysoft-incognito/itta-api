@@ -8,7 +8,9 @@ export default class DesignLikeController extends BaseController {
     async create (design: Design) {
         await design.like(this.ctx.clearRequest.user!)
 
-        design.load('likes')
+        const count = parseInt(design.getAttribute('likesCount'))
+        design.setAttribute('liked', !design.getAttribute('liked'))
+        design.setAttribute('likesCount', design.getAttribute('liked') ? count + 1 : count - 1)
 
         return new DesignResource(design).additional({
             status: 'success',
