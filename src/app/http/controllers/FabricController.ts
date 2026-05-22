@@ -1,8 +1,10 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import FabricResource from 'src/app/http/resources/FabricResource'
-import FabricCollection from 'src/app/http/resources/FabricCollection'
 import { Fabric } from '@app/models/Fabric'
+import FabricCollection from 'src/app/http/resources/FabricCollection'
+import FabricResource from 'src/app/http/resources/FabricResource'
+import { HttpContext } from 'clear-router/types/express'
+import { perPage } from '@arkstack/common'
 
 /**
  * FabricController
@@ -11,16 +13,17 @@ export default class FabricController extends BaseController {
     /**
      * Get all resource from the database
      */
-    async index () {
-        const query = Fabric.query().orderBy({ id: 'asc' })
+    async index ({ req }: HttpContext) {
+        const userId = req.user?.id
+        const query = Fabric.query()
+            .when(this.query.tag, q => q.where({ tag: this.query.tag }))
+            .when(this.query.userId, q => q.where({ userId: this.query.userId }))
+            .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
+            .when(this.query.search, q => q.whereLike('name', String(this.query.search)))
+            .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))
+            .orderBy({ id: 'asc' })
 
-        if (this.query.userId) query.whereKey('userId', String(this.query.userId))
-        if (this.query.tag) query.whereKey('tag', String(this.query.tag))
-        if (this.query.search) query.whereLike('name', String(this.query.search))
-        if (this.query.isBookmarked !== undefined) query.whereKey('isBookmarked', String(this.query.isBookmarked) === 'true')
-        if (this.query.limit) query.limit(Number(this.query.limit))
-
-        return new FabricCollection(await query.get()).additional({
+        return new FabricCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -32,7 +35,7 @@ export default class FabricController extends BaseController {
      * 
      * @param fabric  
      */
-     @Bind()
+    @Bind()
     async show (fabric: Fabric) {
         return new FabricResource(fabric).additional({
             status: 'success',
@@ -56,8 +59,8 @@ export default class FabricController extends BaseController {
             pricePerUnit: ['nullable', 'numeric'],
             tags: ['nullable', 'array'],
             description: ['nullable', 'string'],
-            isBookmarked: ['nullable', 'boolean'],
         })
+
         const fabric = await new Fabric().fill(data).save()
 
         return new FabricResource(fabric).additional({
@@ -83,7 +86,6 @@ export default class FabricController extends BaseController {
             pricePerUnit: ['nullable', 'numeric'],
             tags: ['nullable', 'array'],
             description: ['nullable', 'string'],
-            isBookmarked: ['nullable', 'boolean'],
         })
         await fabric.fill(data).save()
 

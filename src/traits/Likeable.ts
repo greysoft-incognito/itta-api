@@ -1,38 +1,78 @@
+import { Like } from 'src/app/models/Like'
 import { Model } from '@arkstack/database'
 import { MorphManyRelation } from 'arkormx/relationship'
+import { QueryBuilder } from 'arkormx'
 import { User } from 'src/app/models/User'
 import { trait } from '@arkstack/common/utils'
 
 export const Likeable = trait((Mdl: typeof Model) => class Likeable extends Mdl {
-    id!: string
-    userId!: string
-    likeableType!: string
-    likeableId!: string
-    createdAt!: Date
-    updatedAt!: Date
+    protected static override boot (): void {
+        this.addGlobalScope('has-stats', (query) => {
+            const user = request().user as User
+            if (!user?.id) return
+            query
+                .withCount({ likes: (q) => q.where({ userId: user?.id }) })
+                .withExists({ 'likes as liked': (q) => q.where({ userId: user?.id }) })
+        })
+    }
+
+    public scopeWithStats (query: QueryBuilder<User>, user: Partial<User> | string) {
+        const userId = typeof user === 'string' ? user : user?.id
+        if (!userId) return
+
+        return query
+            .withCount({ likes: (q) => q.where({ userId }) })
+            .withExists({ 'likes as liked': (q) => q.where({ userId }) })
+    }
 
     /**
-     * Get the parent likeable model (user or post).
+     * Get likes for this model.
      */
-    public likeable (): MorphManyRelation<this, InstanceType<typeof Mdl>> {
-        return this.morphMany(Mdl as never, 'likeable') as never
+    public likes (): MorphManyRelation<this, Like> {
+        return this.morphMany(Like, 'likeable')
     }
 
-    public likesCount (): Promise<number> {
-        return this.likeable().count()
+    public async likesCount (): Promise<number> {
+        return this.likes().count()
     }
 
-    public isLikedByUser (userId: string): Promise<boolean> {
-        return this.likeable().where({ userId }).exists()
+    public async isLikedByUser (user: Partial<User> | string): Promise<boolean> {
+        const userId = typeof user === 'string' ? user : user?.id
+        if (!userId) return false
+
+        return this.likes().where({ userId }).exists()
     }
 
-    public async toggleLike (userId: string): Promise<void> {
-        const existingLike = await this.likeable().where({ userId }).first()
+    public async like (user: Partial<User> | string): Promise<void> {
+        const userId = typeof user === 'string' ? user : user?.id
+        if (!userId) return
+
+        const existingLike = await this.likes().where({ userId }).first()
+
+        if (!existingLike) {
+            await this.likes().updateOrCreate({ userId }, { userId })
+        }
+    }
+
+    public async unlike (user: Partial<User> | string): Promise<void> {
+        const userId = typeof user === 'string' ? user : user?.id
+        if (!userId) return
+
+        const existingLike = await this.likes().where({ userId }).first()
+
         if (existingLike) {
             await existingLike.delete()
-        } else {
-            await this.likeable().create({ userId })
         }
+    }
+
+    public async toggleLike (user: Partial<User> | string): Promise<void> {
+        const userId = typeof user === 'string' ? user : user?.id
+        if (!userId) return
+
+        const existingLike = await this.likes().where({ userId }).first()
+
+        if (existingLike) await existingLike.delete()
+        else await this.likes().create({ userId })
     }
 
     public user () {

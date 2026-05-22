@@ -1,8 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 
 export class SewRequest extends Model {
-    protected static override table = 'sew_requests'
-
+    declare id: string
     declare userId: string
     declare title: string
     declare notes?: string
@@ -19,6 +18,10 @@ export class SewRequest extends Model {
     declare budgetMax?: number
     declare status: string
     declare location?: string
+    declare createdAt: Date
+    declare updatedAt: Date
+    protected static override table = 'sew_requests'
+
 
     protected static override columns = {
         userId: 'user_id',

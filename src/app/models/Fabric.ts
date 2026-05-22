@@ -5,6 +5,7 @@ import { Likeable } from 'src/traits/Likeable'
 export class Fabric extends use(Likeable, Model) {
     protected static table = 'fabrics'
 
+    declare id: string
     declare userId: string
     declare name: string
     declare tag: string

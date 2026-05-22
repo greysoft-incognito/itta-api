@@ -22,7 +22,7 @@ const config = (_app: Express): MiddlewareConfig => {
         Resource.setCtx({ req, res })
         GenericResource.setCtx({ req, res })
         ResourceCollection.setCtx({ res, req })
-        useExpressUploadContext(req)
+        useExpressUploadContext(req as never)
         next()
       }
     ],

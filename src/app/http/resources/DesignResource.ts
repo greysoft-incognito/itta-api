@@ -10,6 +10,12 @@ export default class DesignResource extends Resource {
      * @memberof DesignResource
      */
     data () {
-        return this.toObject()
+        const { liked, likesCount, ...data } = this.toObject()
+
+        return {
+            ...data,
+            isBookmarked: liked,
+            bookmarksCount: likesCount,
+        }
     }
 }

@@ -1,8 +1,11 @@
 import { CastMap, Model } from 'arkormx'
+import { Likeable } from 'src/traits/Likeable'
+import { use } from '@arkstack/common/utils'
 
-export class Design extends Model {
-    protected static override table = 'designs'
+export class Design extends use(Likeable, Model) {
+    protected static table = 'designs'
 
+    declare id: string
     declare userId: string
     declare title: string
     declare price: number
@@ -20,7 +23,7 @@ export class Design extends Model {
     declare isBookmarked?: boolean
     declare designerName?: string
 
-    protected static override columns = {
+    protected static columns = {
         userId: 'user_id',
     }
 
