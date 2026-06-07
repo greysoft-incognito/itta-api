@@ -4,8 +4,8 @@ import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
 import { HttpContext } from 'clear-router/types/express'
-import { perPage } from '@arkstack/common'
 import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
  * DesignController

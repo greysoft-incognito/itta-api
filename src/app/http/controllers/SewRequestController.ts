@@ -33,7 +33,7 @@ export default class SewRequestController extends BaseController {
      * 
      * @param sewrequest  
      */
-     @Bind()
+    @Bind()
     async show (sewrequest: SewRequest) {
         assertOwner(sewrequest.userId, this.ctx.req.user!.id)
 

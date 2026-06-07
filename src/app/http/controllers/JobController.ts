@@ -1,11 +1,12 @@
+import { RequestException, perPage } from '@arkstack/common'
+
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import JobResource from 'src/app/http/resources/JobResource'
-import JobCollection from 'src/app/http/resources/JobCollection'
-import { Job } from '@app/models/Job'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
-import { perPage, RequestException } from '@arkstack/common'
+import { Job } from '@app/models/Job'
+import JobCollection from 'src/app/http/resources/JobCollection'
+import JobResource from 'src/app/http/resources/JobResource'
 import { userRole } from 'src/app/support/roles'
 
 /**
@@ -45,7 +46,7 @@ export default class JobController extends BaseController {
      * 
      * @param job  
      */
-     @Bind()
+    @Bind()
     async show (job: Job) {
         await this.assertParticipant(job)
 

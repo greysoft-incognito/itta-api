@@ -10,6 +10,20 @@ export default class ClientProfileResource extends Resource {
      * @memberof ClientProfileResource
      */
     data () {
-        return this.toObject()
+        return {
+            id: this.id,
+            userId: this.userId,
+            name: this.name,
+            location: this.location,
+            email: this.email,
+            avatarUrl: this.avatarUrl,
+            rating: this.rating,
+            measurementCode: this.measurementCode,
+            gender: this.gender,
+            birthday: this.birthday,
+            countryRegion: this.countryRegion,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
+        }
     }
 }

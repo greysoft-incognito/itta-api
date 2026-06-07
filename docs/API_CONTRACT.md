@@ -26,6 +26,18 @@ follow these rules now.
 
 `message` and `meta` are optional. Collection pagination belongs in `meta`.
 
+Resource fields are explicit allowlists rather than raw model serialization. Current
+Phase 0 field lists are stored in `itta/src/contracts/api/phase-0.json` and validated by
+the API test suite.
+
+Serialization rules:
+
+- timestamps are ISO 8601 strings, or `null` when absent;
+- optional scalar fields are present with `null` rather than omitted;
+- JSON arrays and objects are returned as parsed JSON values, never encoded strings;
+- boolean fields are JSON booleans;
+- internal model attributes not listed by the resource are not returned.
+
 ## Error Envelope
 
 ```json

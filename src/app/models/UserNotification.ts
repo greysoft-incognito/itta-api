@@ -1,15 +1,15 @@
-import { UserNotification as BaseUserNotification } from '@arkstack/notifications'
+import { UserNotification as BaseUserNotification, NotificationData } from '@arkstack/notifications'
 import { User } from './User'
 
 export class UserNotification extends BaseUserNotification {
     declare userId: string
-    declare type?: string
+    declare type: string | null
     declare title: string
     declare description: string
-    declare actionText?: string
-    declare actionLink?: string
-    declare meta?: Record<string, string> | string
-    declare readAt?: Date | string
+    declare actionText: string | null
+    declare actionLink: string | null
+    declare meta: NotificationData | null
+    declare readAt: Date | null
 
     protected static columns = {
         userId: 'user_id',
@@ -20,7 +20,7 @@ export class UserNotification extends BaseUserNotification {
 
     protected override casts = {
         meta: 'json',
-    }
+    } as const
 
     user () {
         return this.belongsTo(User, 'userId', 'id')

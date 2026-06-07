@@ -4,8 +4,8 @@ import { Fabric } from '@app/models/Fabric'
 import FabricCollection from 'src/app/http/resources/FabricCollection'
 import FabricResource from 'src/app/http/resources/FabricResource'
 import { HttpContext } from 'clear-router/types/express'
-import { perPage } from '@arkstack/common'
 import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
  * FabricController

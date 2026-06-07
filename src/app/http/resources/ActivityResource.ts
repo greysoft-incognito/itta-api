@@ -10,6 +10,16 @@ export default class ActivityResource extends Resource {
      * @memberof ActivityResource
      */
     data () {
-        return this.toObject()
+        return {
+            id: this.id,
+            userId: this.userId,
+            type: this.type,
+            title: this.title,
+            description: this.description,
+            icon: this.icon,
+            meta: this.meta ?? null,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
+        }
     }
 }

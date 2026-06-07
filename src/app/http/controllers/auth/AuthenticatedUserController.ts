@@ -1,10 +1,10 @@
-import { PersonalAccessToken, SessionDevice, TwoFactor } from '@arkstack/auth'
-
 import ActiveSessionCollection from 'src/app/http/resources/ActiveSessionCollection'
 import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
 import { BaseController } from '@controllers/BaseController'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { HttpContext } from 'clear-router/types/express'
+import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
+import { TwoFactor } from '@arkstack/auth'
 import TwoFactorDeliveryResource from 'src/app/http/resources/TwoFactorDeliveryResource'
 import { UserNotificationCenter } from '@arkstack/notifications'
 import { ValidationException } from 'kanun'
@@ -36,26 +36,21 @@ export default class AuthenticatedUserController extends BaseController {
     async index ({ req }: HttpContext) {
         const user = req.user!
         const currentSession = await req.session!.token()
-        const sessions = (await PersonalAccessToken.query().where({ userId: user.id }).get()).all()
-            .map((session) => ({
-                id: session.id,
-                name: SessionDevice.getDisplayName(session.deviceInfo),
-                browser: typeof session.deviceInfo?.browser === 'string' ? session.deviceInfo.browser : null,
-                os: typeof session.deviceInfo?.os === 'string' ? session.deviceInfo.os : null,
-                ipAddress: typeof session.deviceInfo?.ipAddress === 'string' ? session.deviceInfo.ipAddress : null,
-                deviceType: typeof session.deviceInfo?.deviceType === 'string' ? session.deviceInfo.deviceType : null,
-                isCurrentDevice: currentSession?.id === session.id,
-                lastActiveAt: (session.lastUsedAt ?? session.createdAt).toISOString(),
-                createdAt: session.createdAt.toISOString(),
-            }))
-            .sort((left, right) => {
-                if (left.isCurrentDevice && !right.isCurrentDevice) return -1
-                if (!left.isCurrentDevice && right.isCurrentDevice) return 1
 
-                return new Date(right.lastActiveAt).getTime() - new Date(left.lastActiveAt).getTime()
+        const sessions = (await PersonalAccessToken.query()
+            .where({ userId: user.id })
+            .scope('current', currentSession).get())
+            .sort((left, right) => {
+                const leftLastActiveAt = left.lastUsedAt ?? left.createdAt
+                const rightLastActiveAt = right.lastUsedAt ?? right.createdAt
+
+                if (left.isCurrent && !right.isCurrent) return -1
+                if (!left.isCurrent && right.isCurrent) return 1
+
+                return rightLastActiveAt?.getTime() - leftLastActiveAt?.getTime()
             })
 
-        return new ActiveSessionCollection({ data: sessions })
+        return new ActiveSessionCollection(sessions)
             .additional({
                 status: 'success',
                 message: 'OK',
@@ -111,7 +106,7 @@ export default class AuthenticatedUserController extends BaseController {
         let pat: PersonalAccessToken
 
         if (!data.biometric_token) {
-            pat = await auth.create(user)
+            pat = await auth.create(user) as never
 
             await UserNotificationCenter.create(user, {
                 type: 'security',
@@ -125,15 +120,15 @@ export default class AuthenticatedUserController extends BaseController {
             pat = { token: data.biometric_token } as PersonalAccessToken
         }
 
-        const authenticatedUser = pat.getAttribute('user')!
+        const authUser = pat.getAttribute('user')
 
-        return new AuthUserDataResource(authenticatedUser)
+        return new AuthUserDataResource(authUser)
             .additional({
                 status: 'success',
                 message: 'You have successfully logged in',
                 code: 201,
                 token: pat.token,
-                role: userRole(authenticatedUser.role),
+                role: userRole((authUser as any).role),
                 profile: null,
             }).response().setStatusCode(201)
     }
@@ -225,35 +220,27 @@ export default class AuthenticatedUserController extends BaseController {
 
         return new TwoFactorDeliveryResource({
             destination: TwoFactor.maskPhone(user.phone),
-        })
-            .additional({
-                status: 'success',
-                message: 'A new SMS verification code has been sent.',
-                code: 202,
-            })
-            .response()
-            .setStatusCode(202)
+        }).additional({
+            status: 'success',
+            message: 'A new SMS verification code has been sent.',
+            code: 202,
+        }).response().setStatusCode(202)
     }
 
     /**
      * Delete a specific resource
      */
     async destroy () {
-
         const { ids } = await this.validate({
             ids: ['nullable', 'array'],
             'ids.*': ['string'],
         })
 
         if (ids) {
-            const sessions = (await PersonalAccessToken.query().where({ userId: auth.user()!.id }).get()).all()
-            const selectedIds = new Set(ids)
-
-            await Promise.all(
-                sessions
-                    .filter((session) => selectedIds.has(session.id))
-                    .map(async (session) => await session.delete()),
-            )
+            await PersonalAccessToken.query()
+                .where({ userId: auth.user()!.id })
+                .whereIn('id', ids)
+                .delete()
         } else {
             await auth.session().destroy()
         }

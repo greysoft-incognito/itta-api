@@ -10,12 +10,27 @@ export default class DesignResource extends Resource {
      * @memberof DesignResource
      */
     data () {
-        const { liked, likesCount, ...data } = this.toObject()
-
         return {
-            ...data,
-            isBookmarked: liked,
-            bookmarksCount: likesCount,
+            id: this.id,
+            userId: this.userId,
+            title: this.title,
+            price: this.price,
+            imageUrl: this.imageUrl,
+            imageRatio: this.imageRatio,
+            rating: this.rating,
+            sewedCount: this.sewedCount,
+            audience: this.audience,
+            location: this.location,
+            category: this.category,
+            sizes: this.sizes ?? [],
+            tag: this.tag,
+            description: this.description,
+            images: this.images ?? [],
+            isBookmarked: this.liked ?? this.isBookmarked,
+            bookmarksCount: Number(this.likesCount ?? 0),
+            designerName: this.designerName,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
         }
     }
 }

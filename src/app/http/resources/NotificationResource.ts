@@ -10,12 +10,19 @@ export default class NotificationResource extends Resource {
      * @memberof NotificationResource
      */
     data () {
-        const data = this.toObject()
-
         return {
-            ...data,
-            message: data.description,
-            read: Boolean(data.readAt),
+            id: this.id,
+            userId: this.userId,
+            type: this.type,
+            title: this.title,
+            message: this.description,
+            actionText: this.actionText,
+            actionLink: this.actionLink,
+            meta: this.meta,
+            read: this.readAt,
+            readAt: this.readAt,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
         }
     }
 }

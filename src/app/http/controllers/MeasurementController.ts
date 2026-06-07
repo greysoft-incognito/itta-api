@@ -1,8 +1,8 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import MeasurementResource from 'src/app/http/resources/MeasurementResource'
-import MeasurementCollection from 'src/app/http/resources/MeasurementCollection'
 import { Measurement } from '@app/models/Measurement'
+import MeasurementCollection from 'src/app/http/resources/MeasurementCollection'
+import MeasurementResource from 'src/app/http/resources/MeasurementResource'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
 
@@ -31,7 +31,7 @@ export default class MeasurementController extends BaseController {
      * 
      * @param measurement  
      */
-     @Bind()
+    @Bind()
     async show (measurement: Measurement) {
         assertOwner(measurement.userId, this.ctx.req.user!.id)
 

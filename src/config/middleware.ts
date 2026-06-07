@@ -2,33 +2,30 @@ import { GenericResource, Resource, ResourceCollection } from 'resora'
 import express, { Express } from 'express'
 import { formdata, requestLogger } from '@arkstack/driver-express/middlewares'
 
-import { RequestException } from '@arkstack/common'
-import { MiddlewareConfig } from 'src/types/config'
+import { MiddlewareConfig } from '@arkstack/driver-express/types'
+import { RequestContext } from 'src/app/http/middlewares/RequestContext'
 import cors from 'cors'
-import { requestContext } from 'src/app/http/middlewares/requestContext'
+import corsConfig from './cors'
 import { useExpressUploadContext } from '@kanun-hq/plugin-file'
 
 const config = (_app: Express): MiddlewareConfig => {
-  const allowedOrigins = env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173')
-    .split(',')
-    .map((origin: string) => origin.trim())
-    .filter(Boolean)
+  const cConf = corsConfig()
 
   return {
     global: [
-      requestContext,
+      RequestContext,
       requestLogger(),
       // Parse application/json
-      express.json(),
+      express.json({
+        verify: (req, _res, buffer) => {
+          req.rawBody = Buffer.from(buffer)
+        },
+      }),
       // Parse application/x-www-form-urlencoded (for non-multipart forms)
       express.urlencoded({ extended: true }),
       cors({
         credentials: true,
-        origin: (origin, callback) => {
-          if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
-
-          callback(new RequestException('Origin is not allowed by CORS', 403))
-        },
+        origin: cConf.allowed_origins.length > 0 ? cConf.allowed_origins : true,
       }),
       formdata.any(),
     ],

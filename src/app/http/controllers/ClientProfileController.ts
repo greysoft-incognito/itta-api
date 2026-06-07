@@ -1,8 +1,8 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import ClientProfileResource from 'src/app/http/resources/ClientProfileResource'
-import ClientProfileCollection from 'src/app/http/resources/ClientProfileCollection'
 import { ClientProfile } from '@app/models/ClientProfile'
+import ClientProfileCollection from 'src/app/http/resources/ClientProfileCollection'
+import ClientProfileResource from 'src/app/http/resources/ClientProfileResource'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
 
@@ -28,13 +28,13 @@ export default class ClientProfileController extends BaseController {
     /**
      * Get a specific resource from the database
      * 
-     * @param clientProfile
+     * @param client
      */
     @Bind()
-    async show (clientProfile: ClientProfile) {
-        assertOwner(clientProfile.userId, this.ctx.req.user!.id)
+    async show (client: ClientProfile) {
+        assertOwner(client.userId, this.ctx.req.user!.id)
 
-        return new ClientProfileResource(clientProfile).additional({
+        return new ClientProfileResource(client).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -58,12 +58,12 @@ export default class ClientProfileController extends BaseController {
             birthday: ['nullable', 'string'],
             countryRegion: ['nullable', 'string'],
         })
-        const clientProfile = await new ClientProfile().fill({
+        const client = await new ClientProfile().fill({
             ...data,
             userId: this.ctx.req.user!.id,
         }).save()
 
-        return new ClientProfileResource(clientProfile).additional({
+        return new ClientProfileResource(client).additional({
             status: 'success',
             message: 'Client profile created successfully',
             code: 201,
@@ -73,12 +73,12 @@ export default class ClientProfileController extends BaseController {
     /**
      * Update a specific resource in the database
      * 
-     * @param clientProfile
+     * @param client
      * @param req 
      */
     @Bind()
-    async update (clientProfile: ClientProfile) {
-        assertOwner(clientProfile.userId, this.ctx.req.user!.id)
+    async update (client: ClientProfile) {
+        assertOwner(client.userId, this.ctx.req.user!.id)
 
         const data = await this.validate({
             name: ['nullable', 'string'],
@@ -90,9 +90,9 @@ export default class ClientProfileController extends BaseController {
             birthday: ['nullable', 'string'],
             countryRegion: ['nullable', 'string'],
         })
-        await clientProfile.fill(data).save()
+        await client.fill(data).save()
 
-        return new ClientProfileResource(clientProfile).additional({
+        return new ClientProfileResource(client).additional({
             status: 'success',
             message: 'Client profile updated successfully',
             code: 202,
@@ -102,12 +102,12 @@ export default class ClientProfileController extends BaseController {
     /**
      * Delete a specific resource from the database
      * 
-     * @param clientProfile
+     * @param client
      */
-    async destroy (clientProfile: ClientProfile) {
-        assertOwner(clientProfile.userId, this.ctx.req.user!.id)
+    async destroy (client: ClientProfile) {
+        assertOwner(client.userId, this.ctx.req.user!.id)
 
-        await clientProfile.delete()
+        await client.delete()
 
         return this.ctx.res.status(204).send()
     }

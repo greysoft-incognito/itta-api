@@ -30,7 +30,7 @@ export default class NotificationController extends BaseController {
      * 
      * @param notification  
      */
-     @Bind()
+    @Bind()
     async show (notification: UserNotification) {
         assertOwner(notification.userId, this.ctx.req.user!.id)
 

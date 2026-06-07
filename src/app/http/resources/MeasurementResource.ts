@@ -10,6 +10,15 @@ export default class MeasurementResource extends Resource {
      * @memberof MeasurementResource
      */
     data () {
-        return this.toObject()
+        return {
+            id: this.id,
+            userId: this.userId,
+            label: this.label,
+            values: this.values ?? {},
+            code: this.code,
+            photoUrl: this.photoUrl,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
+        }
     }
 }

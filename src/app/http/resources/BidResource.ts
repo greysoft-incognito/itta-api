@@ -10,6 +10,17 @@ export default class BidResource extends Resource {
      * @memberof BidResource
      */
     data () {
-        return this.toObject()
+        return {
+            id: this.id,
+            requestId: this.requestId,
+            creatorId: this.creatorId,
+            creatorName: this.creatorName,
+            amount: this.amount,
+            durationDays: this.durationDays,
+            message: this.message,
+            viewedByClient: this.viewedByClient,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
+        }
     }
 }

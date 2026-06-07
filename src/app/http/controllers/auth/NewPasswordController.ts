@@ -1,9 +1,9 @@
 import { ValidationException, Validator } from 'kanun'
 
 import { BaseController } from '@controllers/BaseController'
+import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { Hash } from '@arkstack/common'
 import { Notification } from '@arkstack/notifications'
-import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { PasswordReset } from 'src/app/models/PasswordReset'
 import { User } from 'src/app/models/User'
 
@@ -43,7 +43,7 @@ export default class NewPasswordController extends BaseController {
         if (data.email) {
             await Notification.email()
                 .recipient(user.email)
-                .send(msgs.template, msgs.subject, undefined, messageData)
+                .send(msgs.template, 'subject' in msgs ? msgs.subject : '', undefined, messageData)
         } else {
             await Notification.sms()
                 .recipient(user.phone!)

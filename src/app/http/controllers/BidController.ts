@@ -1,11 +1,12 @@
+import { RequestException, perPage } from '@arkstack/common'
+
 import { BaseController } from '@controllers/BaseController'
-import { Bind } from 'clear-router/decorators'
-import BidResource from 'src/app/http/resources/BidResource'
-import BidCollection from 'src/app/http/resources/BidCollection'
 import { Bid } from '@app/models/Bid'
+import BidCollection from 'src/app/http/resources/BidCollection'
+import BidResource from 'src/app/http/resources/BidResource'
+import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
-import { perPage, RequestException } from '@arkstack/common'
 import { SewRequest } from '@app/models/SewRequest'
 import { userRole } from 'src/app/support/roles'
 
@@ -46,7 +47,7 @@ export default class BidController extends BaseController {
      * 
      * @param bid  
      */
-     @Bind()
+    @Bind()
     async show (bid: Bid) {
         await this.assertParticipant(bid)
 
