@@ -1,7 +1,9 @@
 import { UserNotification as BaseUserNotification, NotificationData } from '@arkstack/notifications'
+import { UserNotificationFactory } from 'src/database/factories/UserNotificationFactory'
 import { User } from './User'
 
 export class UserNotification extends BaseUserNotification {
+    protected static factoryClass = UserNotificationFactory
     declare userId: string
     declare type: string | null
     declare title: string

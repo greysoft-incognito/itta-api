@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { app } from '../src/core/bootstrap'
 import type { Server } from 'node:http'
+import { app } from '../src/core/bootstrap'
 
 let server: Server
 let baseUrl: string
@@ -111,6 +111,39 @@ describe('starter template', () => {
         ])
 
         for (const route of removedRoutes) {
+            expect(route.response.status).toBe(404)
+        }
+    })
+
+    it('requires authentication for the private profile contract', async () => {
+        const reads = await Promise.all([
+            apiRequest('/api/me/profile'),
+            apiRequest('/api/me/profile', {
+                method: 'PUT',
+                body: JSON.stringify({ location: 'Lagos' }),
+            }),
+        ])
+
+        for (const route of reads) {
+            expect(route.response.status).toBe(401)
+        }
+    })
+
+    it('does not expose independent profile creation or deletion', async () => {
+        const removedMutations = await Promise.all([
+            apiRequest('/api/clients', {
+                method: 'POST',
+                body: JSON.stringify({ location: 'Lagos' }),
+            }),
+            apiRequest('/api/creators', {
+                method: 'POST',
+                body: JSON.stringify({ location: 'Lagos' }),
+            }),
+            apiRequest('/api/clients/profile-id', { method: 'DELETE' }),
+            apiRequest('/api/creators/profile-id', { method: 'DELETE' }),
+        ])
+
+        for (const route of removedMutations) {
             expect(route.response.status).toBe(404)
         }
     })

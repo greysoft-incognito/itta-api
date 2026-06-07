@@ -1,6 +1,8 @@
 import { CastMap, Model } from 'arkormx'
+import { MeasurementFactory } from 'src/database/factories/MeasurementFactory'
 
 export class Measurement extends Model {
+    protected static factoryClass = MeasurementFactory
     declare id: string
     declare userId: string
     declare label: string

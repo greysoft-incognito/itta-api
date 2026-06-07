@@ -8,13 +8,7 @@ import { requireRole } from 'src/app/http/middlewares/requireRole'
 const client = [auth, requireRole('client')]
 
 Router.apiResource('/clients', ClientProfileController, {
-  middlewares: {
-    index: client,
-    show: auth,
-    create: client,
-    update: client,
-    destroy: client,
-  },
+  only: ['show', 'index'],
 })
 
 Router.apiResource('/requests', SewRequestController, {

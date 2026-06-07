@@ -9,10 +9,10 @@ export default class AuthUserDataResource extends Resource {
       firstName: this.firstName,
       lastName: this.lastName,
       email: this.email,
-      phone: this.phone,
+      phone: this.phone ?? null,
       role: userRole(this.role),
-      emailVerifiedAt: this.emailVerifiedAt,
-      phoneVerifiedAt: this.phoneVerifiedAt,
+      emailVerifiedAt: this.emailVerifiedAt ?? null,
+      phoneVerifiedAt: this.phoneVerifiedAt ?? null,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

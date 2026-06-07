@@ -1,9 +1,11 @@
 import { use } from '@arkstack/common/utils'
 import { CastMap, Model } from 'arkormx'
+import { FabricFactory } from 'src/database/factories/FabricFactory'
 import { Likeable } from 'src/traits/Likeable'
 
 export class Fabric extends use(Likeable, Model) {
     protected static table = 'fabrics'
+    protected static factoryClass = FabricFactory
 
     declare id: string
     declare userId: string

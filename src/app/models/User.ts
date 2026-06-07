@@ -6,6 +6,8 @@ import { UserFactory } from 'src/database/factories/UserFactory'
 import { UserNotification } from './UserNotification'
 import { UserTwoFactor } from './UserTwoFactor'
 import type { UserRole } from 'src/app/support/roles'
+import { ClientProfile } from './ClientProfile'
+import { CreatorProfile } from './CreatorProfile'
 
 export class User extends Model {
     declare id: string
@@ -28,13 +30,17 @@ export class User extends Model {
         phone: E164PhoneNumberCast,
     }
 
-    protected static columns = {
+    protected static override columns = {
         firstName: 'first_name',
         lastName: 'last_name',
     }
 
-    protected hidden = [
+    protected override hidden = [
         'password'
+    ]
+
+    protected override appends = [
+        'name'
     ]
 
     personalAccessTokens () {
@@ -47,6 +53,14 @@ export class User extends Model {
 
     notifications () {
         return this.hasMany(UserNotification, 'userId')
+    }
+
+    clientProfile () {
+        return this.hasOne(ClientProfile, 'userId')
+    }
+
+    creatorProfile () {
+        return this.hasOne(CreatorProfile, 'userId')
     }
 
     name (): Attribute<string, string> {

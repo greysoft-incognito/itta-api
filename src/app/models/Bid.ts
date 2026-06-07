@@ -1,6 +1,8 @@
 import { Model } from 'arkormx'
+import { BidFactory } from 'src/database/factories/BidFactory'
 
 export class Bid extends Model {
+    protected static factoryClass = BidFactory
     declare id: string
     declare requestId: string
     declare creatorId: string

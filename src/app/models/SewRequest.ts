@@ -1,6 +1,8 @@
 import { CastMap, Model } from 'arkormx'
+import { SewRequestFactory } from 'src/database/factories/SewRequestFactory'
 
 export class SewRequest extends Model {
+    protected static factoryClass = SewRequestFactory
     declare id: string
     declare userId: string
     declare title: string

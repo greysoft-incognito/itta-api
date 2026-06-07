@@ -15,8 +15,8 @@ export default class MeasurementResource extends Resource {
             userId: this.userId,
             label: this.label,
             values: this.values ?? {},
-            code: this.code,
-            photoUrl: this.photoUrl,
+            code: this.code ?? null,
+            photoUrl: this.photoUrl ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

@@ -1,6 +1,8 @@
 import { CastMap, Model } from 'arkormx'
+import { ActivityFactory } from 'src/database/factories/ActivityFactory'
 
 export class Activity extends Model {
+    protected static factoryClass = ActivityFactory
     declare id: string
     declare userId: string
     declare type: string

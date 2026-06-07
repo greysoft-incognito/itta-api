@@ -6,7 +6,7 @@ export default defineConfig({
     wrap: true,
     rootKey: 'data',
   },
-  paginatedExtras: ['meta', 'links'],
+  paginatedExtras: ['meta'],
   baseUrl: 'https://localhost',
   pageName: 'page',
   paginatedLinks: {
@@ -18,12 +18,10 @@ export default defineConfig({
   paginatedMeta: {
     to: 'to',
     from: 'from',
-    links: 'links',
-    path: 'path',
     total: 'total',
-    per_page: 'per_page',
-    last_page: 'last_page',
-    current_page: 'current_page',
+    per_page: 'perPage',
+    last_page: 'lastPage',
+    current_page: 'currentPage',
   },
   cursorMeta: {
     previous: 'previous',

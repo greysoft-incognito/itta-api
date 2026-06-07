@@ -1,6 +1,8 @@
 import { CastMap, Model } from 'arkormx'
+import { JobFactory } from 'src/database/factories/JobFactory'
 
 export class Job extends Model {
+    protected static factoryClass = JobFactory
     declare id: string
     declare title: string
     declare status: string

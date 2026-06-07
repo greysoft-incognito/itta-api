@@ -17,8 +17,8 @@ export default class BidResource extends Resource {
             creatorName: this.creatorName,
             amount: this.amount,
             durationDays: this.durationDays,
-            message: this.message,
-            viewedByClient: this.viewedByClient,
+            message: this.message ?? null,
+            viewedByClient: Boolean(this.viewedByClient),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

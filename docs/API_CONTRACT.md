@@ -109,7 +109,21 @@ Successful registration, login, and completed 2FA login return:
   },
   "token": "bearer-token",
   "role": "client",
-  "profile": null,
+  "profile": {
+    "id": "uuid",
+    "userId": "uuid",
+    "role": "client",
+    "name": "Amina Okoye",
+    "email": "amina@example.com",
+    "avatarUrl": null,
+    "location": null,
+    "gender": null,
+    "followerCount": 0,
+    "onboardingCompleted": false,
+    "onboardingCompletedAt": null,
+    "createdAt": "2026-06-06T00:00:00.000Z",
+    "updatedAt": "2026-06-06T00:00:00.000Z"
+  },
   "message": "You have successfully logged in"
 }
 ```
@@ -117,9 +131,8 @@ Successful registration, login, and completed 2FA login return:
 ### Current User
 
 `GET /api/auth/me` requires a bearer token and returns the authenticated user as `data`,
-with `role` and `profile` as top-level response additions. Bearer tokens are not echoed
-by read endpoints. Phase 1 will replace the reserved `profile: null` value with the
-role-appropriate profile resource.
+with `role` and the private role-appropriate `profile` as top-level response additions.
+Bearer tokens are not echoed by read endpoints.
 
 ## Authorization
 

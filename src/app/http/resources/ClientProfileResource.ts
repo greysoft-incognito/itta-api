@@ -1,27 +1,19 @@
 import { Resource } from 'resora'
 
-/**
- * ClientProfileResource
- */
 export default class ClientProfileResource extends Resource {
-    /**
-     * Transform the resource into a plain JavaScript object.
-     *
-     * @memberof ClientProfileResource
-     */
     data () {
         return {
             id: this.id,
             userId: this.userId,
-            name: this.name,
-            location: this.location,
+            role: 'client',
+            name: this.name || this.user?.getAttribute('name'),
             email: this.email,
-            avatarUrl: this.avatarUrl,
-            rating: this.rating,
-            measurementCode: this.measurementCode,
-            gender: this.gender,
-            birthday: this.birthday,
-            countryRegion: this.countryRegion,
+            avatarUrl: this.avatarUrl ?? null,
+            location: this.location ?? null,
+            gender: this.gender ?? null,
+            followerCount: Number(this.followerCount ?? 0),
+            onboardingCompleted: Boolean(this.onboardingCompletedAt),
+            onboardingCompletedAt: this.onboardingCompletedAt ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

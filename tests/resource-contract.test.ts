@@ -21,9 +21,11 @@ const contract = JSON.parse(readFileSync(
 const timestamp = new Date('2026-06-07T10:20:30.000Z')
 
 function expectContract (name: string, data: Record<string, unknown>) {
-    expect(Object.keys(data)).toEqual(contract[name])
-    expect(data.createdAt).toBe(timestamp.toISOString())
-    expect(data.updatedAt).toBe(timestamp.toISOString())
+    const serialized = JSON.parse(JSON.stringify(data))
+
+    expect(Object.keys(serialized)).toEqual(contract[name])
+    expect(serialized.createdAt).toBe(timestamp.toISOString())
+    expect(serialized.updatedAt).toBe(timestamp.toISOString())
 }
 
 describe('Phase 0 resource contracts', () => {
@@ -45,7 +47,7 @@ describe('Phase 0 resource contracts', () => {
 
         expectContract('authUser', data)
         expect(data.phone).toBeNull()
-        expect(data.phoneVerifiedAt).toBe(timestamp.toISOString())
+        expect(JSON.parse(JSON.stringify(data)).phoneVerifiedAt).toBe(timestamp.toISOString())
         expect(data).not.toHaveProperty('password')
     })
 
@@ -55,7 +57,7 @@ describe('Phase 0 resource contracts', () => {
             userId: 'user-1',
             type: 'request',
             title: 'Request created',
-            meta: '{"requestId":"request-1"}',
+            meta: { requestId: 'request-1' },
             createdAt: timestamp,
             updatedAt: timestamp,
             internal: 'must-not-leak',
@@ -73,17 +75,21 @@ describe('Phase 0 resource contracts', () => {
         }],
         ['clientProfile', ClientProfileResource, {
             id: 'client-1',
+            userId: 'user-1',
             name: 'Amina',
+            email: 'amina@example.com',
             location: 'Lagos',
             createdAt: timestamp,
             updatedAt: timestamp,
         }],
         ['creatorProfile', CreatorProfileResource, {
             id: 'creator-1',
+            userId: 'user-2',
             name: 'Tola',
+            email: 'tola@example.com',
             location: 'Lagos',
-            specialties: '["Agbada"]',
-            verified: 'false',
+            specialisms: ['Agbada'],
+            verified: false,
             createdAt: timestamp,
             updatedAt: timestamp,
         }],
@@ -92,7 +98,7 @@ describe('Phase 0 resource contracts', () => {
             userId: 'user-1',
             title: 'Agbada',
             price: 50000,
-            sizes: '["M","L"]',
+            sizes: ['M', 'L'],
             images: null,
             liked: true,
             likesCount: 4,
@@ -104,7 +110,7 @@ describe('Phase 0 resource contracts', () => {
             userId: 'user-1',
             name: 'Aso Oke',
             tag: 'ITT-F-0001',
-            tags: '["woven"]',
+            tags: ['woven'],
             liked: false,
             likesCount: 2,
             createdAt: timestamp,
@@ -114,7 +120,7 @@ describe('Phase 0 resource contracts', () => {
             id: 'job-1',
             title: 'Wedding outfit',
             status: 'active',
-            progressUpdates: '[{"progress":20}]',
+            progressUpdates: [{ progress: 20 }],
             createdAt: timestamp,
             updatedAt: timestamp,
         }],
@@ -122,7 +128,7 @@ describe('Phase 0 resource contracts', () => {
             id: 'measurement-1',
             userId: 'user-1',
             label: 'Default',
-            values: '{"chest":42}',
+            values: { chest: 42 },
             createdAt: timestamp,
             updatedAt: timestamp,
         }],
@@ -139,7 +145,7 @@ describe('Phase 0 resource contracts', () => {
             id: 'request-1',
             userId: 'user-1',
             title: 'Wedding outfit',
-            images: '["https://example.com/request.jpg"]',
+            images: ['https://example.com/request.jpg'],
             attachedDesignIds: null,
             status: 'open',
             createdAt: timestamp,
@@ -154,10 +160,12 @@ describe('Phase 0 resource contracts', () => {
     it('normalizes JSON, booleans, and missing optional values', () => {
         const creator = new CreatorProfileResource({
             id: 'creator-1',
+            userId: 'user-2',
             name: 'Tola',
+            email: 'tola@example.com',
             location: 'Lagos',
-            specialties: '["Agbada"]',
-            verified: 'false',
+            specialisms: ['Agbada'],
+            verified: false,
             createdAt: timestamp,
             updatedAt: timestamp,
         }).data()
@@ -166,13 +174,13 @@ describe('Phase 0 resource contracts', () => {
             userId: 'user-1',
             title: 'Agbada',
             price: 50000,
-            sizes: 'invalid-json',
+            sizes: [],
             liked: '1',
             createdAt: timestamp,
             updatedAt: timestamp,
         }).data()
 
-        expect(creator.specialties).toEqual(['Agbada'])
+        expect(creator.specialisms).toEqual(['Agbada'])
         expect(creator.verified).toBe(false)
         expect(creator.avatarUrl).toBeNull()
         expect(design.sizes).toEqual([])

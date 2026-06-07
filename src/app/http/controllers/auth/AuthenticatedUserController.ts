@@ -4,6 +4,7 @@ import { BaseController } from '@controllers/BaseController'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { HttpContext } from 'clear-router/types/express'
 import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
+import { profileDataFor } from 'src/app/services/ProfileService'
 import { TwoFactor } from '@arkstack/auth'
 import TwoFactorDeliveryResource from 'src/app/http/resources/TwoFactorDeliveryResource'
 import { UserNotificationCenter } from '@arkstack/notifications'
@@ -17,6 +18,7 @@ import { userRole } from 'src/app/support/roles'
 export default class AuthenticatedUserController extends BaseController {
     async show ({ req }: HttpContext) {
         const user = req.user!
+        const profile = await profileDataFor(user)
 
         return new AuthUserDataResource(user)
             .additional({
@@ -24,7 +26,7 @@ export default class AuthenticatedUserController extends BaseController {
                 message: 'OK',
                 code: 200,
                 role: userRole(user.role),
-                profile: null,
+                profile,
             })
     }
 
@@ -69,6 +71,7 @@ export default class AuthenticatedUserController extends BaseController {
         })
 
         const user = await auth.attempt(data.email, data.password)
+        const profile = await profileDataFor(user)
         const twoFactorEnabledAt = await TwoFactor.getEnabledAt(user.id!)
         const twoFactorMethod = (await TwoFactor.getMethod(user.id!)) ?? 'authenticator'
 
@@ -99,7 +102,7 @@ export default class AuthenticatedUserController extends BaseController {
                         ? TwoFactor.maskPhone(user.phone)
                         : user.email,
                     role: userRole(user.role),
-                    profile: null,
+                    profile,
                 }).response().setStatusCode(202)
         }
 
@@ -129,7 +132,7 @@ export default class AuthenticatedUserController extends BaseController {
                 code: 201,
                 token: pat.token,
                 role: userRole((authUser as any).role),
-                profile: null,
+                profile: await profileDataFor(authUser as any),
             }).response().setStatusCode(201)
     }
 
@@ -192,7 +195,7 @@ export default class AuthenticatedUserController extends BaseController {
                 code: 201,
                 token: pat.token,
                 role: userRole(authenticatedUser.role),
-                profile: null,
+                profile: await profileDataFor(authenticatedUser),
             }).response().setStatusCode(201)
     }
 
