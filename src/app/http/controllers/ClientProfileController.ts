@@ -1,40 +1,44 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import CustomerProfileResource from 'src/app/http/resources/CustomerProfileResource'
-import CustomerProfileCollection from 'src/app/http/resources/CustomerProfileCollection'
-import { CustomerProfile } from '@app/models/CustomerProfile'
+import ClientProfileResource from 'src/app/http/resources/ClientProfileResource'
+import ClientProfileCollection from 'src/app/http/resources/ClientProfileCollection'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
- * CustomerProfileController
+ * ClientProfileController
  */
-export default class CustomerProfileController extends BaseController {
+export default class ClientProfileController extends BaseController {
     /**
      * Get all resource from the database
      */
     async index () {
-        const query = CustomerProfile.query().orderBy({ id: 'asc' })
+        const query = ClientProfile.query().orderBy({ id: 'asc' })
 
         if (this.ctx.req.user) query.whereKey('userId', this.ctx.req.user.id)
 
-        return new CustomerProfileCollection(await query.get()).additional({
+        return new ClientProfileCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
      * Get a specific resource from the database
      * 
-     * @param customerprofile  
+     * @param clientProfile
      */
-     @Bind()
-    async show (customerprofile: CustomerProfile) {
-        return new CustomerProfileResource(customerprofile).additional({
+    @Bind()
+    async show (clientProfile: ClientProfile) {
+        assertOwner(clientProfile.userId, this.ctx.req.user!.id)
+
+        return new ClientProfileResource(clientProfile).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -49,20 +53,19 @@ export default class CustomerProfileController extends BaseController {
             location: ['required', 'string'],
             email: ['nullable', 'email'],
             avatarUrl: ['nullable', 'string'],
-            rating: ['nullable', 'numeric'],
             measurementCode: ['nullable', 'string'],
             gender: ['nullable', 'string'],
             birthday: ['nullable', 'string'],
             countryRegion: ['nullable', 'string'],
         })
-        const customerProfile = await new CustomerProfile().fill({
+        const clientProfile = await new ClientProfile().fill({
             ...data,
             userId: this.ctx.req.user!.id,
         }).save()
 
-        return new CustomerProfileResource(customerProfile).additional({
+        return new ClientProfileResource(clientProfile).additional({
             status: 'success',
-            message: 'New customerProfile created successfully',
+            message: 'Client profile created successfully',
             code: 201,
         }).response().setStatusCode(201)
     }
@@ -70,27 +73,28 @@ export default class CustomerProfileController extends BaseController {
     /**
      * Update a specific resource in the database
      * 
-     * @param customerprofile 
+     * @param clientProfile
      * @param req 
      */
     @Bind()
-    async update (customerprofile: CustomerProfile) {
+    async update (clientProfile: ClientProfile) {
+        assertOwner(clientProfile.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
             name: ['nullable', 'string'],
             location: ['nullable', 'string'],
             email: ['nullable', 'email'],
             avatarUrl: ['nullable', 'string'],
-            rating: ['nullable', 'numeric'],
             measurementCode: ['nullable', 'string'],
             gender: ['nullable', 'string'],
             birthday: ['nullable', 'string'],
             countryRegion: ['nullable', 'string'],
         })
-        await customerprofile.fill(data).save()
+        await clientProfile.fill(data).save()
 
-        return new CustomerProfileResource(customerprofile).additional({
+        return new ClientProfileResource(clientProfile).additional({
             status: 'success',
-            message: 'customerProfile updated successfully',
+            message: 'Client profile updated successfully',
             code: 202,
         }).response().setStatusCode(202)
     }
@@ -98,10 +102,12 @@ export default class CustomerProfileController extends BaseController {
     /**
      * Delete a specific resource from the database
      * 
-     * @param customerprofile  
+     * @param clientProfile
      */
-    async destroy (customerprofile: CustomerProfile) {
-        await customerprofile.delete()
+    async destroy (clientProfile: ClientProfile) {
+        assertOwner(clientProfile.userId, this.ctx.req.user!.id)
+
+        await clientProfile.delete()
 
         return this.ctx.res.status(204).send()
     }

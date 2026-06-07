@@ -5,6 +5,7 @@ import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
 import { HttpContext } from 'clear-router/types/express'
 import { perPage } from '@arkstack/common'
+import { assertOwner } from 'src/app/http/authorization'
 
 /**
  * DesignController
@@ -22,7 +23,7 @@ export default class DesignController extends BaseController {
             .when(category && category === 'kids', q => q.where({ audience: 'kids' }))
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
-            .when(this.query.fashioneerId, q => q.where({ userId: this.query.fashioneerId }))
+            .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
             .when(this.query.search, q => q.whereLike('title', String(this.query.search)))
             .when(this.query.location, q => q.whereKey('location', String(this.query.location)))
             .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))
@@ -32,7 +33,7 @@ export default class DesignController extends BaseController {
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -46,7 +47,7 @@ export default class DesignController extends BaseController {
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -57,13 +58,10 @@ export default class DesignController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['required', 'string'],
             title: ['required', 'string'],
             price: ['required', 'numeric'],
             imageUrl: ['nullable', 'string'],
             imageRatio: ['nullable', 'numeric'],
-            rating: ['nullable', 'numeric'],
-            sewedCount: ['nullable', 'integer'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
             location: ['nullable', 'string'],
             category: ['nullable', 'string'],
@@ -71,9 +69,11 @@ export default class DesignController extends BaseController {
             tag: ['nullable', 'string'],
             description: ['nullable', 'string'],
             images: ['nullable', 'array'],
-            designerName: ['nullable', 'string'],
         })
-        const design = await new Design().fill(data).save()
+        const design = await new Design().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -90,14 +90,13 @@ export default class DesignController extends BaseController {
      */
     @Bind()
     async update (design: Design) {
+        assertOwner(design.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             title: ['nullable', 'string'],
             price: ['nullable', 'numeric'],
             imageUrl: ['nullable', 'string'],
             imageRatio: ['nullable', 'numeric'],
-            rating: ['nullable', 'numeric'],
-            sewedCount: ['nullable', 'integer'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
             location: ['nullable', 'string'],
             category: ['nullable', 'string'],
@@ -105,7 +104,6 @@ export default class DesignController extends BaseController {
             tag: ['nullable', 'string'],
             description: ['nullable', 'string'],
             images: ['nullable', 'array'],
-            designerName: ['nullable', 'string'],
         })
         await design.fill(data).save()
 
@@ -122,6 +120,8 @@ export default class DesignController extends BaseController {
      * @param design  
      */
     async destroy (design: Design) {
+        assertOwner(design.userId, this.ctx.req.user!.id)
+
         await design.delete()
 
         return this.ctx.res.status(204).send()

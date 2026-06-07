@@ -1,17 +1,21 @@
 import '@arkstack/database/setup'
 import '@arkstack/http/setup'
+import '@arkstack/database/setup'
+import '@arkstack/http/setup'
 
-import Application from 'src/core/app'
+import * as express from 'express'
+
+import Application from '../core/app'
 import { RawPhoneNumberCast } from '@kanun-hq/plugin-phone'
 import { Validator } from 'kanun'
 import { View } from '@arkstack/view'
-import express from 'express'
 import { fileValidatorPlugin } from '@kanun-hq/plugin-file'
+import { interopDefault } from '@arkstack/common'
 
 View.boot()
 Validator.use(fileValidatorPlugin)
 RawPhoneNumberCast.setDefaultCountry('NG')
 
-const expressApp = express()
+const expressApp = interopDefault(express)()
 
 export const app = new Application(expressApp)

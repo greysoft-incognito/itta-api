@@ -1,18 +1,18 @@
 import { ResourceCollection } from 'resora'
-import CustomerProfileResource from './CustomerProfileResource'
+import ClientProfileResource from './ClientProfileResource'
 
 /**
- * CustomerProfileCollection
+ * ClientProfileCollection
  */
-export default class CustomerProfileCollection extends ResourceCollection {
+export default class ClientProfileCollection extends ResourceCollection {
     /**
  * The resource that this collection collects.
  */
-collects = CustomerProfileResource
+collects = ClientProfileResource
     /**
      * Transform the resource into a plain JavaScript object.
      *
-     * @memberof CustomerProfileCollection
+     * @memberof ClientProfileCollection
      */
     data () {
         return this.toObject()

@@ -3,6 +3,8 @@ import { Bind } from 'clear-router/decorators'
 import { SewRequest } from '@app/models/SewRequest'
 import SewRequestCollection from 'src/app/http/resources/SewRequestCollection'
 import SewRequestResource from 'src/app/http/resources/SewRequestResource'
+import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
  * SewRequestController
@@ -15,16 +17,15 @@ export default class SewRequestController extends BaseController {
         const query = SewRequest.query().orderBy({ id: 'asc' })
         const user = this.ctx.req.user!
 
-        if (user.role === 'customer') query.whereKey('userId', user.id)
+        query.whereKey('userId', user.id)
         if (this.query.status) query.whereKey('status', String(this.query.status))
         if (this.query.excludeStatus) query.whereKeyNot('status', String(this.query.excludeStatus))
-        if (this.query.limit) query.limit(Number(this.query.limit))
 
-        return new SewRequestCollection(await query.get()).additional({
+        return new SewRequestCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -32,13 +33,15 @@ export default class SewRequestController extends BaseController {
      * 
      * @param sewrequest  
      */
-    @Bind()
+     @Bind()
     async show (sewrequest: SewRequest) {
+        assertOwner(sewrequest.userId, this.ctx.req.user!.id)
+
         return new SewRequestResource(sewrequest).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -86,6 +89,8 @@ export default class SewRequestController extends BaseController {
      */
     @Bind()
     async update (sewrequest: SewRequest) {
+        assertOwner(sewrequest.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
             title: ['nullable', 'string'],
             notes: ['nullable', 'string'],
@@ -118,6 +123,8 @@ export default class SewRequestController extends BaseController {
      * @param sewrequest  
      */
     async destroy (sewrequest: SewRequest) {
+        assertOwner(sewrequest.userId, this.ctx.req.user!.id)
+
         await sewrequest.delete()
 
         return this.ctx.res.status(204).send()

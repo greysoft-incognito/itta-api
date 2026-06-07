@@ -3,6 +3,8 @@ import { Bind } from 'clear-router/decorators'
 import MeasurementResource from 'src/app/http/resources/MeasurementResource'
 import MeasurementCollection from 'src/app/http/resources/MeasurementCollection'
 import { Measurement } from '@app/models/Measurement'
+import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
  * MeasurementController
@@ -17,11 +19,11 @@ export default class MeasurementController extends BaseController {
         if (this.query.code) query.whereKey('code', String(this.query.code))
         else query.whereKey('userId', this.ctx.req.user!.id)
 
-        return new MeasurementCollection(await query.get()).additional({
+        return new MeasurementCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -31,11 +33,13 @@ export default class MeasurementController extends BaseController {
      */
      @Bind()
     async show (measurement: Measurement) {
+        assertOwner(measurement.userId, this.ctx.req.user!.id)
+
         return new MeasurementResource(measurement).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -71,6 +75,8 @@ export default class MeasurementController extends BaseController {
      */
     @Bind()
     async update (measurement: Measurement) {
+        assertOwner(measurement.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
             label: ['nullable', 'string'],
             values: ['nullable', 'object'],
@@ -92,6 +98,8 @@ export default class MeasurementController extends BaseController {
      * @param measurement  
      */
     async destroy (measurement: Measurement) {
+        assertOwner(measurement.userId, this.ctx.req.user!.id)
+
         await measurement.delete()
 
         return this.ctx.res.status(204).send()

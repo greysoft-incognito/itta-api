@@ -1,15 +1,11 @@
-import { bindGracefulShutdown, Hook } from '@arkstack/common'
 import { Router } from '@arkstack/driver-express'
 import path from 'path'
 import { ExpressDriver } from '@arkstack/driver-express'
-import { ArkstackKitDriver, ArkstackRouterAwareCore, ArkstackRouterContract, ArkstackRouteListOptions } from '@arkstack/contract'
+import { Arkstack, ArkstackRouterContract, ArkstackRouteListOptions } from '@arkstack/contract'
 import { type Express, type Handler } from 'express'
+import middlewareConfig from 'src/config/middleware'
 
-export default class Application implements ArkstackRouterAwareCore<Express, unknown> {
-  private app: Express
-  private static app: Express
-  private driver: ArkstackKitDriver<Express, Handler>
-
+export default class Application extends Arkstack<Express, unknown, Handler> {
   /**
    * Creates an instance of the Application class, initializing 
    * the Express driver with the provided options and creating an Express 
@@ -18,6 +14,7 @@ export default class Application implements ArkstackRouterAwareCore<Express, unk
    * @param app 
    */
   constructor(app?: Express) {
+    super()
     this.driver = new ExpressDriver({
       bindRouter: async (runtime) => {
         runtime.use(await Router.bind())
@@ -28,33 +25,6 @@ export default class Application implements ArkstackRouterAwareCore<Express, unk
 
     Application.app = this.app
     globalThis.app = () => this.app as never
-  }
-
-  /**
-   * Gets the Express application instance.
-   * 
-   * @returns 
-   */
-  getAppInstance () {
-    return this.app
-  }
-
-  /**
-   * Gets the static Express application instance.
-   * 
-   * @returns 
-   */
-  static getAppInstance () {
-    return Application.app
-  }
-
-  /**
-   * Gets the ArkstackKitDriver instance used by the application.
-   * 
-   * @returns 
-   */
-  getDriver () {
-    return this.driver
   }
 
   /**
@@ -73,16 +43,15 @@ export default class Application implements ArkstackRouterAwareCore<Express, unk
    * Boots the application by mounting public assets, binding the 
    * router, applying middleware, and starting the server.
    * 
-   * @param port 
+   * @param port    The numeric port to run the server on
+   * @param defer   Set to true to skip server startup
    */
-  public async boot (port: number) {
-    if (Hook.has('boot', 'before')) Hook.get('boot', 'before')?.(port, this.app)
-
+  public async boot (port: number, defer = false) {
     // Load public assets
-    await this.driver.mountPublicAssets(this.app, path.join(process.cwd(), 'public'))
+    await this.driver.mountPublicAssets(this.app, path.join(Arkstack.rootDir(), 'public'))
 
     // Apply all middleware
-    await this.driver.applyMiddleware(this.app, config('middleware'))
+    await this.driver.applyMiddleware(this.app, middlewareConfig(this.app) as any)
 
     // Bind the router 
     await this.driver.bindRouter(this.app)
@@ -91,19 +60,8 @@ export default class Application implements ArkstackRouterAwareCore<Express, unk
     await this.driver.registerErrorHandler?.(this.app)
 
     // Start the server
-    await this.driver.start(this.app, port)
-
-    if (Hook.has('boot', 'after')) Hook.get('boot', 'after')?.(port, this.app)
-
-    // Handle graceful shutdown
-    bindGracefulShutdown(async () => await this.shutdown())
-  }
-
-  /**
-   * Shuts down the application by disconnecting from the database and exiting the process.
-   */
-  async shutdown () {
-    if (Hook.has('shutdown', 'before')) Hook.get('shutdown', 'after')?.()
-    process.exit(0)
+    if (defer !== true) {
+      await this.driver.start(this.app, port)
+    }
   }
 }

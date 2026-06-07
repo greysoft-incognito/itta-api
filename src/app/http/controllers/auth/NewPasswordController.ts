@@ -3,8 +3,8 @@ import { ValidationException, Validator } from 'kanun'
 import { BaseController } from '@controllers/BaseController'
 import { Hash } from '@arkstack/common'
 import { Notification } from '@arkstack/notifications'
+import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { PasswordReset } from 'src/app/models/PasswordReset'
-import { Resource } from 'resora'
 import { User } from 'src/app/models/User'
 
 /**
@@ -16,7 +16,7 @@ export default class NewPasswordController extends BaseController {
      * 
      * @param req 
      */
-    create = async () => {
+    async create () {
         const data = await this.validate({
             email: ['required_without:phone', 'email', 'exists:users,email'],
             phone: ['required_without:email', 'string', 'exists:users,phone'],
@@ -50,20 +50,18 @@ export default class NewPasswordController extends BaseController {
                 .send(msgs.template, undefined, undefined, messageData)
         }
 
-        return new Resource({})
+        return new EmptyResource({})
             .additional({
                 status: 'success',
                 message: `We have ${data.email ? 'emailed' : 'texted'} you a password reset code.`,
                 code: 201,
-            })
-            .response()
-            .setStatusCode(201)
+            }).response().setStatusCode(201)
     }
 
     /**
      * Delete a specific resource
      */
-    show = async () => {
+    async show () {
         const { token }: { token: string } = await Validator.make(this.params, {
             token: ['required', 'string', 'size:6'],
         }).validate()
@@ -80,14 +78,12 @@ export default class NewPasswordController extends BaseController {
             })
         }
 
-        return new Resource({})
+        return new EmptyResource({})
             .additional({
                 status: 'success',
                 message: 'Password reset verification successful.',
                 code: 202,
-            })
-            .response()
-            .setStatusCode(202)
+            }).response().setStatusCode(202)
     }
 
     /**
@@ -96,7 +92,7 @@ export default class NewPasswordController extends BaseController {
      * @param req 
      * @param res 
      */
-    update = async () => {
+    async update () {
         const data = await Validator.make({ ...this.params, ...this.body }, {
             token: ['required', 'string', 'size:6'],
             password: ['required', 'string', 'confirmed'],
@@ -124,13 +120,11 @@ export default class NewPasswordController extends BaseController {
 
         await pr.delete()
 
-        return new Resource({ data: {} })
+        return new EmptyResource({})
             .additional({
                 status: 'success',
                 message: 'Password updated successfully',
                 code: 202,
-            })
-            .response()
-            .setStatusCode(202)
+            }).response().setStatusCode(202)
     }
 }

@@ -3,6 +3,8 @@ import { Bind } from 'clear-router/decorators'
 import NotificationCollection from 'src/app/http/resources/NotificationCollection'
 import NotificationResource from 'src/app/http/resources/NotificationResource'
 import { UserNotification } from '@app/models/UserNotification'
+import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
  * NotificationController
@@ -15,12 +17,12 @@ export default class NotificationController extends BaseController {
         const query = UserNotification.query().whereKey('userId', this.ctx.req.user!.id).orderBy({ id: 'asc' })
 
         return new NotificationCollection(
-            await query.get()
+            await query.paginate(perPage(this.query))
         ).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -28,13 +30,15 @@ export default class NotificationController extends BaseController {
      * 
      * @param notification  
      */
-    @Bind()
+     @Bind()
     async show (notification: UserNotification) {
+        assertOwner(notification.userId, this.ctx.req.user!.id)
+
         return new NotificationResource(notification).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -75,27 +79,14 @@ export default class NotificationController extends BaseController {
      */
     @Bind()
     async update (notification: UserNotification) {
+        assertOwner(notification.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
-            type: ['nullable', 'string'],
-            title: ['nullable', 'string'],
-            message: ['nullable', 'string'],
-            description: ['nullable', 'string'],
-            actionText: ['nullable', 'string'],
-            actionLink: ['nullable', 'string'],
             read: ['nullable', 'boolean'],
-            meta: ['nullable', 'object'],
         })
-        const { message, read, ...notificationData } = data
-        const updateData = {
-            ...notificationData,
-            readAt: read ? new Date() : notification.readAt,
-        }
-
-        if (data.description || message) {
-            updateData.description = data.description ?? message
-        }
-
-        await notification.fill(updateData).save()
+        await notification.fill({
+            readAt: data.read ? new Date() : null,
+        }).save()
 
         return new NotificationResource(notification).additional({
             status: 'success',
@@ -110,6 +101,8 @@ export default class NotificationController extends BaseController {
      * @param notification  
      */
     async destroy (notification: UserNotification) {
+        assertOwner(notification.userId, this.ctx.req.user!.id)
+
         await notification.delete()
 
         return this.ctx.res.status(204).send()

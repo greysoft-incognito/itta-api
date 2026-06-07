@@ -1,18 +1,20 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { Fashioneer } from 'src/app/models/Fashioneer'
-import FashioneerCollection from 'src/app/http/resources/FashioneerCollection'
-import FashioneerResource from 'src/app/http/resources/FashioneerResource'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import CreatorProfileCollection from 'src/app/http/resources/CreatorProfileCollection'
+import CreatorProfileResource from 'src/app/http/resources/CreatorProfileResource'
+import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
- * FashioneerController
+ * CreatorProfileController
  */
-export default class FashioneerController extends BaseController {
+export default class CreatorProfileController extends BaseController {
     /**
      * Get all resource from the database
      */
     async index () {
-        const query = Fashioneer.query()
+        const query = CreatorProfile.query()
             .when(this.query.userId, q => q.whereKey('userId', String(this.query.userId)))
             .when(this.query.filter === 'top', q => {
                 return q
@@ -23,27 +25,25 @@ export default class FashioneerController extends BaseController {
                 return q.orderBy({ createdAt: 'asc' })
             })
 
-        return new FashioneerCollection(await query.get()).additional({
+        return new CreatorProfileCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
      * Get a specific resource from the database
      * 
-     * @param fashioneer  
+     * @param creatorProfile
      */
     @Bind()
-    async show (fashioneer: Fashioneer) {
-        console.log(fashioneer, 'fashioneer')
-
-        return new FashioneerResource(fashioneer).additional({
+    async show (creatorProfile: CreatorProfile) {
+        return new CreatorProfileResource(creatorProfile).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -54,21 +54,21 @@ export default class FashioneerController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             name: ['required', 'string'],
             location: ['required', 'string'],
             email: ['nullable', 'email'],
             avatarUrl: ['nullable', 'string'],
-            rating: ['nullable', 'numeric'],
             specialties: ['nullable', 'array'],
             serviceInfo: ['nullable', 'string'],
-            verified: ['nullable', 'boolean'],
         })
-        const fashioneer = await new Fashioneer().fill(data).save()
+        const creatorProfile = await new CreatorProfile().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
-        return new FashioneerResource(fashioneer).additional({
+        return new CreatorProfileResource(creatorProfile).additional({
             status: 'success',
-            message: 'New fashioneer created successfully',
+            message: 'Creator profile created successfully',
             code: 201,
         }).response().setStatusCode(201)
     }
@@ -76,27 +76,26 @@ export default class FashioneerController extends BaseController {
     /**
      * Update a specific resource in the database
      * 
-     * @param fashioneer 
+     * @param creatorProfile
      * @param req 
      */
     @Bind()
-    async update (fashioneer: Fashioneer) {
+    async update (creatorProfile: CreatorProfile) {
+        assertOwner(creatorProfile.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             name: ['nullable', 'string'],
             location: ['nullable', 'string'],
             email: ['nullable', 'email'],
             avatarUrl: ['nullable', 'string'],
-            rating: ['nullable', 'numeric'],
             specialties: ['nullable', 'array'],
             serviceInfo: ['nullable', 'string'],
-            verified: ['nullable', 'boolean'],
         })
-        await fashioneer.fill(data).save()
+        await creatorProfile.fill(data).save()
 
-        return new FashioneerResource(fashioneer).additional({
+        return new CreatorProfileResource(creatorProfile).additional({
             status: 'success',
-            message: 'Fashioneer updated successfully',
+            message: 'Creator profile updated successfully',
             code: 202,
         }).response().setStatusCode(202)
     }
@@ -104,10 +103,12 @@ export default class FashioneerController extends BaseController {
     /**
      * Delete a specific resource from the database
      * 
-     * @param fashioneerprofile  
+     * @param creatorProfile
      */
-    async destroy (fashioneer: Fashioneer) {
-        await fashioneer.delete()
+    async destroy (creatorProfile: CreatorProfile) {
+        assertOwner(creatorProfile.userId, this.ctx.req.user!.id)
+
+        await creatorProfile.delete()
 
         return this.ctx.res.status(204).send()
     }

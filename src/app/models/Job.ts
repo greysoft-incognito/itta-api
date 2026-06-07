@@ -8,11 +8,11 @@ export class Job extends Model {
     declare dueDate?: string
     declare hardStopDate?: string
     declare progress?: number
-    declare customerName?: string
-    declare fashioneerName?: string
+    declare clientName?: string
+    declare creatorName?: string
     declare selectedBidId?: string
-    declare seweeId?: string
-    declare fashioneerId?: string
+    declare clientId?: string
+    declare creatorId?: string
     declare durationDays?: number
     declare endDate?: string
     declare progressUpdates?: Record<string, unknown>[]

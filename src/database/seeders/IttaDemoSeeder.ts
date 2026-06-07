@@ -1,9 +1,9 @@
 import { Activity } from 'src/app/models/Activity'
 import { Bid } from 'src/app/models/Bid'
-import { CustomerProfile } from 'src/app/models/CustomerProfile'
+import { ClientProfile } from 'src/app/models/ClientProfile'
 import { Design } from 'src/app/models/Design'
 import { Fabric } from 'src/app/models/Fabric'
-import { Fashioneer } from 'src/app/models/Fashioneer'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Job } from 'src/app/models/Job'
 import { Measurement } from 'src/app/models/Measurement'
 import { Seeder } from '@arkstack/database'
@@ -41,7 +41,7 @@ const measurementId = (value: number) => id('8600', value)
 const notificationId = (value: number) => id('8700', value)
 const activityId = (value: number) => id('8800', value)
 const json = (value: unknown) => JSON.stringify(value)
-const ownerIdForFashioneer = (name: string) => {
+const ownerIdForCreatorProfile = (name: string) => {
     if (name === 'Esther Adebayo') return userIds.esther
     if (name === 'Zainab Yusuf') return userIds.zainab
     if (name === 'Kelechi Anozie') return userIds.kelechi
@@ -53,7 +53,7 @@ const ownerIdForFashioneer = (name: string) => {
 
 export class IttaDemoSeeder extends Seeder {
     public async run (): Promise<void> {
-        await CustomerProfile.query().upsert([
+        await ClientProfile.query().upsert([
             {
                 id: profileIds.amina,
                 userId: userIds.amina,
@@ -67,7 +67,7 @@ export class IttaDemoSeeder extends Seeder {
             },
         ], 'id')
 
-        await Fashioneer.query().upsert([
+        await CreatorProfile.query().upsert([
             {
                 id: profileIds.esther,
                 userId: userIds.esther,
@@ -160,10 +160,10 @@ export class IttaDemoSeeder extends Seeder {
         ], 'id')
 
         await SewRequest.query().upsert([
-            this.request(1, 'Wedding Guest Dress', 'Lace fabric with gold accents.', 'Ankara Lace', 'Navy / Gold', 'Wedding', 30000, 90000, 'open', 'Lagos', [designId(1)], fabricId(1), 'FAB-445122', 'fashioneer_source'),
+            this.request(1, 'Wedding Guest Dress', 'Lace fabric with gold accents.', 'Ankara Lace', 'Navy / Gold', 'Wedding', 30000, 90000, 'open', 'Lagos', [designId(1)], fabricId(1), 'FAB-445122', 'creator_source'),
             this.request(2, 'Corporate Power Suit', 'Two-piece suit with clean silhouette and soft shoulder line.', 'Tweed Charcoal', 'Charcoal', 'Corporate', 65000, 130000, 'matched', 'Abuja', [designId(15)], fabricId(7), 'FAB-902311', 'market_purchase'),
-            this.request(3, 'Reception Gown Alteration', 'Adjust bodice fit and shorten hem for evening reception.', 'Lace Floral Gold', 'Ivory / Gold', 'Wedding', 25000, 60000, 'open', 'Lagos', [designId(17)], fabricId(2), 'FAB-998321', 'fashioneer_source'),
-            this.request(4, 'Family Event Kaftan Set', 'Matching kaftan concept for two adults and one child.', 'Adire Indigo', 'Indigo', 'Family Event', 50000, 110000, 'open', 'Ibadan', [designId(6), designId(11)], fabricId(5), 'FAB-774512', 'customer_upload'),
+            this.request(3, 'Reception Gown Alteration', 'Adjust bodice fit and shorten hem for evening reception.', 'Lace Floral Gold', 'Ivory / Gold', 'Wedding', 25000, 60000, 'open', 'Lagos', [designId(17)], fabricId(2), 'FAB-998321', 'creator_source'),
+            this.request(4, 'Family Event Kaftan Set', 'Matching kaftan concept for two adults and one child.', 'Adire Indigo', 'Indigo', 'Family Event', 50000, 110000, 'open', 'Ibadan', [designId(6), designId(11)], fabricId(5), 'FAB-774512', 'client_upload'),
             this.request(5, 'Weekend Casual Set', 'Relaxed weekend set, breathable and easy fit.', 'Crepe Olive', 'Olive', 'Casual', 28000, 75000, 'matched', 'Port Harcourt', [designId(14)], fabricId(6), 'FAB-620118', 'market_purchase'),
         ], 'id')
 
@@ -171,22 +171,22 @@ export class IttaDemoSeeder extends Seeder {
             {
                 id: bidId(1),
                 requestId: requestId(1),
-                fashioneerId: profileIds.esther,
-                fashioneerName: 'Esther Adebayo',
+                creatorId: profileIds.esther,
+                creatorName: 'Esther Adebayo',
                 amount: 85000,
                 durationDays: 14,
                 message: 'Can deliver with two fittings included.',
-                viewedBySewee: false,
+                viewedByClient: false,
             },
             {
                 id: bidId(2),
                 requestId: requestId(1),
-                fashioneerId: profileIds.kelechi,
-                fashioneerName: 'Kelechi Anozie',
+                creatorId: profileIds.kelechi,
+                creatorName: 'Kelechi Anozie',
                 amount: 78000,
                 durationDays: 18,
                 message: 'Includes fabric sourcing from market.',
-                viewedBySewee: true,
+                viewedByClient: true,
             },
             this.bid(3, 2, profileIds.ify, 'Ify Okoro', 118000, 24, 'Structured workwear finish with fittings.'),
             this.bid(4, 5, profileIds.kelechi, 'Kelechi Anozie', 68000, 14, 'Clean casual finish with market fabric pickup.'),
@@ -293,7 +293,7 @@ export class IttaDemoSeeder extends Seeder {
     ) {
         return {
             id: designId(index),
-            userId: ownerIdForFashioneer(designerName),
+            userId: ownerIdForCreatorProfile(designerName),
             title,
             price,
             rating,
@@ -372,8 +372,8 @@ export class IttaDemoSeeder extends Seeder {
     private bid (
         index: number,
         requestIndex: number,
-        fashioneerId: string,
-        fashioneerName: string,
+        creatorId: string,
+        creatorName: string,
         amount: number,
         durationDays: number,
         message: string,
@@ -381,12 +381,12 @@ export class IttaDemoSeeder extends Seeder {
         return {
             id: bidId(index),
             requestId: requestId(requestIndex),
-            fashioneerId,
-            fashioneerName,
+            creatorId,
+            creatorName,
             amount,
             durationDays,
             message,
-            viewedBySewee: false,
+            viewedByClient: false,
         }
     }
 
@@ -398,11 +398,11 @@ export class IttaDemoSeeder extends Seeder {
         dueDate: string,
         hardStopDate: string,
         progress: number,
-        fashioneerName: string,
+        creatorName: string,
         durationDays: number,
         endDate: string,
         selectedBidId: string,
-        fashioneerId: string,
+        creatorId: string,
         progressUpdates: Record<string, unknown>[] = [],
     ) {
         return {
@@ -413,13 +413,13 @@ export class IttaDemoSeeder extends Seeder {
             dueDate,
             hardStopDate,
             progress,
-            customerName: 'Amina Okoye',
-            fashioneerName,
+            clientName: 'Amina Okoye',
+            creatorName,
             durationDays,
             endDate,
             selectedBidId,
-            seweeId: profileIds.amina,
-            fashioneerId,
+            clientId: profileIds.amina,
+            creatorId,
             progressUpdates: json(progressUpdates),
         }
     }

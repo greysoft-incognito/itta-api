@@ -3,6 +3,11 @@ import { Bind } from 'clear-router/decorators'
 import BidResource from 'src/app/http/resources/BidResource'
 import BidCollection from 'src/app/http/resources/BidCollection'
 import { Bid } from '@app/models/Bid'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { CreatorProfile } from '@app/models/CreatorProfile'
+import { perPage, RequestException } from '@arkstack/common'
+import { SewRequest } from '@app/models/SewRequest'
+import { userRole } from 'src/app/support/roles'
 
 /**
  * BidController
@@ -13,16 +18,27 @@ export default class BidController extends BaseController {
      */
     async index () {
         const query = Bid.query().orderBy({ id: 'asc' })
+        const user = this.ctx.req.user!
+
+        if (userRole(user.role) === 'creator') {
+            const profile = await CreatorProfile.query().where({ userId: user.id }).first()
+            query.whereKey('creatorId', profile?.id ?? user.id)
+        } else {
+            const requestIds = (await SewRequest.query().where({ userId: user.id }).get())
+                .all()
+                .map(request => request.id)
+
+            query.whereIn('requestId', requestIds.length ? requestIds : [user.id])
+        }
 
         if (this.query.requestId) query.whereKey('requestId', String(this.query.requestId))
-        if (this.query.viewedBySewee !== undefined) query.whereKey('viewedBySewee', String(this.query.viewedBySewee) === 'true')
-        if (this.query.limit) query.limit(Number(this.query.limit))
+        if (this.query.viewedByClient !== undefined) query.whereKey('viewedByClient', String(this.query.viewedByClient) === 'true')
 
-        return new BidCollection(await query.get()).additional({
+        return new BidCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -32,11 +48,13 @@ export default class BidController extends BaseController {
      */
      @Bind()
     async show (bid: Bid) {
+        await this.assertParticipant(bid)
+
         return new BidResource(bid).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -48,12 +66,12 @@ export default class BidController extends BaseController {
     async create () {
         const data = await this.validate({
             requestId: ['required', 'string'],
-            fashioneerId: ['required', 'string'],
-            fashioneerName: ['required', 'string'],
+            creatorId: ['required', 'string'],
+            creatorName: ['required', 'string'],
             amount: ['required', 'numeric'],
             durationDays: ['required', 'integer'],
             message: ['nullable', 'string'],
-            viewedBySewee: ['nullable', 'boolean'],
+            viewedByClient: ['nullable', 'boolean'],
         })
         const bid = await new Bid().fill(data).save()
 
@@ -74,12 +92,12 @@ export default class BidController extends BaseController {
     async update (bid: Bid) {
         const data = await this.validate({
             requestId: ['nullable', 'string'],
-            fashioneerId: ['nullable', 'string'],
-            fashioneerName: ['nullable', 'string'],
+            creatorId: ['nullable', 'string'],
+            creatorName: ['nullable', 'string'],
             amount: ['nullable', 'numeric'],
             durationDays: ['nullable', 'integer'],
             message: ['nullable', 'string'],
-            viewedBySewee: ['nullable', 'boolean'],
+            viewedByClient: ['nullable', 'boolean'],
         })
         await bid.fill(data).save()
 
@@ -99,5 +117,22 @@ export default class BidController extends BaseController {
         await bid.delete()
 
         return this.ctx.res.status(204).send()
+    }
+
+    private async assertParticipant (bid: Bid) {
+        const user = this.ctx.req.user!
+        const role = userRole(user.role)
+
+        if (role === 'creator') {
+            const profile = await CreatorProfile.query().where({ userId: user.id }).first()
+            if (profile?.id === bid.creatorId) return
+        } else {
+            const profile = await ClientProfile.query().where({ userId: user.id }).first()
+            const request = await SewRequest.query().find(bid.requestId)
+
+            if (request?.userId === user.id || profile?.userId === request?.userId) return
+        }
+
+        throw new RequestException('You are not allowed to access this bid', 403)
     }
 }

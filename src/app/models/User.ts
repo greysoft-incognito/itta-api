@@ -1,34 +1,39 @@
+import { Attribute } from 'arkormx'
 import { E164PhoneNumberCast } from '@kanun-hq/plugin-phone'
-import { User as BaseUser } from '@arkstack/auth'
+import { Model } from '@arkstack/database'
 import { PersonalAccessToken } from './PersonalAccessToken'
+import { UserFactory } from 'src/database/factories/UserFactory'
 import { UserNotification } from './UserNotification'
 import { UserTwoFactor } from './UserTwoFactor'
-import { UserFactory } from 'src/database/factories/UserFactory'
-import { Attribute } from 'arkormx'
+import type { UserRole } from 'src/app/support/roles'
 
-export class User extends BaseUser {
+export class User extends Model {
     declare id: string
     declare email: string
     declare phone: string
     declare password: string
     declare firstName: string
     declare lastName: string
-    declare role: string
+    declare role: UserRole
     declare createdAt: Date
     declare updatedAt: Date
+    declare emailVerifiedAt: Date
+    declare phoneVerifiedAt: Date
+    declare emailVerificationCode: string | null
+    declare phoneVerificationCode: string | null
 
-    protected static override factoryClass = UserFactory
+    protected static factoryClass = UserFactory
 
-    protected override casts = {
+    protected casts = {
         phone: E164PhoneNumberCast,
     }
 
-    protected static override columns = {
+    protected static columns = {
         firstName: 'first_name',
         lastName: 'last_name',
     }
 
-    protected override hidden = [
+    protected hidden = [
         'password'
     ]
 
@@ -44,7 +49,6 @@ export class User extends BaseUser {
         return this.hasMany(UserNotification, 'userId')
     }
 
-    // @ts-expect-error -- This a virtual field and not actually stored in the database
     name (): Attribute<string, string> {
         return Attribute.make({
             get: () => [this.firstName, this.lastName].filter(Boolean).join(' '),

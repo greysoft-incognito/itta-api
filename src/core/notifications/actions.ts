@@ -1,10 +1,11 @@
-import { User as AuthUser, User } from '@arkstack/auth'
+import { User as AuthUser, User } from '@app/models/User'
 
 import { Hash } from '@arkstack/common'
 import { Notification } from '@arkstack/notifications'
 import { ValidationException } from 'kanun'
 
 type VerifyObject = 'email' | 'phone' | 'sms'
+const useConfig = config as (key: string, def?: any) => any
 
 export class QuickActions {
     private static async sendMessage (
@@ -36,7 +37,7 @@ export class QuickActions {
             })
         }
 
-        const msgs = config(`messages.verification.${obj}`)
+        const msgs = useConfig(`messages.verification.${obj}`)
         const token = Hash.otp(6, user.email, 60 * 5).generate()
 
         user[`${type}VerificationCode`] = token
@@ -65,7 +66,7 @@ export class QuickActions {
         await user.save()
 
         if (type === 'email') {
-            const msgs = config(`messages.verification_complete.${obj}`)
+            const msgs = useConfig(`messages.verification_complete.${obj}`)
             await this.sendMessage(obj, user, msgs.template, msgs.subject, {
                 code: token,
                 name: user.firstName,

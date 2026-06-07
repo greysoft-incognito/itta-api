@@ -1,7 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 import { Job } from './Job'
 
-export class Fashioneer extends Model {
+export class CreatorProfile extends Model {
     declare id: string
     declare userId?: string
     declare name: string
@@ -14,7 +14,7 @@ export class Fashioneer extends Model {
     declare verified?: boolean
     declare createdAt: Date
     declare updatedAt: Date
-    protected static override table = 'fashioneer_profiles'
+    protected static override table = 'creator_profiles'
 
 
     protected override casts: CastMap = {
@@ -22,6 +22,6 @@ export class Fashioneer extends Model {
     }
 
     jobs () {
-        return this.hasMany(Job, 'fashioneerId')
+        return this.hasMany(Job, 'creatorId')
     }
 }

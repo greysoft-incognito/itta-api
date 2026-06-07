@@ -1,7 +1,7 @@
 import { BaseController } from '@controllers/BaseController'
+import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { HttpContext } from 'clear-router/types/express'
 import { QuickActions } from 'src/core/notifications/actions'
-import { Resource } from 'resora'
 import { str } from '@h3ravel/support'
 
 /**
@@ -28,14 +28,13 @@ export default class VerificationController extends BaseController {
             ? `${_to.before('@').mask('*', 1)}@${_to.after('@')}`
             : _to.mask('*', 3, 10)
 
-        return new Resource({})
+        return new EmptyResource({})
             .additional({
                 status: 'success',
                 message: `${str(form.object).title()} verification successfully sent to ${to}`,
                 code: 201,
             })
             .response()
-            .setHeaders({ 'retry-after': String(60 * 5) })
             .setStatusCode(201)
     }
 
@@ -45,7 +44,7 @@ export default class VerificationController extends BaseController {
      * @param req 
      * @param res 
      */
-    update = async ({ req }: HttpContext) => {
+    async update ({ req }: HttpContext) {
         const object = this.params.object as 'sms' | 'email'
         const form = await this.validate({
             code: ['required', 'string', 'size:6'],
@@ -53,13 +52,11 @@ export default class VerificationController extends BaseController {
 
         await QuickActions.doVerify(req.user!, form.code, object)
 
-        return new Resource({})
+        return new EmptyResource({})
             .additional({
                 status: 'success',
                 message: `${str(object).title()} verification complete.`,
                 code: 202,
-            })
-            .response()
-            .setStatusCode(202)
+            }).response().setStatusCode(202)
     }
 }

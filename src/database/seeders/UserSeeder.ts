@@ -10,7 +10,7 @@ export class UserSeeder extends Seeder {
                 firstName: 'Amina',
                 lastName: 'Okoye',
                 email: 'amina@example.com',
-                role: 'customer',
+                role: 'client',
                 password: await Hash.make('password'),
             },
             {
@@ -18,7 +18,7 @@ export class UserSeeder extends Seeder {
                 firstName: 'Esther',
                 lastName: 'Adebayo',
                 email: 'esther@example.com',
-                role: 'fashioneer',
+                role: 'creator',
                 password: await Hash.make('password'),
             },
             {
@@ -26,7 +26,7 @@ export class UserSeeder extends Seeder {
                 firstName: 'Zainab',
                 lastName: 'Yusuf',
                 email: 'zainab@example.com',
-                role: 'fashioneer',
+                role: 'creator',
                 password: await Hash.make('password'),
             },
             {
@@ -34,7 +34,7 @@ export class UserSeeder extends Seeder {
                 firstName: 'Kelechi',
                 lastName: 'Anozie',
                 email: 'kelechi@example.com',
-                role: 'fashioneer',
+                role: 'creator',
                 password: await Hash.make('password'),
             },
             {
@@ -42,7 +42,7 @@ export class UserSeeder extends Seeder {
                 firstName: 'Adekunle',
                 lastName: 'Bello',
                 email: 'adekunle@example.com',
-                role: 'fashioneer',
+                role: 'creator',
                 password: await Hash.make('password'),
             },
             {
@@ -50,7 +50,7 @@ export class UserSeeder extends Seeder {
                 firstName: 'Ify',
                 lastName: 'Okoro',
                 email: 'ify@example.com',
-                role: 'fashioneer',
+                role: 'creator',
                 password: await Hash.make('password'),
             },
         ], 'id')

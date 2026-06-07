@@ -4,6 +4,8 @@ import ActivityResource from 'src/app/http/resources/ActivityResource'
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Request } from 'clear-router'
+import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 /**
  * ActivityController
@@ -17,12 +19,12 @@ export default class ActivityController extends BaseController {
         const query = Activity.query().where({ userId: req.user!.id }).orderBy({ createdAt: 'desc' })
 
         return new ActivityCollection(
-            await query.get()
+            await query.paginate(perPage(req.query))
         ).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -32,11 +34,13 @@ export default class ActivityController extends BaseController {
      */
     @Bind()
     async show (activity: Activity) {
+        assertOwner(activity.userId, this.ctx.req.user!.id)
+
         return new ActivityResource(activity).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**

@@ -1,26 +1,39 @@
 import { PersonalAccessToken, SessionDevice, TwoFactor } from '@arkstack/auth'
 
 import ActiveSessionCollection from 'src/app/http/resources/ActiveSessionCollection'
+import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
 import { BaseController } from '@controllers/BaseController'
+import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { HttpContext } from 'clear-router/types/express'
-import { Resource } from 'resora'
+import TwoFactorDeliveryResource from 'src/app/http/resources/TwoFactorDeliveryResource'
 import { UserNotificationCenter } from '@arkstack/notifications'
-import UserResource from 'src/app/http/resources/UserResource'
 import { ValidationException } from 'kanun'
 import { auth } from 'src/core/auth-instance'
-
-const TWO_FACTOR_LOGIN_RESEND_RETRY_AFTER_SECONDS = 60
+import { userRole } from 'src/app/support/roles'
 
 /**
  * AuthenticatedUserController
  */
 export default class AuthenticatedUserController extends BaseController {
+    async show ({ req }: HttpContext) {
+        const user = req.user!
+
+        return new AuthUserDataResource(user)
+            .additional({
+                status: 'success',
+                message: 'OK',
+                code: 200,
+                role: userRole(user.role),
+                profile: null,
+            })
+    }
+
     /**
      * Get all resources
      * 
      * @param req 
      */
-    index = async ({ req }: HttpContext) => {
+    async index ({ req }: HttpContext) {
         const user = req.user!
         const currentSession = await req.session!.token()
         const sessions = (await PersonalAccessToken.query().where({ userId: user.id }).get()).all()
@@ -48,14 +61,12 @@ export default class AuthenticatedUserController extends BaseController {
                 message: 'OK',
                 code: 200,
             })
-            .response()
-            .setStatusCode(200)
     }
 
     /**
      * Create a resource
      */
-    create = async () => {
+    async create () {
         const data = await this.validate({
             email: ['required', 'email', 'exists:users,email'],
             password: 'required|string',
@@ -79,7 +90,7 @@ export default class AuthenticatedUserController extends BaseController {
 
             const twoFactorToken = await auth.createTemporaryToken(user, 'two-factor-login')
 
-            return new UserResource(user)
+            return new AuthUserDataResource(user)
                 .additional({
                     status: 'success',
                     message: twoFactorMethod === 'sms'
@@ -92,9 +103,9 @@ export default class AuthenticatedUserController extends BaseController {
                     twoFactorDestination: twoFactorMethod === 'sms'
                         ? TwoFactor.maskPhone(user.phone)
                         : user.email,
-                })
-                .response()
-                .setStatusCode(202)
+                    role: userRole(user.role),
+                    profile: null,
+                }).response().setStatusCode(202)
         }
 
         let pat: PersonalAccessToken
@@ -114,18 +125,20 @@ export default class AuthenticatedUserController extends BaseController {
             pat = { token: data.biometric_token } as PersonalAccessToken
         }
 
-        return new UserResource(pat.getAttribute('user')!)
+        const authenticatedUser = pat.getAttribute('user')!
+
+        return new AuthUserDataResource(authenticatedUser)
             .additional({
                 status: 'success',
                 message: 'You have successfully logged in',
                 code: 201,
-                token: pat.token
-            })
-            .response()
-            .setStatusCode(201)
+                token: pat.token,
+                role: userRole(authenticatedUser.role),
+                profile: null,
+            }).response().setStatusCode(201)
     }
 
-    store = async () => {
+    async store () {
         const data = await this.validate({
             token: ['required', 'string'],
             method: ['nullable', 'in:authenticator,sms'],
@@ -175,18 +188,20 @@ export default class AuthenticatedUserController extends BaseController {
             // sendPush: false,
         })
 
-        return new UserResource(pat.getAttribute('user')!)
+        const authenticatedUser = pat.getAttribute('user')!
+
+        return new AuthUserDataResource(authenticatedUser)
             .additional({
                 status: 'success',
                 message: 'Two-factor verification successful',
                 code: 201,
                 token: pat.token,
-            })
-            .response()
-            .setStatusCode(201)
+                role: userRole(authenticatedUser.role),
+                profile: null,
+            }).response().setStatusCode(201)
     }
 
-    resend = async () => {
+    async resend () {
         const data = await this.validate({
             token: ['required', 'string'],
         })
@@ -208,7 +223,7 @@ export default class AuthenticatedUserController extends BaseController {
 
         await TwoFactor.issueSmsCode(user, 'login')
 
-        return new Resource({
+        return new TwoFactorDeliveryResource({
             destination: TwoFactor.maskPhone(user.phone),
         })
             .additional({
@@ -217,14 +232,13 @@ export default class AuthenticatedUserController extends BaseController {
                 code: 202,
             })
             .response()
-            .setHeaders({ 'retry-after': String(TWO_FACTOR_LOGIN_RESEND_RETRY_AFTER_SECONDS) })
             .setStatusCode(202)
     }
 
     /**
      * Delete a specific resource
      */
-    destroy = async () => {
+    async destroy () {
 
         const { ids } = await this.validate({
             ids: ['nullable', 'array'],
@@ -244,13 +258,11 @@ export default class AuthenticatedUserController extends BaseController {
             await auth.session().destroy()
         }
 
-        return new Resource({})
+        return new EmptyResource({})
             .additional({
                 status: 'success',
                 message: 'You have successfully been logged out',
                 code: 202,
-            })
-            .response()
-            .setStatusCode(202)
+            }).response().setStatusCode(202)
     }
 }

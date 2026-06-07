@@ -3,6 +3,10 @@ import { Bind } from 'clear-router/decorators'
 import JobResource from 'src/app/http/resources/JobResource'
 import JobCollection from 'src/app/http/resources/JobCollection'
 import { Job } from '@app/models/Job'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { CreatorProfile } from '@app/models/CreatorProfile'
+import { perPage, RequestException } from '@arkstack/common'
+import { userRole } from 'src/app/support/roles'
 
 /**
  * JobController
@@ -13,18 +17,27 @@ export default class JobController extends BaseController {
      */
     async index () {
         const query = Job.query().orderBy({ id: 'asc' })
+        const user = this.ctx.req.user!
+        const role = userRole(user.role)
+
+        if (role === 'creator') {
+            const profile = await CreatorProfile.query().where({ userId: user.id }).first()
+            query.whereKey('creatorId', profile?.id ?? user.id)
+        } else {
+            const profile = await ClientProfile.query().where({ userId: user.id }).first()
+            query.whereKey('clientId', profile?.id ?? user.id)
+        }
 
         if (this.query.status) query.whereKey('status', String(this.query.status))
         if (this.query.excludeStatus) query.whereKeyNot('status', String(this.query.excludeStatus))
-        if (this.query.seweeId) query.whereKey('seweeId', String(this.query.seweeId))
-        if (this.query.fashioneerId) query.whereKey('fashioneerId', String(this.query.fashioneerId))
-        if (this.query.limit) query.limit(Number(this.query.limit))
+        if (this.query.clientId) query.whereKey('clientId', String(this.query.clientId))
+        if (this.query.creatorId) query.whereKey('creatorId', String(this.query.creatorId))
 
-        return new JobCollection(await query.get()).additional({
+        return new JobCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -34,11 +47,13 @@ export default class JobController extends BaseController {
      */
      @Bind()
     async show (job: Job) {
+        await this.assertParticipant(job)
+
         return new JobResource(job).additional({
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -55,11 +70,11 @@ export default class JobController extends BaseController {
             dueDate: ['nullable', 'string'],
             hardStopDate: ['nullable', 'string'],
             progress: ['nullable', 'numeric'],
-            customerName: ['nullable', 'string'],
-            fashioneerName: ['nullable', 'string'],
+            clientName: ['nullable', 'string'],
+            creatorName: ['nullable', 'string'],
             selectedBidId: ['nullable', 'string'],
-            seweeId: ['nullable', 'string'],
-            fashioneerId: ['nullable', 'string'],
+            clientId: ['nullable', 'string'],
+            creatorId: ['nullable', 'string'],
             durationDays: ['nullable', 'integer'],
             endDate: ['nullable', 'string'],
             progressUpdates: ['nullable', 'array'],
@@ -88,11 +103,11 @@ export default class JobController extends BaseController {
             dueDate: ['nullable', 'string'],
             hardStopDate: ['nullable', 'string'],
             progress: ['nullable', 'numeric'],
-            customerName: ['nullable', 'string'],
-            fashioneerName: ['nullable', 'string'],
+            clientName: ['nullable', 'string'],
+            creatorName: ['nullable', 'string'],
             selectedBidId: ['nullable', 'string'],
-            seweeId: ['nullable', 'string'],
-            fashioneerId: ['nullable', 'string'],
+            clientId: ['nullable', 'string'],
+            creatorId: ['nullable', 'string'],
             durationDays: ['nullable', 'integer'],
             endDate: ['nullable', 'string'],
             progressUpdates: ['nullable', 'array'],
@@ -115,5 +130,18 @@ export default class JobController extends BaseController {
         await job.delete()
 
         return this.ctx.res.status(204).send()
+    }
+
+    private async assertParticipant (job: Job) {
+        const user = this.ctx.req.user!
+        const role = userRole(user.role)
+        const profile = role === 'creator'
+            ? await CreatorProfile.query().where({ userId: user.id }).first()
+            : await ClientProfile.query().where({ userId: user.id }).first()
+        const participantId = role === 'creator' ? job.creatorId : job.clientId
+
+        if (profile?.id !== participantId) {
+            throw new RequestException('You are not allowed to access this job', 403)
+        }
     }
 }

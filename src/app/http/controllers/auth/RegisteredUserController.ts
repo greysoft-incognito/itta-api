@@ -1,9 +1,11 @@
+import { Hash, Logger } from '@arkstack/common'
+
+import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
 import { BaseController } from '@controllers/BaseController'
-import { Hash } from '@arkstack/common'
 import { QuickActions } from 'src/core/notifications/actions'
 import { User } from '@app/models/User'
-import UserResource from '../../resources/UserResource'
 import { auth } from 'src/core/auth-instance'
+import { userRole } from 'src/app/support/roles'
 
 /**
  * RegisteredUserController
@@ -15,15 +17,15 @@ export default class RegisteredUserController extends BaseController {
      * @param req 
      * @param res 
      */
-    create = async () => {
+    async create () {
         const data = await this.validate({
             name: ['nullable', 'required_without_all:firstname,lastname', 'string', 'min:2'],
             firstname: ['nullable', 'required_without:name', 'string', 'min:2'],
             lastname: ['nullable', 'string', 'min:2'],
-            email: ['nullable', 'required_without:phone', 'email', 'unique:users,email'],
-            phone: ['nullable', 'required_without:email', 'string'],
+            email: ['required', 'email', 'unique:users,email'],
+            phone: ['nullable', 'string'],
             password: 'required|string|min:8|confirmed',
-            role: ['nullable', 'in:customer,fashioneer'],
+            role: ['nullable', 'in:client,creator'],
         })
 
         const firstName = data.firstname ?? data.name?.split(' ')[0] ?? data.email.split('@')[0] ?? 'User'
@@ -34,22 +36,26 @@ export default class RegisteredUserController extends BaseController {
             lastName,
             email: data.email,
             phone: data.phone,
-            role: data.role ?? 'customer',
+            role: data.role ?? 'client',
             password: await Hash.make(data.password)
         }).save()
 
-        await QuickActions.initVerify(user as never, 'email')
+        try {
+            await QuickActions.initVerify(user as never, 'email')
+        } catch (error: any) {
+            Logger.error('Unable to send registration verification notification: ' + error.message, error)
+        }
 
         const pat = await auth.login(data.email, data.password)
 
-        return new UserResource(user)
+        return new AuthUserDataResource(user)
             .additional({
                 status: 'success',
                 message: 'Your account has been created successfully',
                 code: 201,
                 token: pat?.token,
-            })
-            .response()
-            .setStatusCode(201)
+                role: userRole(user.role),
+                profile: null,
+            }).response().setStatusCode(201)
     }
 }

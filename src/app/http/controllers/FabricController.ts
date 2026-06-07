@@ -5,6 +5,7 @@ import FabricCollection from 'src/app/http/resources/FabricCollection'
 import FabricResource from 'src/app/http/resources/FabricResource'
 import { HttpContext } from 'clear-router/types/express'
 import { perPage } from '@arkstack/common'
+import { assertOwner } from 'src/app/http/authorization'
 
 /**
  * FabricController
@@ -27,7 +28,7 @@ export default class FabricController extends BaseController {
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -41,7 +42,7 @@ export default class FabricController extends BaseController {
             status: 'success',
             message: 'OK',
             code: 200,
-        }).response().setStatusCode(200)
+        })
     }
 
     /**
@@ -52,7 +53,6 @@ export default class FabricController extends BaseController {
     @Bind()
     async create () {
         const data = await this.validate({
-            userId: ['required', 'string'],
             name: ['required', 'string'],
             tag: ['required', 'string'],
             imageUrl: ['nullable', 'string'],
@@ -61,7 +61,10 @@ export default class FabricController extends BaseController {
             description: ['nullable', 'string'],
         })
 
-        const fabric = await new Fabric().fill(data).save()
+        const fabric = await new Fabric().fill({
+            ...data,
+            userId: this.ctx.req.user!.id,
+        }).save()
 
         return new FabricResource(fabric).additional({
             status: 'success',
@@ -78,8 +81,9 @@ export default class FabricController extends BaseController {
      */
     @Bind()
     async update (fabric: Fabric) {
+        assertOwner(fabric.userId, this.ctx.req.user!.id)
+
         const data = await this.validate({
-            userId: ['nullable', 'string'],
             name: ['nullable', 'string'],
             tag: ['nullable', 'string'],
             imageUrl: ['nullable', 'string'],
@@ -102,6 +106,8 @@ export default class FabricController extends BaseController {
      * @param fabric  
      */
     async destroy (fabric: Fabric) {
+        assertOwner(fabric.userId, this.ctx.req.user!.id)
+
         await fabric.delete()
 
         return this.ctx.res.status(204).send()

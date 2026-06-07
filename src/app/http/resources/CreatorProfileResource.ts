@@ -1,13 +1,13 @@
 import { Resource } from 'resora'
 
 /**
- * FashioneerResource
+ * CreatorProfileResource
  */
-export default class FashioneerResource extends Resource {
+export default class CreatorProfileResource extends Resource {
     /**
      * Transform the resource into a plain JavaScript object.
      *
-     * @memberof FashioneerResource
+     * @memberof CreatorProfileResource
      */
     data () {
         return this.toObject()
