@@ -1,4 +1,4 @@
-import { Attribute } from 'arkormx'
+import { Attribute, QueryBuilder } from 'arkormx'
 import { E164PhoneNumberCast } from '@kanun-hq/plugin-phone'
 import { Model } from '@arkstack/database'
 import { PersonalAccessToken } from './PersonalAccessToken'
@@ -8,8 +8,14 @@ import { UserTwoFactor } from './UserTwoFactor'
 import type { UserRole } from 'src/app/support/roles'
 import { ClientProfile } from './ClientProfile'
 import { CreatorProfile } from './CreatorProfile'
+import { Entitlement } from './Entitlement'
+import { Media } from './Media'
+import { use } from '@arkstack/common/utils'
+import { HasFashionId } from '../traits/HasFashionId'
+import { HasOneRelation } from 'arkormx/relationship'
+import { Design } from './Design'
 
-export class User extends Model {
+export class User extends use(HasFashionId, Model) {
     declare id: string
     declare email: string
     declare phone: string
@@ -30,7 +36,7 @@ export class User extends Model {
         phone: E164PhoneNumberCast,
     }
 
-    protected static override columns = {
+    protected static columns = {
         firstName: 'first_name',
         lastName: 'last_name',
     }
@@ -55,12 +61,46 @@ export class User extends Model {
         return this.hasMany(UserNotification, 'userId')
     }
 
+    profile (): HasOneRelation<this, (CreatorProfile | ClientProfile)> {
+        return this.role === 'creator'
+            ? this.creatorProfile() as never
+            : this.clientProfile() as never
+    }
+
     clientProfile () {
         return this.hasOne(ClientProfile, 'userId')
     }
 
     creatorProfile () {
         return this.hasOne(CreatorProfile, 'userId')
+    }
+
+    media () {
+        return this.hasMany(Media, 'ownerId')
+    }
+
+    designs () {
+        return this.hasMany(Design, 'userId')
+    }
+
+    entitlements () {
+        return this.hasMany(Entitlement, 'userId')
+    }
+
+    async loadProfile (this: User) {
+        await this.load({
+            profile: (query) => {
+                query.with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+
+                if (this.role === 'creator') {
+                    query.with({
+                        jobs: (q: QueryBuilder<CreatorProfile, any>) => q.where({ status: 'completed' }),
+                    } as never)
+                }
+            },
+        })
+
+        return this
     }
 
     name (): Attribute<string, string> {
@@ -73,4 +113,5 @@ export class User extends Model {
             }
         })
     }
+
 }

@@ -1,5 +1,6 @@
 import { CastMap, Model } from 'arkormx'
 import { SewRequestFactory } from 'src/database/factories/SewRequestFactory'
+import { MoneyCast } from './Casts/MoneyCast'
 
 export class SewRequest extends Model {
     protected static factoryClass = SewRequestFactory
@@ -32,5 +33,7 @@ export class SewRequest extends Model {
     protected override casts: CastMap = {
         images: 'json',
         attachedDesignIds: 'json',
+        budgetMin: MoneyCast,
+        budgetMax: MoneyCast,
     }
 }

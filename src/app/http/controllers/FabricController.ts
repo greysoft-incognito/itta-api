@@ -17,6 +17,11 @@ export default class FabricController extends BaseController {
     async index ({ req }: HttpContext) {
         const userId = req.user?.id
         const query = Fabric.query()
+            .addSelect(`(
+                select value from fashion_ids
+                where resource_type = 'fabric' and resource_id = fabrics.id
+                limit 1
+            ) as "fashionId"`)
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
@@ -38,7 +43,7 @@ export default class FabricController extends BaseController {
      */
     @Bind()
     async show (fabric: Fabric) {
-        return new FabricResource(fabric).additional({
+        return new FabricResource(await fabric.load('fashionId')).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -56,17 +61,21 @@ export default class FabricController extends BaseController {
             name: ['required', 'string'],
             tag: ['required', 'string'],
             imageUrl: ['nullable', 'string'],
-            pricePerUnit: ['nullable', 'numeric'],
+            pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
             tags: ['nullable', 'array'],
             description: ['nullable', 'string'],
         })
 
-        const fabric = await new Fabric().fill({
-            ...data,
-            userId: this.ctx.req.user!.id,
-        }).save()
+        const fabric = await Fabric.transaction(async () => {
+            const fabric = await new Fabric().fill({
+                ...data,
+                userId: this.ctx.req.user!.id,
+            }).save()
 
-        return new FabricResource(fabric).additional({
+            return fabric
+        })
+
+        return new FabricResource(await fabric.load('fashionId')).additional({
             status: 'success',
             message: 'New fabric created successfully',
             code: 201,
@@ -87,13 +96,13 @@ export default class FabricController extends BaseController {
             name: ['nullable', 'string'],
             tag: ['nullable', 'string'],
             imageUrl: ['nullable', 'string'],
-            pricePerUnit: ['nullable', 'numeric'],
+            pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
             tags: ['nullable', 'array'],
             description: ['nullable', 'string'],
         })
         await fabric.fill(data).save()
 
-        return new FabricResource(fabric).additional({
+        return new FabricResource(await fabric.load('fashionId')).additional({
             status: 'success',
             message: 'fabric updated successfully',
             code: 202,

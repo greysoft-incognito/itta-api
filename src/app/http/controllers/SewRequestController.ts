@@ -63,8 +63,8 @@ export default class SewRequestController extends BaseController {
             fabric: ['nullable', 'string'],
             color: ['nullable', 'string'],
             occasion: ['nullable', 'string'],
-            budgetMin: ['nullable', 'numeric'],
-            budgetMax: ['nullable', 'numeric'],
+            budgetMin: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            budgetMax: ['nullable', 'integer', 'min:0', 'max:2147483647'],
             status: ['required', 'in:open,matched,closed'],
             location: ['nullable', 'string'],
         })
@@ -103,8 +103,8 @@ export default class SewRequestController extends BaseController {
             fabric: ['nullable', 'string'],
             color: ['nullable', 'string'],
             occasion: ['nullable', 'string'],
-            budgetMin: ['nullable', 'numeric'],
-            budgetMax: ['nullable', 'numeric'],
+            budgetMin: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            budgetMax: ['nullable', 'integer', 'min:0', 'max:2147483647'],
             status: ['nullable', 'in:open,matched,closed'],
             location: ['nullable', 'string'],
         })

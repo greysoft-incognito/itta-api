@@ -4,13 +4,12 @@ import { BaseController } from '@controllers/BaseController'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { HttpContext } from 'clear-router/types/express'
 import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
-import { profileDataFor } from 'src/app/services/ProfileService'
 import { TwoFactor } from '@arkstack/auth'
 import TwoFactorDeliveryResource from 'src/app/http/resources/TwoFactorDeliveryResource'
+import { User } from 'src/app/models/User'
 import { UserNotificationCenter } from '@arkstack/notifications'
 import { ValidationException } from 'kanun'
 import { auth } from 'src/core/auth-instance'
-import { userRole } from 'src/app/support/roles'
 
 /**
  * AuthenticatedUserController
@@ -18,15 +17,14 @@ import { userRole } from 'src/app/support/roles'
 export default class AuthenticatedUserController extends BaseController {
     async show ({ req }: HttpContext) {
         const user = req.user!
-        const profile = await profileDataFor(user)
+        await user.loadProfile()
 
         return new AuthUserDataResource(user)
             .additional({
                 status: 'success',
                 message: 'OK',
                 code: 200,
-                role: userRole(user.role),
-                profile,
+                role: user.role,
             })
     }
 
@@ -71,7 +69,7 @@ export default class AuthenticatedUserController extends BaseController {
         })
 
         const user = await auth.attempt(data.email, data.password)
-        const profile = await profileDataFor(user)
+        await user.loadProfile()
         const twoFactorEnabledAt = await TwoFactor.getEnabledAt(user.id!)
         const twoFactorMethod = (await TwoFactor.getMethod(user.id!)) ?? 'authenticator'
 
@@ -101,8 +99,7 @@ export default class AuthenticatedUserController extends BaseController {
                     twoFactorDestination: twoFactorMethod === 'sms'
                         ? TwoFactor.maskPhone(user.phone)
                         : user.email,
-                    role: userRole(user.role),
-                    profile,
+                    role: user.role,
                 }).response().setStatusCode(202)
         }
 
@@ -123,7 +120,8 @@ export default class AuthenticatedUserController extends BaseController {
             pat = { token: data.biometric_token } as PersonalAccessToken
         }
 
-        const authUser = pat.getAttribute('user')
+        const authUser: User = pat.getAttribute('user') as never
+        await authUser.loadProfile()
 
         return new AuthUserDataResource(authUser)
             .additional({
@@ -131,8 +129,7 @@ export default class AuthenticatedUserController extends BaseController {
                 message: 'You have successfully logged in',
                 code: 201,
                 token: pat.token,
-                role: userRole((authUser as any).role),
-                profile: await profileDataFor(authUser as any),
+                role: authUser.role,
             }).response().setStatusCode(201)
     }
 
@@ -187,6 +184,7 @@ export default class AuthenticatedUserController extends BaseController {
         })
 
         const authenticatedUser = pat.getAttribute('user')!
+        await authenticatedUser.loadProfile()
 
         return new AuthUserDataResource(authenticatedUser)
             .additional({
@@ -194,8 +192,7 @@ export default class AuthenticatedUserController extends BaseController {
                 message: 'Two-factor verification successful',
                 code: 201,
                 token: pat.token,
-                role: userRole(authenticatedUser.role),
-                profile: await profileDataFor(authenticatedUser),
+                role: authenticatedUser.role,
             }).response().setStatusCode(201)
     }
 

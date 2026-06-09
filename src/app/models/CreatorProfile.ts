@@ -2,12 +2,14 @@ import { Attribute, CastMap, Model } from 'arkormx'
 import { Job } from './Job'
 import { User } from './User'
 import { CreatorProfileFactory } from 'src/database/factories/CreatorProfileFactory'
+import { Media } from './Media'
+import { MoneyCast } from './Casts/MoneyCast'
 
 export class CreatorProfile extends Model {
     declare id: string
     declare userId: string
     declare location: string | null
-    declare avatarUrl: string | null
+    declare avatarMediaId: string | null
     declare specialisms: string[]
     declare bio: string | null
     declare startingPrice: number | null
@@ -27,6 +29,7 @@ export class CreatorProfile extends Model {
 
     protected override casts: CastMap = {
         specialisms: 'json',
+        startingPrice: MoneyCast,
     }
 
     protected override appends = [
@@ -41,7 +44,11 @@ export class CreatorProfile extends Model {
         return this.belongsTo(User, 'userId', 'id')
     }
 
-    async name (): Promise<Attribute<string, string>> {
+    avatarMedia () {
+        return this.belongsTo(Media, 'avatarMediaId', 'id')
+    }
+
+    async name () {
         await this.loadMissing('user')
         const user = this.getAttribute('user') as User
 

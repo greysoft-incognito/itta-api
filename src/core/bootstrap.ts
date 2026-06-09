@@ -1,7 +1,6 @@
 import '@arkstack/database/setup'
 import '@arkstack/http/setup'
 import '@arkstack/database/setup'
-import '@arkstack/http/setup'
 
 import * as express from 'express'
 

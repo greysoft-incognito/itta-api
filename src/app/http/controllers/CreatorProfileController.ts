@@ -3,15 +3,20 @@ import { Bind } from 'clear-router/decorators'
 import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import PublicCreatorProfileCollection from 'src/app/http/resources/PublicCreatorProfileCollection'
 import PublicCreatorProfileResource from 'src/app/http/resources/PublicCreatorProfileResource'
-import { User } from 'src/app/models/User'
 import { perPage } from '@arkstack/common'
 
 export default class CreatorProfileController extends BaseController {
     async index () {
         const query = CreatorProfile.query()
-            .with('user')
+            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+            .with({
+                jobs: q => q.where({ status: 'completed' }),
+            })
+            .withCount({
+                'jobs as completedJobsCount': q => q.where({ status: 'completed' }),
+            })
             .when(this.query.filter === 'top', q => {
-                return q.orderBy({ rating: 'desc', completedJobs: 'desc' })
+                return q.orderBy({ rating: 'desc', completedJobsCount: 'desc' })
             }, q => {
                 return q.orderBy({ createdAt: 'asc' })
             })
@@ -25,12 +30,15 @@ export default class CreatorProfileController extends BaseController {
 
     @Bind()
     async show (creator: CreatorProfile) {
-        const user = await User.query().findOrFail(creator.userId)
+        const profile = await CreatorProfile.query()
+            .where({ id: creator.id })
+            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+            .with({
+                jobs: q => q.where({ status: 'completed' }),
+            })
+            .firstOrFail()
 
-        return new PublicCreatorProfileResource({
-            ...creator.toObject(),
-            name: user.name,
-        }).additional({
+        return new PublicCreatorProfileResource(profile).additional({
             status: 'success',
             message: 'OK',
             code: 200,

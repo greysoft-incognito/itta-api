@@ -26,9 +26,7 @@ follow these rules now.
 
 `message` and `meta` are optional. Collection pagination belongs in `meta`.
 
-Resource fields are explicit allowlists rather than raw model serialization. Current
-Phase 0 field lists are stored in `itta/src/contracts/api/phase-0.json` and validated by
-the API test suite.
+Resource fields are explicit allowlists rather than raw model serialization.
 
 Serialization rules:
 

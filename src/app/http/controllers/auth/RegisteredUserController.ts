@@ -2,14 +2,9 @@ import { Hash, Logger } from '@arkstack/common'
 
 import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
 import { BaseController } from '@controllers/BaseController'
-import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
-import { DB } from '@arkstack/database'
 import { QuickActions } from 'src/core/notifications/actions'
 import { User } from '@app/models/User'
 import { auth } from 'src/core/auth-instance'
-import { profileResourceData } from 'src/app/services/ProfileService'
-import { userRole } from 'src/app/support/roles'
 
 /**
  * RegisteredUserController
@@ -35,24 +30,19 @@ export default class RegisteredUserController extends BaseController {
         const firstName = data.firstname ?? data.name?.split(' ')[0] ?? data.email.split('@')[0] ?? 'User'
         const lastName = data.lastname ?? (data.name ? data.name.split(' ').slice(1).join(' ') : '')
 
-        const role = userRole(data.role ?? 'client')
         const password = await Hash.make(data.password)
-        const { user, profile } = await DB.transaction(async () => {
+        const user = await User.transaction(async () => {
             const user = await new User().fill({
                 firstName,
                 lastName,
                 email: data.email,
                 phone: data.phone,
-                role,
+                role: data.role,
                 password,
             }).save()
-            const profile = role === 'creator'
-                ? await new CreatorProfile().fill({ userId: user.id }).save()
-                : await new ClientProfile().fill({ userId: user.id }).save()
+            await user.profile().with('user').make().save()
 
-            profile.setAttribute('user', user)
-
-            return { user, profile }
+            return user
         })
 
         try {
@@ -62,6 +52,7 @@ export default class RegisteredUserController extends BaseController {
         }
 
         const pat = await auth.login(data.email, data.password)
+        await user.loadProfile()
 
         return new AuthUserDataResource(user)
             .additional({
@@ -69,8 +60,7 @@ export default class RegisteredUserController extends BaseController {
                 message: 'Your account has been created successfully',
                 code: 201,
                 token: pat?.token,
-                role: userRole(user.role),
-                profile: profileResourceData(user, profile),
+                role: user.role,
             }).response().setStatusCode(201)
     }
 }

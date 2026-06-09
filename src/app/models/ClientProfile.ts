@@ -1,12 +1,13 @@
 import { Attribute, Model } from 'arkormx'
 import { User } from './User'
 import { ClientProfileFactory } from 'src/database/factories/ClientProfileFactory'
+import { Media } from './Media'
 
 export class ClientProfile extends Model {
     declare id: string
     declare userId: string
     declare location: string | null
-    declare avatarUrl: string | null
+    declare avatarMediaId: string | null
     declare gender: string | null
     declare followerCount: number
     declare onboardingCompletedAt: Date | null
@@ -22,6 +23,10 @@ export class ClientProfile extends Model {
 
     user () {
         return this.belongsTo(User, 'userId', 'id')
+    }
+
+    avatarMedia () {
+        return this.belongsTo(Media, 'avatarMediaId', 'id')
     }
 
     async name (): Promise<Attribute<string, string>> {

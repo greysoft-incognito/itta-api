@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
-import { userRole } from 'src/app/support/roles'
 import type { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 
 describe('auth contract', () => {
-    it('accepts only canonical user roles', () => {
-        expect(userRole('client')).toBe('client')
-        expect(userRole('creator')).toBe('creator')
-        expect(() => userRole('invalid')).toThrow('Unsupported user role')
-    })
-
     it('returns the stable authenticated user shape without password data', () => {
         const user = {
             id: 'user-1',

@@ -7,7 +7,6 @@ import { CreatorProfile } from '@app/models/CreatorProfile'
 import { Job } from '@app/models/Job'
 import JobCollection from 'src/app/http/resources/JobCollection'
 import JobResource from 'src/app/http/resources/JobResource'
-import { userRole } from 'src/app/support/roles'
 
 /**
  * JobController
@@ -19,7 +18,7 @@ export default class JobController extends BaseController {
     async index () {
         const query = Job.query().orderBy({ id: 'asc' })
         const user = this.ctx.req.user!
-        const role = userRole(user.role)
+        const role = user.role
 
         if (role === 'creator') {
             const profile = await CreatorProfile.query().where({ userId: user.id }).first()
@@ -135,11 +134,10 @@ export default class JobController extends BaseController {
 
     private async assertParticipant (job: Job) {
         const user = this.ctx.req.user!
-        const role = userRole(user.role)
-        const profile = role === 'creator'
+        const profile = user.role === 'creator'
             ? await CreatorProfile.query().where({ userId: user.id }).first()
             : await ClientProfile.query().where({ userId: user.id }).first()
-        const participantId = role === 'creator' ? job.creatorId : job.clientId
+        const participantId = user.role === 'creator' ? job.creatorId : job.clientId
 
         if (profile?.id !== participantId) {
             throw new RequestException('You are not allowed to access this job', 403)

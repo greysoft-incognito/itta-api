@@ -8,12 +8,7 @@ import { perPage } from '@arkstack/common'
 export default class ClientProfileController extends BaseController {
     async index () {
         const query = ClientProfile.query()
-            .with('user')
-        // .when(this.query.filter === 'top', q => {
-        //     return q.orderBy({ rating: 'desc', completedJobs: 'desc' })
-        // }, q => {
-        //     return q.orderBy({ createdAt: 'asc' })
-        // })
+            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
 
         return new PublicClientProfileCollection(await query.paginate(perPage(this.query)))
             .additional({
@@ -25,6 +20,8 @@ export default class ClientProfileController extends BaseController {
 
     @Bind()
     async show (client: ClientProfile) {
+        await client.load(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+
         return new PublicClientProfileResource(client)
             .additional({
                 status: 'success',

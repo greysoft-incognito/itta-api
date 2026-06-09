@@ -1,9 +1,12 @@
 import { CastMap, Model } from 'arkormx'
 import { DesignFactory } from 'src/database/factories/DesignFactory'
-import { Likeable } from 'src/traits/Likeable'
-import { use } from '@arkstack/common/utils'
+import { Likeable } from '@app/traits/Likeable'
+import { callTraitMethods, use } from '@arkstack/common/utils'
+import { HasFashionId } from '@app/traits/HasFashionId'
+import { User } from './User'
+import { MoneyCast } from './Casts/MoneyCast'
 
-export class Design extends use(Likeable, Model) {
+export class Design extends use(Likeable, HasFashionId, Model) {
     protected static table = 'designs'
     protected static factoryClass = DesignFactory
 
@@ -32,5 +35,14 @@ export class Design extends use(Likeable, Model) {
     protected override casts: CastMap = {
         sizes: 'json',
         images: 'json',
+        price: MoneyCast,
+    }
+
+    protected static boot () {
+        callTraitMethods(Design, 'boot')
+    }
+
+    user () {
+        return this.belongsTo(User, 'userId', 'id')
     }
 }

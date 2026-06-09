@@ -1,0 +1,46 @@
+import { CastMap, Model } from 'arkormx'
+import { User } from './User'
+import { MediaFactory } from 'src/database/factories/MediaFactory'
+import { Storage } from '@arkstack/filesystem'
+
+export class Media extends Model {
+    declare id: string
+    declare ownerId: string
+    declare disk: string
+    declare objectKey: string
+    declare url: string
+    declare mimeType: string
+    declare byteSize: number
+    declare checksum: string
+    declare purpose: string
+    declare status: string
+    declare variants: Record<string, string> | null
+    declare createdAt: Date
+    declare updatedAt: Date
+    protected static override table = 'media'
+    protected static factoryClass = MediaFactory
+
+    protected static override columns = {
+        ownerId: 'owner_id',
+        objectKey: 'object_key',
+        mimeType: 'mime_type',
+        byteSize: 'byte_size',
+    }
+
+    protected override casts: CastMap = {
+        variants: 'json',
+    }
+
+    protected static override dispatchesEvents = {
+        deleting: class SendWelcomeEmail {
+            async handle (model: Media) {
+                await Storage.disk(model.disk).delete(model.objectKey)
+            }
+        }
+        ,
+    }
+
+    owner () {
+        return this.belongsTo(User, 'ownerId', 'id')
+    }
+}

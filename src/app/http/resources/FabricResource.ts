@@ -12,6 +12,7 @@ export default class FabricResource extends Resource {
     data () {
         return {
             id: this.id,
+            fashionId: this.fashionId?.value ?? null,
             userId: this.userId,
             name: this.name,
             tag: this.tag,

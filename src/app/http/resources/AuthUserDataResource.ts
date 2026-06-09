@@ -1,5 +1,5 @@
+import ProfileResource from './ProfileResource'
 import { Resource } from 'resora'
-import { userRole } from 'src/app/support/roles'
 
 export default class AuthUserDataResource extends Resource {
   data () {
@@ -10,9 +10,10 @@ export default class AuthUserDataResource extends Resource {
       lastName: this.lastName,
       email: this.email,
       phone: this.phone ?? null,
-      role: userRole(this.role),
+      role: this.role,
       emailVerifiedAt: this.emailVerifiedAt ?? null,
       phoneVerifiedAt: this.phoneVerifiedAt ?? null,
+      profile: this.when(this.profile, () => new ProfileResource(this.profile).data()),
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

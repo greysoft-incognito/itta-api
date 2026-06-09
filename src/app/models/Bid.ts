@@ -1,5 +1,6 @@
-import { Model } from 'arkormx'
+import { CastMap, Model } from 'arkormx'
 import { BidFactory } from 'src/database/factories/BidFactory'
+import { MoneyCast } from './Casts/MoneyCast'
 
 export class Bid extends Model {
     protected static factoryClass = BidFactory
@@ -15,4 +16,7 @@ export class Bid extends Model {
     declare updatedAt: Date
     protected static override table = 'bids'
 
+    protected override casts: CastMap = {
+        amount: MoneyCast,
+    }
 }

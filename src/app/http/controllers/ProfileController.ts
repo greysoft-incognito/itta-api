@@ -1,16 +1,13 @@
-import { profileFor, profileResource } from 'src/app/services/ProfileService'
-
 import { BaseController } from '@controllers/BaseController'
-import { DB } from '@arkstack/database'
-import type { User } from 'src/app/models/User'
-import { userRole } from 'src/app/support/roles'
+import ProfileResource from '../resources/ProfileResource'
+import { User } from 'src/app/models/User'
 
 export default class ProfileController extends BaseController {
     async show () {
         const user = this.ctx.req.user as User
-        const profile = await profileFor(user)
+        await user.loadProfile()
 
-        return profileResource(user, profile).additional({
+        return new ProfileResource(user.getAttribute('profile')!).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -19,15 +16,14 @@ export default class ProfileController extends BaseController {
 
     async update () {
         const user = this.ctx.req.user as User
-        const role = userRole(user.role)
-        const data = role === 'creator'
+        const data = user.role === 'creator'
             ? await this.validate({
                 name: ['nullable', 'string', 'min:2'],
                 location: ['nullable', 'string'],
                 specialisms: ['nullable', 'array'],
                 'specialisms.*': ['string'],
                 bio: ['nullable', 'string'],
-                startingPrice: ['nullable', 'integer', 'min:0'],
+                startingPrice: ['nullable', 'integer', 'min:0', 'max:2147483647'],
                 onboardingCompleted: ['nullable', 'boolean'],
             })
             : await this.validate({
@@ -37,8 +33,8 @@ export default class ProfileController extends BaseController {
                 onboardingCompleted: ['nullable', 'boolean'],
             })
 
-        const profile = await DB.transaction(async () => {
-            const currentProfile = await profileFor(user)
+        await User.transaction(async () => {
+            const currentProfile = (await user.loadProfile()).getAttribute('profile')!
             const { name, onboardingCompleted, ...profileData } = data
 
             if (name) {
@@ -54,10 +50,12 @@ export default class ProfileController extends BaseController {
                 currentProfile.setAttribute('onboardingCompletedAt', new Date())
             }
 
-            return await currentProfile.fill(profileData).save()
+            await currentProfile.fill(profileData).save()
         })
 
-        return profileResource(user, profile).additional({
+        await user.loadProfile()
+
+        return new ProfileResource(user.getAttribute('profile')!).additional({
             status: 'success',
             message: 'Profile updated successfully',
             code: 200,

@@ -8,7 +8,6 @@ import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { SewRequest } from '@app/models/SewRequest'
-import { userRole } from 'src/app/support/roles'
 
 /**
  * BidController
@@ -21,7 +20,7 @@ export default class BidController extends BaseController {
         const query = Bid.query().orderBy({ id: 'asc' })
         const user = this.ctx.req.user!
 
-        if (userRole(user.role) === 'creator') {
+        if (user.role === 'creator') {
             const profile = await CreatorProfile.query().where({ userId: user.id }).first()
             query.whereKey('creatorId', profile?.id ?? user.id)
         } else {
@@ -69,7 +68,7 @@ export default class BidController extends BaseController {
             requestId: ['required', 'string'],
             creatorId: ['required', 'string'],
             creatorName: ['required', 'string'],
-            amount: ['required', 'numeric'],
+            amount: ['required', 'integer', 'min:0', 'max:2147483647'],
             durationDays: ['required', 'integer'],
             message: ['nullable', 'string'],
             viewedByClient: ['nullable', 'boolean'],
@@ -95,7 +94,7 @@ export default class BidController extends BaseController {
             requestId: ['nullable', 'string'],
             creatorId: ['nullable', 'string'],
             creatorName: ['nullable', 'string'],
-            amount: ['nullable', 'numeric'],
+            amount: ['nullable', 'integer', 'min:0', 'max:2147483647'],
             durationDays: ['nullable', 'integer'],
             message: ['nullable', 'string'],
             viewedByClient: ['nullable', 'boolean'],
@@ -122,7 +121,7 @@ export default class BidController extends BaseController {
 
     private async assertParticipant (bid: Bid) {
         const user = this.ctx.req.user!
-        const role = userRole(user.role)
+        const role = user.role
 
         if (role === 'creator') {
             const profile = await CreatorProfile.query().where({ userId: user.id }).first()

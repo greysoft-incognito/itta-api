@@ -12,6 +12,7 @@ export default class DesignResource extends Resource {
     data () {
         return {
             id: this.id,
+            fashionId: this.fashionId ?? this.resource.getAttribute('fashionId')?.value ?? null,
             userId: this.userId,
             title: this.title,
             price: this.price,

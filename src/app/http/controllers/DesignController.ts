@@ -4,6 +4,8 @@ import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
 import { HttpContext } from 'clear-router/types/express'
+import { Request } from '@arkstack/http'
+import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
 
@@ -19,6 +21,7 @@ export default class DesignController extends BaseController {
         const category = String(this.query.category ?? '').toLowerCase()
 
         const query = Design.query()
+            .with('fashionId')
             .when(category && category !== 'kids', q => q.whereIn('audience', [category, 'unisex']))
             .when(category && category === 'kids', q => q.where({ audience: 'kids' }))
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
@@ -43,6 +46,8 @@ export default class DesignController extends BaseController {
      */
     @Bind()
     async show (design: Design) {
+        await design.load('fashionId')
+
         return new DesignResource(design).additional({
             status: 'success',
             message: 'OK',
@@ -56,10 +61,10 @@ export default class DesignController extends BaseController {
      * @param req 
      */
     @Bind()
-    async create () {
+    async create (req: Request<User>) {
         const data = await this.validate({
             title: ['required', 'string'],
-            price: ['required', 'numeric'],
+            price: ['required', 'integer', 'min:0', 'max:2147483647'],
             imageUrl: ['nullable', 'string'],
             imageRatio: ['nullable', 'numeric'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
@@ -70,10 +75,13 @@ export default class DesignController extends BaseController {
             description: ['nullable', 'string'],
             images: ['nullable', 'array'],
         })
-        const design = await new Design().fill({
-            ...data,
-            userId: this.ctx.req.user!.id,
-        }).save()
+        const user = req.user!
+
+        const design = await Design.transaction(async () => {
+            return await user.designs().make(data).save()
+        })
+
+        await design.load('fashionId')
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -89,12 +97,12 @@ export default class DesignController extends BaseController {
      * @param req 
      */
     @Bind()
-    async update (design: Design) {
-        assertOwner(design.userId, this.ctx.req.user!.id)
+    async update (design: Design, req: Request<User>) {
+        assertOwner(design.userId, req.user!.id)
 
         const data = await this.validate({
             title: ['nullable', 'string'],
-            price: ['nullable', 'numeric'],
+            price: ['nullable', 'integer', 'min:0', 'max:2147483647'],
             imageUrl: ['nullable', 'string'],
             imageRatio: ['nullable', 'numeric'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
@@ -106,6 +114,7 @@ export default class DesignController extends BaseController {
             images: ['nullable', 'array'],
         })
         await design.fill(data).save()
+        await design.load('fashionId')
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -119,8 +128,9 @@ export default class DesignController extends BaseController {
      * 
      * @param design  
      */
-    async destroy (design: Design) {
-        assertOwner(design.userId, this.ctx.req.user!.id)
+    @Bind()
+    async destroy (design: Design, req: Request<User>) {
+        assertOwner(design.userId, req.user!.id)
 
         await design.delete()
 

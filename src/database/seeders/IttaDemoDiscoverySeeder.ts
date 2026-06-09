@@ -1,0 +1,96 @@
+import { json, persist } from './IttaDemoSeederSupport'
+
+import { Design } from 'src/app/models/Design'
+import { DesignFactory } from '../factories/DesignFactory'
+import { Fabric } from 'src/app/models/Fabric'
+import { FabricFactory } from '../factories/FabricFactory'
+import { Seeder } from '@arkstack/database'
+import { User } from 'src/app/models/User'
+
+const designs = [
+    ['esther@example.com', 'Ankara Suit Jacket', 45000, 4.7, 128, 'men', 'Lagos', 'Traditional', ['S', 'M', 'L'], 1011, 0.83, 'DES-114233', 'Structured Ankara jacket with modern lapel.'],
+    ['kelechi@example.com', 'Casual Kaftan', 38000, 4.6, 95, 'men', 'Ibadan', 'Casual', ['M', 'L', 'XL'], 1025, 0.7, 'DES-882901', 'Relaxed kaftan with bold print.'],
+    ['zainab@example.com', 'Minimal Linen Set', 52000, 4.8, 64, 'women', 'Abuja', 'Formal', ['S', 'M'], 1005, 0.77, 'DES-553781', 'Clean linen set with structured finish.'],
+    ['ify@example.com', 'Streetwear Co-ord', 41000, 4.5, 142, 'unisex', 'Lagos', 'Street', ['M', 'L', 'XL'], 1047, 0.67, 'DES-671204', 'Relaxed streetwear co-ord with tapered fit.'],
+    ['esther@example.com', 'Classic Two-Piece', 47000, 4.4, 88, 'men', 'Lagos', 'Formal', ['S', 'M', 'L'], 1050, 0.71, 'DES-990114', 'Structured two-piece set with refined collar.'],
+    ['zainab@example.com', 'Weekend Kaftan', 36000, 4.3, 57, 'women', 'Ibadan', 'Casual', ['M', 'L'], 1062, 0.79, 'DES-330941', 'Lightweight kaftan with easy fit.'],
+    ['ify@example.com', 'Ankara Midi Dress', 52000, 4.7, 173, 'women', 'Abuja', 'Traditional', ['S', 'M', 'L'], 1074, 0.73, 'DES-441207', 'Midi dress with classic Ankara print.'],
+    ['esther@example.com', 'Tailored Work Set', 61000, 4.9, 64, 'women', 'Lagos', 'Formal', ['S', 'M'], 1084, 0.67, 'DES-551882', 'Clean lines for office-ready tailoring.'],
+    ['zainab@example.com', 'Bridal Lace Gown', 120000, 4.8, 36, 'women', 'Lagos', 'Bridal', ['M', 'L'], 1080, 0.61, 'DES-883402', 'Full-length lace gown with fitted bodice.'],
+    ['kelechi@example.com', 'Relaxed Linen Shirt', 29000, 4.2, 112, 'men', 'Ibadan', 'Casual', ['M', 'L', 'XL'], 1081, 0.81, 'DES-663908', 'Breathable linen shirt with minimal detailing.'],
+    ['adekunle@example.com', 'Kids Ankara Set', 18000, 4.6, 41, 'kids', 'Lagos', 'Traditional', ['XS', 'S'], 1069, 0.77, 'DES-220511', 'Two-piece Ankara set tailored for kids.'],
+    ['adekunle@example.com', 'Kids Casual Set', 15000, 4.4, 29, 'kids', 'Ibadan', 'Casual', ['XS', 'S'], 1021, 0.73, 'DES-771902', 'Comfortable casual set for everyday wear.'],
+    ['zainab@example.com', 'Velvet Evening Dress', 88000, 4.7, 52, 'women', 'Lagos', 'Formal', ['S', 'M'], 1038, 0.67, 'DES-441900', 'Deep velvet dress with elegant drape.'],
+    ['ify@example.com', 'Minimal Two-Piece Set', 54000, 4.5, 68, 'unisex', 'Abuja', 'Casual', ['M', 'L'], 1044, 0.77, 'DES-118702', 'Minimal co-ord with relaxed fit.'],
+    ['esther@example.com', 'Corporate Shift Dress', 62000, 4.8, 94, 'women', 'Lagos', 'Formal', ['S', 'M', 'L'], 1052, 0.73, 'DES-510993', 'Clean shift dress for office wear.'],
+    ['kelechi@example.com', 'Textured Kaftan', 39000, 4.3, 61, 'men', 'Ibadan', 'Traditional', ['M', 'L', 'XL'], 1066, 0.79, 'DES-668200', 'Textured kaftan with contrast collar.'],
+    ['zainab@example.com', 'Bridal Reception Gown', 135000, 4.9, 22, 'women', 'Abuja', 'Bridal', ['M', 'L'], 1070, 0.61, 'DES-778120', 'Reception gown with hand-finished lace.'],
+    ['ify@example.com', 'Relaxed Work Shirt', 27000, 4.4, 104, 'men', 'Lagos', 'Corporate', ['M', 'L', 'XL'], 1081, 0.81, 'DES-320145', 'Lightweight shirt with soft structure.'],
+    ['esther@example.com', 'Weekend Maxi Dress', 46000, 4.6, 73, 'women', 'Port Harcourt', 'Casual', ['S', 'M', 'L'], 1087, 0.71, 'DES-104590', 'Soft maxi dress for weekend styling.'],
+    ['adekunle@example.com', 'Kids Linen Set', 17000, 4.5, 35, 'kids', 'Lagos', 'Casual', ['XS', 'S'], 1088, 0.77, 'DES-209610', 'Light linen set for kids.'],
+] as const
+
+const fabrics = [
+    ['Ankara Print Classic', 'FAB-445122', 1067, 12000, ['Ankara', 'Cotton'], 'Bold print cotton fabric for formal wear.', true],
+    ['Lace Floral Gold', 'FAB-998321', 1025, 18000, ['Lace', 'Premium'], 'Floral lace with gold thread.', false],
+    ['Cotton Poplin White', 'FAB-337420', 1060, 9000, ['Cotton', 'Everyday'], 'Crisp poplin suitable for shirts and dresses.', true],
+    ['Silk Satin Blush', 'FAB-551209', 1084, 24000, ['Silk', 'Premium'], 'Smooth satin with soft drape.', false],
+    ['Adire Indigo', 'FAB-774512', 1018, 15000, ['Adire', 'Traditional'], 'Hand-dyed indigo fabric with bold motifs.', false],
+    ['Crepe Olive', 'FAB-620118', 1033, 13000, ['Crepe', 'Lightweight'], 'Light crepe with gentle texture.', true],
+    ['Tweed Charcoal', 'FAB-902311', 1057, 22000, ['Tweed', 'Corporate'], 'Structured tweed for jackets and skirts.', false],
+    ['Organza Silver', 'FAB-447610', 1027, 26000, ['Organza', 'Bridal'], 'Sheer organza for layered gowns.', false],
+] as const
+
+export class IttaDemoDiscoverySeeder extends Seeder {
+    public async run (): Promise<void> {
+        await Design.transaction(async () => {
+            for (const seed of designs) {
+                const [email, title, price, rating, sewedCount, audience, location, category, sizes, imageId, imageRatio, tag, description] = seed
+                const creator = await User.query().where({ email }).firstOrFail()
+                const imageUrl = `https://picsum.photos/id/${imageId}/600/820`
+                const attributes = {
+                    userId: creator.id,
+                    designerName: creator.name,
+                    title,
+                    price,
+                    rating,
+                    sewedCount,
+                    audience,
+                    location,
+                    category,
+                    sizes: json(sizes),
+                    imageUrl,
+                    imageRatio,
+                    tag,
+                    description,
+                    images: json([imageUrl]),
+                }
+                const existing = await Design.query().where({ tag }).first()
+                const design = await persist(existing, attributes, async () => {
+                    return await Design.factory<DesignFactory>().create(attributes as never)
+                })
+                await design.makeFashionId()
+            }
+
+            const amina = await User.query().where({ email: 'amina@example.com' }).firstOrFail()
+            for (const seed of fabrics) {
+                const [name, tag, imageId, pricePerUnit, tags, description, isBookmarked] = seed
+                const attributes = {
+                    userId: amina.id,
+                    name,
+                    tag,
+                    imageUrl: `https://picsum.photos/id/${imageId}/600/600`,
+                    pricePerUnit,
+                    tags: json(tags),
+                    description,
+                    isBookmarked,
+                }
+                const existing = await Fabric.query().where({ tag }).first()
+                const fabric = await persist(existing, attributes, async () => {
+                    return await Fabric.factory<FabricFactory>().create(attributes as never)
+                })
+                await fabric.makeFashionId()
+            }
+        })
+    }
+}
