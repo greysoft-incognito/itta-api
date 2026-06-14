@@ -1,12 +1,33 @@
 import { json, persist } from './IttaDemoSeederSupport'
 
+import { Accessory } from 'src/app/models/Accessory'
 import { Catalog } from 'src/app/models/Catalog'
 import { CatalogFactory } from '../factories/CatalogFactory'
 import { Design } from 'src/app/models/Design'
 import { DesignFactory } from '../factories/DesignFactory'
 import { Fabric } from 'src/app/models/Fabric'
+import { MarketListing } from 'src/app/models/MarketListing'
+import type { Model } from '@arkstack/database'
+import { ReadyMadeProduct } from 'src/app/models/ReadyMadeProduct'
 import { Seeder } from '@arkstack/database'
 import { User } from 'src/app/models/User'
+
+// name, imageId, price, category, sizes, location, rating, reviewCount, soldCount
+const readyMadeProducts = [
+    ['Embroidered Agbada Set', 1023, 145000, 'Agbada', ['M', 'L', 'XL'], 'Lagos', 4.8, 64, 180],
+    ['Slim-fit Kaftan', 1035, 62000, 'Kaftan', ['S', 'M', 'L'], 'Abuja', 4.6, 41, 120],
+    ['Ankara Flare Gown', 1042, 78000, 'Gown', ['S', 'M', 'L'], 'Lagos', 4.7, 52, 95],
+    ['Senator Two-Piece', 1056, 88000, 'Two-Piece', ['M', 'L', 'XL'], 'Ibadan', 4.5, 33, 76],
+    ['Linen Casual Shirt', 1063, 32000, 'Shirt', ['S', 'M', 'L', 'XL'], 'Port Harcourt', 4.4, 88, 210],
+] as const
+
+// name, imageId, price, category, location, rating, reviewCount, soldCount
+const accessories = [
+    ['Beaded Coral Cap', 1071, 24000, 'Cap', 'Lagos', 4.6, 22, 70],
+    ['Leather Tote Bag', 1078, 46000, 'Bag', 'Abuja', 4.7, 31, 58],
+    ['Aso-Oke Gele Wrap', 1083, 18000, 'Wrap', 'Ibadan', 4.5, 17, 64],
+    ['Handcrafted Beads Set', 1090, 30000, 'Beads', 'Lagos', 4.8, 26, 49],
+] as const
 
 const designSwatches = [
     'linear-gradient(135deg,#1f2937,#4b5563)',
@@ -140,7 +161,69 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                     return await new Fabric().fill(attributes).save()
                 })
                 await fabric.makeFashionId()
+
+                await this.upsertListing(amina.id, 'fabric', 'Fabric', fabric.id, {
+                    name, category, price: pricePerUnit,
+                    sellerLocation: attributes.sellerLocation, rating: 4.6, reviewCount: 24, soldCount: 60,
+                })
             }
+
+            const esther = await User.query().where({ email: 'esther@example.com' }).firstOrFail()
+            for (const seed of readyMadeProducts) {
+                const [name, imageId, price, category, sizes, location, rating, reviewCount, soldCount] = seed
+                const imageUrl = `https://picsum.photos/id/${imageId}/600/760`
+                const attributes = {
+                    name, category, price,
+                    sizes: json(sizes),
+                    swatch: 'linear-gradient(135deg,#b45309,#f59e0b)',
+                    imageUrl, images: json([imageUrl]), variants: json([]),
+                    sellerLocation: location, rating, reviewCount, soldCount,
+                }
+                const existing = await ReadyMadeProduct.query().where({ name }).first()
+                const product = await persist(existing, attributes, async () => {
+                    return await new ReadyMadeProduct().fill(attributes).save()
+                })
+                await product.makeFashionId()
+
+                await this.upsertListing(esther.id, 'ready-made', 'ReadyMadeProduct', product.id, {
+                    name, category, price, sellerLocation: location, rating, reviewCount, soldCount,
+                })
+            }
+
+            const kelechi = await User.query().where({ email: 'kelechi@example.com' }).firstOrFail()
+            for (const seed of accessories) {
+                const [name, imageId, price, category, location, rating, reviewCount, soldCount] = seed
+                const imageUrl = `https://picsum.photos/id/${imageId}/600/600`
+                const attributes = {
+                    name, category, price,
+                    swatch: 'linear-gradient(135deg,#7c3aed,#db2777)',
+                    imageUrl, images: json([imageUrl]), variants: json([]),
+                    sellerLocation: location, rating, reviewCount, soldCount,
+                }
+                const existing = await Accessory.query().where({ name }).first()
+                const product = await persist(existing, attributes, async () => {
+                    return await new Accessory().fill(attributes).save()
+                })
+                await product.makeFashionId()
+
+                await this.upsertListing(kelechi.id, 'accessory', 'Accessory', product.id, {
+                    name, category, price, sellerLocation: location, rating, reviewCount, soldCount,
+                })
+            }
+        })
+    }
+
+    private async upsertListing (
+        userId: string,
+        kind: string,
+        listableType: string,
+        listableId: string,
+        fields: { name: string, category: string, price: number, sellerLocation: string, rating: number, reviewCount: number, soldCount: number },
+    ): Promise<void> {
+        const attributes = { userId, kind, listableType, listableId, ...fields }
+        const existing = await MarketListing.query().where({ listableType, listableId }).first()
+        await persist(existing as Model | null, attributes, async () => {
+            return await new MarketListing().fill(attributes).save()
         })
     }
 }

@@ -2,12 +2,13 @@ import { Model } from 'arkormx'
 import { FashionIdFactory } from 'src/database/factories/FashionIdFactory'
 import { randomBytes } from 'node:crypto'
 import { FashionResourceType } from 'src/types/core'
-import { typeCodes } from 'src/core/utils'
+import { morphToResourceType, typeCodes } from 'src/core/utils'
 
 export class FashionId extends Model {
     declare id: string
     declare value: string
-    declare resourceType: FashionResourceType | 'User' | 'Design' | 'Fabric' | 'Catalog' | 'SewRequest'
+    declare resourceType: FashionResourceType
+        | 'User' | 'Design' | 'Fabric' | 'Catalog' | 'SewRequest' | 'ReadyMadeProduct' | 'Accessory'
     declare resourceId: string
     declare createdAt: Date
     declare updatedAt: Date
@@ -23,9 +24,7 @@ export class FashionId extends Model {
         this.saving((fashionId: FashionId) => {
             if (fashionId.value) return
 
-            const resourceType = fashionId.resourceType === 'SewRequest'
-                ? 'sew_post'
-                : fashionId.resourceType.toLowerCase() as FashionResourceType
+            const resourceType = morphToResourceType(fashionId.resourceType)
             const suffix = randomBytes(5).toString('hex').toUpperCase()
             fashionId.value = `ITT-${typeCodes[resourceType]}-${suffix}`
         })

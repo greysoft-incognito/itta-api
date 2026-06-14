@@ -6,6 +6,26 @@ export const typeCodes: Record<FashionResourceType, string> = {
     fabric: 'F',
     catalog: 'C',
     sew_post: 'P',
+    ready_made: 'R',
+    accessory: 'A',
+}
+
+// Stored morph class names whose canonical resource type isn't just a lowercase
+// of the class name. Everything else lowercases (Design -> design, etc.).
+const morphTypeOverrides: Record<string, FashionResourceType> = {
+    SewRequest: 'sew_post',
+    sewrequest: 'sew_post',
+    ReadyMadeProduct: 'ready_made',
+    readymadeproduct: 'ready_made',
+}
+
+/**
+ * Map a stored `fashion_ids.resource_type` (the morph class name) to its
+ * canonical {@link FashionResourceType}. Used for both allocation (value
+ * prefix) and resolution so the two never drift.
+ */
+export function morphToResourceType (stored: string): FashionResourceType {
+    return morphTypeOverrides[stored] ?? (stored.toLowerCase() as FashionResourceType)
 }
 
 /**
