@@ -8,10 +8,15 @@ export default class CreateMeasurementsTableMigration extends Migration {
                 .foreign().references('users', 'id').onDelete('cascade').as('user')
                 .inverseAlias('measurements')
             table.string('label')
+            // Partial zone values in centimetres, keyed by measurement zone.
             table.json('values')
+            table.boolean('isDefault').default(false).map('is_default')
+            table.string('unitPreference').default('cm').map('unit_preference')
             table.string('code').nullable().unique()
             table.string('photoUrl').nullable().map('photo_url')
             table.timestamps()
+
+            table.index(['userId', 'isDefault'])
         })
     }
 

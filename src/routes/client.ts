@@ -21,4 +21,8 @@ Router.apiResource('/requests', SewRequestController, {
   },
 })
 
+Router.middleware(client, () => {
+  Router.patch('/measurements/:measurement/zones', [MeasurementController, 'setZones'])
+  Router.patch('/measurements/:measurement/default', [MeasurementController, 'setDefault'])
+})
 Router.apiResource('/measurements', MeasurementController).middleware(client)

@@ -7,11 +7,16 @@ export class MeasurementFactory extends ModelFactory<Measurement> {
 
     protected definition (_sequence: number) {
         return {
-            label: 'Default Set',
+            label: 'Current',
+            isDefault: true,
+            unitPreference: 'cm',
             values: JSON.stringify({
-                chest: faker.number.int({ min: 28, max: 52 }),
-                waist: faker.number.int({ min: 24, max: 48 }),
-                hips: faker.number.int({ min: 30, max: 56 }),
+                shoulder: faker.number.int({ min: 30, max: 65 }),
+                bust: faker.number.int({ min: 60, max: 160 }),
+                waist: faker.number.int({ min: 50, max: 160 }),
+                hip: faker.number.int({ min: 70, max: 180 }),
+                sleeve: faker.number.int({ min: 40, max: 90 }),
+                inseam: faker.number.int({ min: 50, max: 110 }),
             }) as any,
             code: `ITT-${faker.string.alphanumeric({ length: 4, casing: 'upper' })}`,
         }

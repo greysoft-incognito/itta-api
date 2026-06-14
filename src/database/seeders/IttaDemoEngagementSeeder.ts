@@ -30,15 +30,17 @@ export class IttaDemoEngagementSeeder extends Seeder {
 
             await this.measurement({
                 userId: amina.id,
-                label: 'Default Set',
+                label: 'Current',
+                isDefault: true,
+                unitPreference: 'cm',
                 code: 'ITT-7F2A',
                 values: json({
-                    chest: 34,
-                    waist: 28,
-                    hips: 38,
-                    sleeve: 23,
-                    shoulder: 15,
-                    trouserLength: 40,
+                    shoulder: 43,
+                    bust: 92,
+                    waist: 74,
+                    hip: 98,
+                    sleeve: 60,
+                    inseam: 78,
                 }),
             })
 
