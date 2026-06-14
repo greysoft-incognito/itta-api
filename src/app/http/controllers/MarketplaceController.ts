@@ -15,11 +15,6 @@ const SORTS: Record<string, Record<string, 'asc' | 'desc'>> = {
     popular: { soldCount: 'desc' },
 }
 
-// Seller plus the per-kind detail (with its Fashion ID). The polymorphic
-// `listable` is set-based eager loaded (one query per morph type) on
-// arkormx >= 2.6.0.
-const DETAIL = ['user', 'listable', 'listable.fashionId']
-
 /**
  * MarketplaceController
  *
@@ -33,7 +28,7 @@ export default class MarketplaceController extends BaseController {
         const sort = SORTS[String(this.query.sort ?? 'newest')] ?? SORTS.newest
 
         const query = MarketListing.query()
-            .with(DETAIL)
+            .with(['user', 'listable', 'listable.fashionId'])
             .when(this.query.kind && this.query.kind !== 'all', q => q.where({ kind: String(this.query.kind) }))
             .when(this.query.category && this.query.category !== 'all', q => q.where({ category: String(this.query.category) }))
             .when(this.query.location, q => q.whereRaw('"seller_location" ILIKE ?', [`%${this.query.location}%`]))
@@ -86,7 +81,7 @@ export default class MarketplaceController extends BaseController {
 
     @Bind()
     async show (marketListing: MarketListing) {
-        await marketListing.load(DETAIL)
+        await marketListing.load(['user', 'listable', 'listable.fashionId'])
 
         if (new MarketProductResource(marketListing).data().name == null) {
             throw new RequestException('Market product not found', 404)

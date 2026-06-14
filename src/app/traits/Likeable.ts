@@ -8,7 +8,9 @@ import { trait } from '@arkstack/common/utils'
 export const Likeable = trait((Mdl: typeof Model) => class Likeable extends Mdl {
     protected static override boot (): void {
         this.addGlobalScope('has-stats', (query) => {
-            const user = request().user as User
+            // Per-user like stats only apply within an HTTP request; outside one
+            // (seeders, jobs, tests) there is no request context to read.
+            const user = typeof request === 'function' ? (request()?.user as User) : undefined
             if (!user?.id) return
             query
                 .withCount({ likes: (q) => q.where({ userId: user?.id }) })

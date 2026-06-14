@@ -1,6 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 import { MarketListingFactory } from 'src/database/factories/MarketListingFactory'
 import { MoneyCast } from './Casts/MoneyCast'
+import { ProductReview } from './ProductReview'
 import { User } from './User'
 
 export type MarketKind = 'ready-made' | 'fabric' | 'accessory'
@@ -47,5 +48,9 @@ export class MarketListing extends Model {
 
     listable () {
         return this.morphTo('listable', 'listableType', 'listableId')
+    }
+
+    reviews () {
+        return this.morphMany(ProductReview, 'reviewable', 'reviewableId', 'reviewableType')
     }
 }

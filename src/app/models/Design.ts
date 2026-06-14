@@ -3,6 +3,7 @@ import { DesignFactory } from 'src/database/factories/DesignFactory'
 import { Likeable } from '@app/traits/Likeable'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 import { HasFashionId } from '@app/traits/HasFashionId'
+import { ProductReview } from './ProductReview'
 import { User } from './User'
 import { MoneyCast } from './Casts/MoneyCast'
 
@@ -50,5 +51,9 @@ export class Design extends use(Likeable, HasFashionId, Model) {
 
     user () {
         return this.belongsTo(User, 'userId', 'id')
+    }
+
+    reviews () {
+        return this.morphMany(ProductReview, 'reviewable', 'reviewableId', 'reviewableType')
     }
 }

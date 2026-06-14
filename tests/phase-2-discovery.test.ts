@@ -12,13 +12,17 @@ function listingFixture (kind: string, listable: Record<string, unknown>, seller
     return {
         id: 'listing-1',
         kind,
+        // rating/review/sold aggregates are owned by the listing.
+        rating: listable.rating ?? null,
+        reviewCount: listable.reviewCount ?? 0,
+        soldCount: listable.soldCount ?? 0,
         createdAt: timestamp,
         updatedAt: timestamp,
         getAttribute (key: string) {
             if (key === 'listable') return listable
             if (key === 'user') return { getAttribute: () => sellerName }
-            
-return undefined
+
+            return undefined
         },
     }
 }

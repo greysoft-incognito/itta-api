@@ -3,6 +3,7 @@ import { CastMap, Model } from 'arkormx'
 import { FabricFactory } from 'src/database/factories/FabricFactory'
 import { Likeable } from 'src/app/traits/Likeable'
 import { HasFashionId } from 'src/app/traits/HasFashionId'
+import { ProductReview } from './ProductReview'
 import { MoneyCast } from './Casts/MoneyCast'
 
 export class Fabric extends use(Likeable, HasFashionId, Model) {
@@ -40,5 +41,9 @@ export class Fabric extends use(Likeable, HasFashionId, Model) {
 
     protected static boot () {
         callTraitMethods(Fabric, 'boot')
+    }
+
+    reviews () {
+        return this.morphMany(ProductReview, 'reviewable', 'reviewableId', 'reviewableType')
     }
 }

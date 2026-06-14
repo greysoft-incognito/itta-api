@@ -42,9 +42,11 @@ export default class MarketProductResource extends Resource {
             variants: variants ?? [],
             sellerName: seller?.getAttribute?.('name') ?? seller?.name ?? null,
             sellerLocation: this.attr('sellerLocation') ?? null,
-            rating: this.attr('rating') ?? null,
-            reviewCount: Number(this.attr('reviewCount') ?? 0),
-            soldCount: Number(this.attr('soldCount') ?? 0),
+            // Rating, review and sold counts are owned by the listing (reviews
+            // and sales aggregate onto it), not the per-kind detail.
+            rating: this.rating ?? null,
+            reviewCount: Number(this.reviewCount ?? 0),
+            soldCount: Number(this.soldCount ?? 0),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

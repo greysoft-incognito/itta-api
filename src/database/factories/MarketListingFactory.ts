@@ -7,6 +7,6 @@ export class MarketListingFactory extends ModelFactory<MarketListing> {
     protected definition (_sequence: number) {
         return {
             kind: 'ready-made',
-        }
+        } as never
     }
 }
