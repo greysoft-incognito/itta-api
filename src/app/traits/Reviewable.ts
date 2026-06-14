@@ -2,9 +2,10 @@ import { Model } from '@arkstack/database'
 import { MorphManyRelation } from 'arkormx/relationship'
 import { getRegisteredModels } from 'arkormx'
 import { trait } from '@arkstack/common/utils'
+import type { ProductReview } from '../models/ProductReview'
 
-const productReviewModel = (): typeof Model | undefined =>
-    getRegisteredModels().find(model => model.name === 'ProductReview') as typeof Model | undefined
+const productReviewModel = (): typeof ProductReview | undefined =>
+    getRegisteredModels().find(model => model.name === 'ProductReview') as never
 
 /**
  * Reviewable
@@ -18,8 +19,8 @@ const productReviewModel = (): typeof Model | undefined =>
  * the trait forms no import cycle with the models that use it.
  */
 export const Reviewable = trait((Base: typeof Model) => class Reviewable extends Base {
-    public reviews (): MorphManyRelation<this, Model> {
-        return this.morphMany(productReviewModel() as typeof Model, 'reviewable', 'reviewableId', 'reviewableType')
+    public reviews (): MorphManyRelation<this, ProductReview> {
+        return this.morphMany(productReviewModel()!, 'reviewable', 'reviewableId', 'reviewableType')
     }
 
     protected static override boot (): void {
@@ -28,8 +29,8 @@ export const Reviewable = trait((Base: typeof Model) => class Reviewable extends
             // aggregates are read-only, so nothing depends on them being present.
             if (!productReviewModel()) return
 
-            query.withCount({ 'reviews as reviewCount': (q: never) => q })
-            query.withAvg({ 'reviews as rating': (q: never) => q }, 'rating')
+            query.withCount('reviews as reviewCount')
+            query.withAvg('reviews as rating', 'rating')
         })
     }
 })
