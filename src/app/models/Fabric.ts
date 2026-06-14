@@ -3,10 +3,10 @@ import { CastMap, Model } from 'arkormx'
 import { FabricFactory } from 'src/database/factories/FabricFactory'
 import { Likeable } from 'src/app/traits/Likeable'
 import { HasFashionId } from 'src/app/traits/HasFashionId'
-import { ProductReview } from './ProductReview'
+import { Reviewable } from 'src/app/traits/Reviewable'
 import { MoneyCast } from './Casts/MoneyCast'
 
-export class Fabric extends use(Likeable, HasFashionId, Model) {
+export class Fabric extends use(Likeable, HasFashionId, Reviewable, Model) {
     protected static table = 'fabrics'
     protected static factoryClass = FabricFactory
 
@@ -21,8 +21,6 @@ export class Fabric extends use(Likeable, HasFashionId, Model) {
     declare images?: string[]
     declare pricePerUnit?: number
     declare sellerLocation?: string
-    declare rating?: number
-    declare reviewCount?: number
     declare soldCount?: number
     declare colorVariants?: Record<string, unknown>[]
     declare tags?: string[]
@@ -41,9 +39,5 @@ export class Fabric extends use(Likeable, HasFashionId, Model) {
 
     protected static boot () {
         callTraitMethods(Fabric, 'boot')
-    }
-
-    reviews () {
-        return this.morphMany(ProductReview, 'reviewable', 'reviewableId', 'reviewableType')
     }
 }

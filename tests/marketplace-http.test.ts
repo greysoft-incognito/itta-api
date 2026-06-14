@@ -38,8 +38,6 @@ describe('Marketplace HTTP', () => {
             sizes: JSON.stringify(['M', 'L']) as never,
             swatch: 'linear-gradient(135deg,#b45309,#f59e0b)',
             sellerLocation: 'Lagos',
-            rating: 4.8,
-            reviewCount: 10,
             soldCount: 20,
         }).save()
         await product.makeFashionId()
@@ -54,8 +52,6 @@ describe('Marketplace HTTP', () => {
             category: 'Agbada',
             price: 145000,
             sellerLocation: 'Lagos',
-            rating: 4.8,
-            reviewCount: 10,
             soldCount: 20,
         }).save()
         created.listingId = listing.id

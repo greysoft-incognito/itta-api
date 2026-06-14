@@ -1,8 +1,9 @@
 import { CastMap, Model } from 'arkormx'
 import { MarketListingFactory } from 'src/database/factories/MarketListingFactory'
 import { MoneyCast } from './Casts/MoneyCast'
-import { ProductReview } from './ProductReview'
+import { Reviewable } from '@app/traits/Reviewable'
 import { User } from './User'
+import { callTraitMethods, use } from '@arkstack/common/utils'
 
 export type MarketKind = 'ready-made' | 'fabric' | 'accessory'
 
@@ -14,7 +15,7 @@ export type MarketKind = 'ready-made' | 'fabric' | 'accessory'
  * the product fields and Fashion ID. Listables are loaded explicitly per kind
  * (see MarketplaceController) rather than via nested morphTo eager loading.
  */
-export class MarketListing extends Model {
+export class MarketListing extends use(Reviewable, Model) {
     protected static table = 'market_listings'
     protected static factoryClass = MarketListingFactory
 
@@ -27,8 +28,6 @@ export class MarketListing extends Model {
     declare category?: string
     declare price: number
     declare sellerLocation?: string
-    declare rating?: number
-    declare reviewCount?: number
     declare soldCount?: number
 
     protected static columns = {
@@ -42,15 +41,15 @@ export class MarketListing extends Model {
         price: MoneyCast,
     }
 
+    protected static boot () {
+        callTraitMethods(MarketListing, 'boot')
+    }
+
     user () {
         return this.belongsTo(User, 'userId', 'id')
     }
 
     listable () {
         return this.morphTo('listable', 'listableType', 'listableId')
-    }
-
-    reviews () {
-        return this.morphMany(ProductReview, 'reviewable', 'reviewableId', 'reviewableType')
     }
 }

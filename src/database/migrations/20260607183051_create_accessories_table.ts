@@ -12,8 +12,6 @@ export default class CreateAccessoriesTableMigration extends Migration {
             table.json('images').nullable()
             table.json('variants').nullable()
             table.string('sellerLocation').nullable().map('seller_location')
-            table.float('rating').nullable()
-            table.integer('reviewCount').default(0).map('review_count')
             table.integer('soldCount').default(0).map('sold_count')
             table.timestamps()
 

@@ -101,7 +101,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
             }
 
             for (const [index, seed] of designs.entries()) {
-                const [email, title, price, rating, soldCount, audience, location, category, sizes, imageId, imageRatio, tag, description] = seed
+                const [email, title, price, , soldCount, audience, location, category, sizes, imageId, imageRatio, tag, description] = seed
                 const creator = await User.query().where({ email }).firstOrFail()
                 const catalog = catalogByEmail.get(email)!
                 const imageUrl = `https://picsum.photos/id/${imageId}/600/820`
@@ -112,8 +112,6 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                     title,
                     price,
                     swatch: designSwatches[index % designSwatches.length],
-                    rating,
-                    reviewCount: Math.round(rating * 18),
                     soldCount,
                     isPremium: false,
                     audience,
@@ -149,8 +147,6 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                     images: json([imageUrl]),
                     pricePerUnit,
                     sellerLocation: amina.getAttribute('location') ?? 'Lagos',
-                    rating: 4.6,
-                    reviewCount: 24,
                     soldCount: 60,
                     colorVariants: json([]),
                     tags: json(tags),
@@ -164,20 +160,20 @@ export class IttaDemoDiscoverySeeder extends Seeder {
 
                 await this.upsertListing(amina.id, 'fabric', 'Fabric', fabric.id, {
                     name, category, price: pricePerUnit,
-                    sellerLocation: attributes.sellerLocation, rating: 4.6, reviewCount: 24, soldCount: 60,
+                    sellerLocation: attributes.sellerLocation, soldCount: 60,
                 })
             }
 
             const esther = await User.query().where({ email: 'esther@example.com' }).firstOrFail()
             for (const seed of readyMadeProducts) {
-                const [name, imageId, price, category, sizes, location, rating, reviewCount, soldCount] = seed
+                const [name, imageId, price, category, sizes, location, , , soldCount] = seed
                 const imageUrl = `https://picsum.photos/id/${imageId}/600/760`
                 const attributes = {
                     name, category, price,
                     sizes: json(sizes),
                     swatch: 'linear-gradient(135deg,#b45309,#f59e0b)',
                     imageUrl, images: json([imageUrl]), variants: json([]),
-                    sellerLocation: location, rating, reviewCount, soldCount,
+                    sellerLocation: location, soldCount,
                 }
                 const existing = await ReadyMadeProduct.query().where({ name }).first()
                 const product = await persist(existing, attributes, async () => {
@@ -186,19 +182,19 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 await product.makeFashionId()
 
                 await this.upsertListing(esther.id, 'ready-made', 'ReadyMadeProduct', product.id, {
-                    name, category, price, sellerLocation: location, rating, reviewCount, soldCount,
+                    name, category, price, sellerLocation: location, soldCount,
                 })
             }
 
             const kelechi = await User.query().where({ email: 'kelechi@example.com' }).firstOrFail()
             for (const seed of accessories) {
-                const [name, imageId, price, category, location, rating, reviewCount, soldCount] = seed
+                const [name, imageId, price, category, location, , , soldCount] = seed
                 const imageUrl = `https://picsum.photos/id/${imageId}/600/600`
                 const attributes = {
                     name, category, price,
                     swatch: 'linear-gradient(135deg,#7c3aed,#db2777)',
                     imageUrl, images: json([imageUrl]), variants: json([]),
-                    sellerLocation: location, rating, reviewCount, soldCount,
+                    sellerLocation: location, soldCount,
                 }
                 const existing = await Accessory.query().where({ name }).first()
                 const product = await persist(existing, attributes, async () => {
@@ -207,7 +203,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 await product.makeFashionId()
 
                 await this.upsertListing(kelechi.id, 'accessory', 'Accessory', product.id, {
-                    name, category, price, sellerLocation: location, rating, reviewCount, soldCount,
+                    name, category, price, sellerLocation: location, soldCount,
                 })
             }
         })
@@ -218,7 +214,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
         kind: string,
         listableType: string,
         listableId: string,
-        fields: { name: string, category: string, price: number, sellerLocation: string, rating: number, reviewCount: number, soldCount: number },
+        fields: { name: string, category: string, price: number, sellerLocation: string, soldCount: number },
     ): Promise<void> {
         const attributes = { userId, kind, listableType, listableId, ...fields }
         const existing = await MarketListing.query().where({ listableType, listableId }).first()

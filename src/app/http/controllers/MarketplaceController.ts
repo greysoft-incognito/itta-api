@@ -55,14 +55,16 @@ export default class MarketplaceController extends BaseController {
      * the full catalog so the client can offer every available filter value.
      */
     private async buildFacets () {
-        const [kinds, categories, locations, minPrice, maxPrice, sizeArrays] = await Promise.all([
+        // Skip the Reviewable review-stats scope: its computed subqueries can't
+        // coexist with distinct/min/max aggregate selects.
+        const [kinds, categories, locations, minPrice, maxPrice, sizeArrays] = await MarketListing.withoutGlobalScopes(async () => Promise.all([
             MarketListing.query().distinct().pluck('kind'),
             MarketListing.query().distinct().pluck('category'),
             MarketListing.query().distinct().pluck('sellerLocation'),
             MarketListing.query().min('price'),
             MarketListing.query().max('price'),
             ReadyMadeProduct.query().whereRaw('"sizes" is not null').pluck('sizes'),
-        ])
+        ]))
 
         const toArray = (value: unknown): unknown[] => (value as { all?: () => unknown[] })?.all?.() ?? (value as unknown[]) ?? []
         const distinctStrings = (value: unknown) => [...new Set(toArray(value).filter(Boolean).map(String))].sort()

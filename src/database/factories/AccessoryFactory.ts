@@ -15,8 +15,6 @@ export class AccessoryFactory extends ModelFactory<Accessory> {
             images: JSON.stringify([faker.image.urlPicsumPhotos()]) as any,
             variants: JSON.stringify([]) as any,
             sellerLocation: faker.location.city(),
-            rating: faker.number.float({ min: 3, max: 5 }),
-            reviewCount: faker.number.int({ min: 0, max: 60 }),
             soldCount: faker.number.int({ min: 0, max: 150 }),
         }
     }

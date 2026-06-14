@@ -12,8 +12,6 @@ export class DesignFactory extends ModelFactory<Design> {
             swatch: 'linear-gradient(135deg,#1f2937,#4b5563)',
             imageUrl: faker.image.urlPicsumPhotos(),
             imageRatio: faker.number.float({ min: 0.6, max: 1 }),
-            rating: faker.number.float({ min: 3, max: 5 }),
-            reviewCount: faker.number.int({ min: 0, max: 120 }),
             soldCount: faker.number.int({ min: 0, max: 300 }),
             isPremium: faker.datatype.boolean(),
             audience: faker.helpers.arrayElement(['men', 'women', 'kids', 'unisex']),

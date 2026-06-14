@@ -42,31 +42,28 @@ export default class ProductReviewController extends BaseController {
     }
 
     async create () {
-        const { model, morphType, id } = await this.resolveReviewable()
+        const { morphType, id } = await this.resolveReviewable()
         const data = await this.validate({
             rating: ['required', 'integer', 'min:1', 'max:5'],
             body: ['nullable', 'string'],
         })
         const userId = this.ctx.req.user!.id
 
-        const review = await ProductReview.transaction(async () => {
-            const existing = await ProductReview.query()
-                .where({ userId, reviewableType: morphType, reviewableId: id })
-                .first()
+        // One review per user: a repeat submission edits the existing one.
+        // rating/reviewCount are computed by the Reviewable trait, so there is
+        // nothing to recompute here.
+        const existing = await ProductReview.query()
+            .where({ userId, reviewableType: morphType, reviewableId: id })
+            .first()
 
-            const review = existing
-                ? await existing.fill(data).save()
-                : await new ProductReview().fill({
-                    ...data,
-                    userId,
-                    reviewableType: morphType,
-                    reviewableId: id,
-                }).save()
-
-            await this.recomputeAggregates(model, morphType, id)
-
-            return review
-        })
+        const review = existing
+            ? await existing.fill(data).save()
+            : await new ProductReview().fill({
+                ...data,
+                userId,
+                reviewableType: morphType,
+                reviewableId: id,
+            }).save()
 
         await review.load('user')
 
@@ -78,17 +75,14 @@ export default class ProductReviewController extends BaseController {
     }
 
     async destroy () {
-        const { model, morphType, id } = await this.resolveReviewable()
+        const { morphType, id } = await this.resolveReviewable()
 
         const review = await ProductReview.query()
             .where({ userId: this.ctx.req.user!.id, reviewableType: morphType, reviewableId: id })
             .first()
         if (!review) throw new RequestException('Review not found', 404)
 
-        await ProductReview.transaction(async () => {
-            await review.delete()
-            await this.recomputeAggregates(model, morphType, id)
-        })
+        await review.delete()
 
         return this.ctx.res.status(204).send()
     }
@@ -101,30 +95,9 @@ export default class ProductReviewController extends BaseController {
         if (!entry) throw new RequestException('Unknown product type', 404)
 
         const id = String(this.params.id)
-        const target = await entry.model.query().find(id)
-        if (!target) throw new RequestException('Product not found', 404)
+        const exists = await entry.model.query().find(id)
+        if (!exists) throw new RequestException('Product not found', 404)
 
-        return { model: entry.model, morphType: entry.morphType, id }
-    }
-
-    /**
-     * Recompute the product's server-owned rating and review-count from its
-     * reviews. Single product scope, so a bounded read.
-     */
-    private async recomputeAggregates (model: Reviewable, morphType: string, id: string) {
-        const ratings = (await ProductReview.query()
-            .where({ reviewableType: morphType, reviewableId: id })
-            .pluck('rating')).all() as number[]
-
-        const reviewCount = ratings.length
-        const rating = reviewCount
-            ? Math.round((ratings.reduce((total, value) => total + Number(value), 0) / reviewCount) * 10) / 10
-            : 0
-
-        // Targeted update: avoid loading the model (the Likeable global scope
-        // would add computed columns that a save() then tries to persist).
-        await model.withoutGlobalScopes(async () => {
-            await model.query().where({ id } as never).update({ rating, reviewCount } as never)
-        })
+        return { morphType: entry.morphType, id }
     }
 }

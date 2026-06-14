@@ -16,8 +16,6 @@ export default class CreateMarketListingsTableMigration extends Migration {
             table.string('category').nullable()
             table.integer('price').default(0)
             table.string('sellerLocation').nullable().map('seller_location')
-            table.float('rating').nullable()
-            table.integer('reviewCount').default(0).map('review_count')
             table.integer('soldCount').default(0).map('sold_count')
             table.timestamps()
 

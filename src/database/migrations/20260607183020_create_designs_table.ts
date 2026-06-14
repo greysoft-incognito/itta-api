@@ -15,8 +15,7 @@ export default class CreateDesignsTableMigration extends Migration {
             table.string('swatch').nullable()
             table.string('imageUrl').nullable().map('image_url')
             table.string('imageRatio').nullable().map('image_ratio')
-            table.float('rating').nullable()
-            table.integer('reviewCount').default(0).map('review_count')
+            // rating + reviewCount are computed from product_reviews (Reviewable trait).
             table.integer('soldCount').default(0).map('sold_count')
             table.boolean('isPremium').default(false).map('is_premium')
             table.string('audience').nullable()
