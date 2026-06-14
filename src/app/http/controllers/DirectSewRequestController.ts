@@ -29,7 +29,7 @@ export default class DirectSewRequestController extends BaseController {
         const query = DirectSewRequest.query()
             .with('fashionId')
             .whereKey('clientId', this.userId())
-            .when(this.query.status, q => q.whereKey('status', String(this.query.status)))
+            .when(this.query.status, q => q.whereKey('status', String(this.query.status) as never))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
         return new DirectSewRequestCollection(await query.paginate(perPage(this.query))).additional({
@@ -49,7 +49,6 @@ export default class DirectSewRequestController extends BaseController {
     }
 
     /** Create a request, snapshotting the client's measurement profile. */
-    @Bind()
     async create () {
         const data = await this.validate({
             creatorId: ['required', 'string'],

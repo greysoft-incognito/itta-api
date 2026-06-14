@@ -2,41 +2,6 @@ import { DesignReference } from '@app/models/DirectSewRequest'
 import { Resource } from 'resora'
 import { resolveFashionId } from 'src/core/utils'
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
-function initialsOf (name: string): string {
-    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('')
-}
-
-/** A short, human-readable summary of what the client wants made. */
-function summarize (reference: DesignReference | null | undefined): string {
-    if (!reference) return 'Custom request'
-    if (reference.description) return reference.description
-    if (reference.fashionId) return `Design ${reference.fashionId}`
-    if (reference.designId) return 'Catalog design'
-    if (reference.photos?.length) return 'Photo reference'
-
-    return 'Custom request'
-}
-
-/** Whole days from creation to the desired delivery date (0 when unset). */
-function deliveryDays (desired: unknown, createdAt: unknown): number {
-    if (!desired) return 0
-    const target = new Date(desired as string).getTime()
-    const from = createdAt ? new Date(createdAt as string).getTime() : Date.now()
-    if (Number.isNaN(target) || Number.isNaN(from)) return 0
-
-    return Math.max(0, Math.ceil((target - from) / DAY_MS))
-}
-
-/** Map the canonical status to the creator inbox's vocabulary. */
-function inboxStatus (status: string, repliedAt: unknown): string {
-    if (status === 'pending') return repliedAt ? 'replied' : 'new'
-    if (status === 'cancelled') return 'declined'
-
-    return status
-}
-
 /**
  * CreatorInboxResource
  *
@@ -45,6 +10,9 @@ function inboxStatus (status: string, repliedAt: unknown): string {
  * to a single amount, and the measurement snapshot to label + completion.
  */
 export default class CreatorInboxResource extends Resource {
+
+    static DAY_MS = 24 * 60 * 60 * 1000
+
     data () {
         const client = this.resource.getAttribute?.('client') as { getAttribute?: (k: string) => unknown, name?: string } | undefined
         const name = String(client?.getAttribute?.('name') ?? client?.name ?? '')
@@ -54,16 +22,49 @@ export default class CreatorInboxResource extends Resource {
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             clientId: this.clientId,
             clientName: name,
-            clientInitials: initialsOf(name),
-            designSummary: summarize(this.designReference as DesignReference),
+            clientInitials: this.initialsOf(name),
+            designSummary: this.summarize(this.designReference as DesignReference),
             fabricHandling: this.fabricHandling,
             budget: Number(this.budgetAmount ?? 0),
-            desiredDeliveryDays: deliveryDays(this.desiredDeliveryDate, this.createdAt),
+            desiredDeliveryDays: this.deliveryDays(this.desiredDeliveryDate, this.createdAt),
             measurementProfileLabel: this.snapshotLabel ?? null,
             measurementCompletion: Number(this.snapshotCompleteness ?? 0),
             notes: this.notes ?? null,
-            status: inboxStatus(String(this.status), this.creatorRepliedAt),
+            status: this.inboxStatus(String(this.status), this.creatorRepliedAt),
             createdAt: this.createdAt,
         }
+    }
+
+    initialsOf (name: string): string {
+        return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('')
+    }
+
+    /** A short, human-readable summary of what the client wants made. */
+    summarize (reference: DesignReference | null | undefined): string {
+        if (!reference) return 'Custom request'
+        if (reference.description) return reference.description
+        if (reference.fashionId) return `Design ${reference.fashionId}`
+        if (reference.designId) return 'Catalog design'
+        if (reference.photos?.length) return 'Photo reference'
+
+        return 'Custom request'
+    }
+
+    /** Whole days from creation to the desired delivery date (0 when unset). */
+    deliveryDays (desired: unknown, createdAt: unknown): number {
+        if (!desired) return 0
+        const target = new Date(desired as string).getTime()
+        const from = createdAt ? new Date(createdAt as string).getTime() : Date.now()
+        if (Number.isNaN(target) || Number.isNaN(from)) return 0
+
+        return Math.max(0, Math.ceil((target - from) / CreatorInboxResource.DAY_MS))
+    }
+
+    /** Map the canonical status to the creator inbox's vocabulary. */
+    inboxStatus (status: string, repliedAt: unknown): string {
+        if (status === 'pending') return repliedAt ? 'replied' : 'new'
+        if (status === 'cancelled') return 'declined'
+
+        return status
     }
 }

@@ -39,7 +39,6 @@ export default class MeasurementController extends BaseController {
     /**
      * Create a profile. The client's first profile becomes the default.
      */
-    @Bind()
     async create () {
         const data = await this.validate({
             label: ['required', 'string'],

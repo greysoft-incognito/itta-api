@@ -62,7 +62,6 @@ export default class BidController extends BaseController {
      * 
      * @param req 
      */
-    @Bind()
     async create () {
         const data = await this.validate({
             requestId: ['required', 'string'],

@@ -2,6 +2,7 @@ import { Seeder } from '@arkstack/database'
 import { IttaDemoDiscoverySeeder } from './IttaDemoDiscoverySeeder'
 import { IttaDemoEngagementSeeder } from './IttaDemoEngagementSeeder'
 import { IttaDemoIdentitySeeder } from './IttaDemoIdentitySeeder'
+import { IttaDemoInboxSeeder } from './IttaDemoInboxSeeder'
 import { IttaDemoWorkSeeder } from './IttaDemoWorkSeeder'
 
 export class IttaDemoSeeder extends Seeder {
@@ -11,6 +12,7 @@ export class IttaDemoSeeder extends Seeder {
             IttaDemoDiscoverySeeder,
             IttaDemoWorkSeeder,
             IttaDemoEngagementSeeder,
+            IttaDemoInboxSeeder,
         )
     }
 }

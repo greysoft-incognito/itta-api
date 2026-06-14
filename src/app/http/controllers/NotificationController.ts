@@ -46,7 +46,6 @@ export default class NotificationController extends BaseController {
      * 
      * @param req 
      */
-    @Bind()
     async create () {
         const data = await this.validate({
             type: ['required', 'string'],

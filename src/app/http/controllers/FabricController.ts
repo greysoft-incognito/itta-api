@@ -54,7 +54,6 @@ export default class FabricController extends BaseController {
      *
      * @param req
      */
-    @Bind()
     async create () {
         const data = await this.validate({
             name: ['required', 'string'],
