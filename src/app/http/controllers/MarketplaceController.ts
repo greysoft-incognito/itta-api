@@ -5,7 +5,15 @@ import MarketProductCollection from 'src/app/http/resources/MarketProductCollect
 import MarketProductResource from 'src/app/http/resources/MarketProductResource'
 import { ReadyMadeProduct } from '@app/models/ReadyMadeProduct'
 import { RequestException } from '@arkstack/common'
+import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
 import { perPage } from '@arkstack/common'
+
+/** Clamp a client-supplied rail size to a sane range. */
+function railLimit (value: unknown, fallback: number): number {
+    const limit = Number(value)
+
+    return Number.isFinite(limit) && limit > 0 ? Math.min(Math.floor(limit), 24) : fallback
+}
 
 const SORTS: Record<string, Record<string, 'asc' | 'desc'>> = {
     newest: { id: 'asc' },
@@ -79,6 +87,37 @@ export default class MarketplaceController extends BaseController {
             sizes,
             priceRange: { min: Number(minPrice ?? 0), max: Number(maxPrice ?? 0) },
         }
+    }
+
+    /**
+     * Products related to a given listing: same kind and category rank first,
+     * then same kind, then the most engaging of the rest fill the rail. One
+     * affinity-then-engagement ordering keeps the fallback predictable.
+     *
+     * @param marketListing
+     */
+    @Bind()
+    async related (marketListing: MarketListing) {
+        const kind = sqlLiteral(marketListing.kind)
+        const category = marketListing.category
+        const affinity = category
+            ? `(case when "kind" = '${kind}' and "category" = '${sqlLiteral(category)}' then 0 when "kind" = '${kind}' then 1 else 2 end)`
+            : `(case when "kind" = '${kind}' then 0 else 1 end)`
+
+        const listings = await MarketListing.query()
+            .with(['user', 'listable', 'listable.fashionId'])
+            .whereNot({ id: marketListing.id })
+            .addSelect(`${engagementScore('market_listings', 'MarketListing')} as "engagement"`)
+            .addSelect(`${affinity} as "affinity"`)
+            .orderBy([{ affinity: 'asc' }, { engagement: 'desc' }, { id: 'asc' }] as never)
+            .limit(railLimit(this.query.limit, 6))
+            .get()
+
+        return new MarketProductCollection(listings).additional({
+            status: 'success',
+            message: 'OK',
+            code: 200,
+        })
     }
 
     @Bind()

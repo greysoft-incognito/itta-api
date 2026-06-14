@@ -20,6 +20,7 @@ Router.post('/marketplace/listings', [MarketListingController, 'create'], creato
 Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], creator)
 Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], creator)
 
+Router.get('/marketplace/:marketListing/related', [MarketplaceController, 'related'], [optionalAuth])
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
 
 Router.get('/catalogs/:catalog/designs', [CatalogController, 'designs'], [optionalAuth])
@@ -32,6 +33,11 @@ Router.apiResource('/catalogs', CatalogController, {
     destroy: creator,
   },
 })
+
+// Static and nested discovery routes must precede the `:design` resource so
+// `trending` is not captured as a design id.
+Router.get('/designs/trending', [DesignController, 'trending'], [optionalAuth])
+Router.get('/designs/:design/related', [DesignController, 'related'], [optionalAuth])
 
 Router.apiResource('/designs', DesignController, {
   middlewares: {

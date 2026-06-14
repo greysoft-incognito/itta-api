@@ -8,8 +8,16 @@ import { HttpContext } from 'clear-router/types/express'
 import { Request } from '@arkstack/http'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
+import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
 import { hasPlus } from 'src/app/support/entitlements'
 import { perPage } from '@arkstack/common'
+
+/** Clamp a client-supplied rail size to a sane range. */
+function railLimit (value: unknown, fallback: number): number {
+    const limit = Number(value)
+
+    return Number.isFinite(limit) && limit > 0 ? Math.min(Math.floor(limit), 24) : fallback
+}
 
 /**
  * DesignController
@@ -43,9 +51,63 @@ export default class DesignController extends BaseController {
     }
 
     /**
+     * Trending designs for discovery rails, ranked by engagement (sales, likes,
+     * reviews). Returns a flat, non-paginated collection. Falls back to a
+     * deterministic id order when no design has any engagement yet.
+     */
+    async trending () {
+        const category = String(this.query.category ?? '').toLowerCase()
+
+        const designs = await Design.query()
+            .with('fashionId')
+            .when(category && category !== 'kids', q => q.whereIn('audience', [category, 'unisex']))
+            .when(category && category === 'kids', q => q.where({ audience: 'kids' }))
+            .addSelect(`${engagementScore('designs', 'Design', { likeable: true })} as "engagement"`)
+            .orderBy([{ engagement: 'desc' }, { id: 'asc' }] as never)
+            .limit(railLimit(this.query.limit, 12))
+            .get()
+
+        return new DesignCollection(designs).additional({
+            status: 'success',
+            message: 'OK',
+            code: 200,
+        })
+    }
+
+    /**
+     * Designs related to a given design: those sharing its catalog or creator
+     * rank first, then the next most engaging designs fill the rail. A single
+     * affinity-then-engagement ordering keeps the fallback predictable.
+     *
+     * @param design
+     */
+    @Bind()
+    async related (design: Design) {
+        const creator = sqlLiteral(design.userId)
+        const affinity = design.catalogId
+            ? `(case when "designs"."user_id" = '${creator}' or "designs"."catalog_id" = '${sqlLiteral(design.catalogId)}' then 0 else 1 end)`
+            : `(case when "designs"."user_id" = '${creator}' then 0 else 1 end)`
+
+        const designs = await Design.query()
+            .with('fashionId')
+            .whereNot({ id: design.id })
+            .addSelect(`${engagementScore('designs', 'Design', { likeable: true })} as "engagement"`)
+            .addSelect(`${affinity} as "affinity"`)
+            .orderBy([{ affinity: 'asc' }, { engagement: 'desc' }, { id: 'asc' }] as never)
+            .limit(railLimit(this.query.limit, 6))
+            .get()
+
+        return new DesignCollection(designs).additional({
+            status: 'success',
+            message: 'OK',
+            code: 200,
+        })
+    }
+
+    /**
      * Get a specific resource from the database
-     * 
-     * @param design  
+     *
+     * @param design
      */
     @Bind()
     async show (design: Design) {
