@@ -44,8 +44,10 @@ export default class MarketplaceController extends BaseController {
             query.paginate(perPage(this.query)),
             this.buildFacets(),
         ])
-        // morphTo polymorphic eager loading returns null listables here, so the
-        // per-kind detail is attached manually in one batched query per type.
+        // We can't `.with('listable')` here: the scaffold never registers models
+        // in arkormx's morph registry, so morphTo can't hydrate the per-kind
+        // model (and morphTo isn't set-based loaded anyway — it's N+1 per row).
+        // Instead attach the detail in one batched query per type.
         await this.attachListables(this.pageItems(paginator))
 
         return new MarketProductCollection(paginator).additional({

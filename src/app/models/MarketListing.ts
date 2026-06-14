@@ -46,6 +46,6 @@ export class MarketListing extends Model {
     }
 
     listable () {
-        return this.morphTo('listable')
+        return this.morphTo('listable', 'listableType', 'listableId')
     }
 }
