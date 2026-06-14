@@ -3,6 +3,7 @@ import DesignController from 'src/app/http/controllers/DesignController'
 import DesignLikeController from 'src/app/http/controllers/DesignLikeController'
 import FabricController from 'src/app/http/controllers/FabricController'
 import FabricLikeController from 'src/app/http/controllers/FabricLikeController'
+import MarketListingController from 'src/app/http/controllers/MarketListingController'
 import MarketplaceController from 'src/app/http/controllers/MarketplaceController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -12,6 +13,13 @@ import { requireRole } from 'src/app/http/middlewares/requireRole'
 const creator = [auth, requireRole('creator')]
 
 Router.get('/marketplace', [MarketplaceController, 'index'], [optionalAuth])
+
+// Creator listing management is mounted under a static prefix so it never
+// collides with the public `GET /marketplace/:marketListing` detail route.
+Router.post('/marketplace/listings', [MarketListingController, 'create'], creator)
+Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], creator)
+Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], creator)
+
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
 
 Router.get('/catalogs/:catalog/designs', [CatalogController, 'designs'], [optionalAuth])
