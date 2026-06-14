@@ -47,7 +47,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
     declare createdAt: Date
     declare updatedAt: Date
 
-    protected static override columns = {
+    protected static columns = {
         clientId: 'client_id',
         creatorId: 'creator_id',
         designReference: 'design_reference',
