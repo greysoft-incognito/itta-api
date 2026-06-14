@@ -1,0 +1,33 @@
+import { Resource } from 'resora'
+import { resolveFashionId } from 'src/core/utils'
+
+/**
+ * DirectSewRequestResource
+ *
+ * Client-facing view of a direct sew request, mirroring the frontend
+ * `SewRequest` contract plus the captured measurement snapshot.
+ */
+export default class DirectSewRequestResource extends Resource {
+    data () {
+        return {
+            id: this.id,
+            fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
+            clientId: this.clientId,
+            creatorId: this.creatorId,
+            designReference: this.designReference ?? null,
+            measurementProfileId: this.measurementProfileId ?? null,
+            measurementSnapshot: {
+                label: this.snapshotLabel ?? null,
+                completeness: Number(this.snapshotCompleteness ?? 0),
+                values: this.snapshotValues ?? {},
+            },
+            fabricHandling: this.fabricHandling,
+            budget: { kind: this.budgetKind, amount: this.budgetAmount ?? null },
+            desiredDeliveryDate: this.desiredDeliveryDate ?? null,
+            notes: this.notes ?? null,
+            status: this.status,
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
+        }
+    }
+}

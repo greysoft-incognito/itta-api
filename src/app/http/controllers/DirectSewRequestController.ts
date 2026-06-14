@@ -1,0 +1,167 @@
+import { DesignReference, DirectSewRequest } from '@app/models/DirectSewRequest'
+
+import { BaseController } from '@controllers/BaseController'
+import { Bind } from 'clear-router/decorators'
+import { Design } from '@app/models/Design'
+import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestCollection'
+import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
+import { Measurement } from '@app/models/Measurement'
+import { RequestException } from '@arkstack/common'
+import { User } from '@app/models/User'
+import { assertOwner } from 'src/app/http/authorization'
+import { completenessOf } from 'src/app/support/measurement-zones'
+import { perPage } from '@arkstack/common'
+
+const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'creator-sources']
+const DESIGN_REFERENCE_KINDS = ['catalog', 'fashion-id', 'upload', 'description']
+
+/**
+ * DirectSewRequestController
+ *
+ * Client side of direct (creator-targeted) sew requests: create with a captured
+ * measurement snapshot, list/inspect one's own requests, and cancel a pending
+ * one. Referenced creators, designs, and measurement profiles are validated for
+ * existence and visibility to the requesting client.
+ */
+export default class DirectSewRequestController extends BaseController {
+    /** List the authenticated client's requests, newest first. */
+    async index () {
+        const query = DirectSewRequest.query()
+            .with('fashionId')
+            .whereKey('clientId', this.userId())
+            .when(this.query.status, q => q.whereKey('status', String(this.query.status)))
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+
+        return new DirectSewRequestCollection(await query.paginate(perPage(this.query))).additional({
+            status: 'success', message: 'OK', code: 200,
+        })
+    }
+
+    /**
+     * @param directSewRequest
+     */
+    @Bind()
+    async show (directSewRequest: DirectSewRequest) {
+        assertOwner(directSewRequest.clientId, this.userId())
+        await directSewRequest.load('fashionId')
+
+        return new DirectSewRequestResource(directSewRequest).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
+    /** Create a request, snapshotting the client's measurement profile. */
+    @Bind()
+    async create () {
+        const data = await this.validate({
+            creatorId: ['required', 'string'],
+            designReference: ['required', 'object'],
+            measurementProfileId: ['nullable', 'string'],
+            fabricHandling: ['required', `in:${FABRIC_HANDLING.join(',')}`],
+            budget: ['required', 'object'],
+            desiredDeliveryDate: ['nullable', 'string'],
+            notes: ['nullable', 'string'],
+        })
+        const clientId = this.userId()
+
+        await this.assertCreator(data.creatorId)
+        const designReference = this.parseDesignReference(data.designReference as Record<string, unknown>)
+        await this.assertDesignVisible(designReference)
+        const budget = this.parseBudget(data.budget as Record<string, unknown>)
+        const profile = await this.loadOwnedProfile(data.measurementProfileId, clientId)
+
+        const request = await new DirectSewRequest().fill({
+            clientId,
+            creatorId: data.creatorId,
+            designReference,
+            measurementProfileId: profile?.id ?? null,
+            snapshotLabel: profile?.label ?? null,
+            snapshotValues: profile?.values ?? {},
+            snapshotCompleteness: profile ? completenessOf(profile.values) : 0,
+            fabricHandling: data.fabricHandling,
+            budgetKind: budget.kind,
+            budgetAmount: budget.amount,
+            desiredDeliveryDate: data.desiredDeliveryDate ?? null,
+            notes: data.notes ?? null,
+            status: 'pending',
+        }).save()
+
+        await request.load('fashionId')
+
+        return new DirectSewRequestResource(request).additional({
+            status: 'success', message: 'Your request was sent', code: 201,
+        }).response().setStatusCode(201)
+    }
+
+    /**
+     * Cancel a pending request.
+     *
+     * @param directSewRequest
+     */
+    @Bind()
+    async cancel (directSewRequest: DirectSewRequest) {
+        assertOwner(directSewRequest.clientId, this.userId())
+
+        if (directSewRequest.status !== 'pending') {
+            throw new RequestException(`A ${directSewRequest.status} request cannot be cancelled`, 422)
+        }
+
+        await directSewRequest.fill({ status: 'cancelled' }).save()
+        await directSewRequest.load('fashionId')
+
+        return new DirectSewRequestResource(directSewRequest).additional({
+            status: 'success', message: 'Request cancelled', code: 200,
+        })
+    }
+
+    private userId (): string {
+        return this.ctx.req.user!.id
+    }
+
+    private async assertCreator (creatorId: string): Promise<void> {
+        const creator = await User.query().where({ id: creatorId, role: 'creator' }).first()
+        if (!creator) throw new RequestException('The selected creator is unavailable', 422)
+    }
+
+    /** Validate the design reference shape and keep only its allowed fields. */
+    private parseDesignReference (input: Record<string, unknown>): DesignReference {
+        const kind = String(input.kind ?? '')
+        if (!DESIGN_REFERENCE_KINDS.includes(kind)) {
+            throw new RequestException(`designReference.kind must be one of: ${DESIGN_REFERENCE_KINDS.join(', ')}`, 422)
+        }
+
+        return {
+            kind: kind as DesignReference['kind'],
+            designId: input.designId ? String(input.designId) : undefined,
+            fashionId: input.fashionId ? String(input.fashionId) : undefined,
+            photos: Array.isArray(input.photos) ? input.photos.map(String) : undefined,
+            description: input.description ? String(input.description) : undefined,
+        }
+    }
+
+    private async assertDesignVisible (reference: DesignReference): Promise<void> {
+        if (!reference.designId) return
+
+        const design = await Design.query().where({ id: reference.designId }).first()
+        if (!design) throw new RequestException('The referenced design no longer exists', 422)
+    }
+
+    private parseBudget (input: Record<string, unknown>): { kind: string, amount: number | null } {
+        const kind = String(input.kind ?? '')
+        if (kind !== 'fixed' && kind !== 'open') {
+            throw new RequestException('budget.kind must be "fixed" or "open"', 422)
+        }
+        if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
+            throw new RequestException('A fixed budget requires an amount', 422)
+        }
+
+        return { kind, amount: input.amount != null ? Math.trunc(Number(input.amount)) : null }
+    }
+
+    private async loadOwnedProfile (profileId: unknown, clientId: string): Promise<Measurement | null> {
+        if (!profileId) return null
+
+        const profile = await Measurement.query().where({ id: String(profileId), userId: clientId }).first()
+        if (!profile) throw new RequestException('Measurement profile not found', 422)
+
+        return profile
+    }
+}

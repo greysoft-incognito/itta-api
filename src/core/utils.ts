@@ -15,6 +15,8 @@ export const typeCodes: Record<FashionResourceType, string> = {
 const morphTypeOverrides: Record<string, FashionResourceType> = {
     SewRequest: 'sew_post',
     sewrequest: 'sew_post',
+    DirectSewRequest: 'sew_post',
+    directsewrequest: 'sew_post',
     ReadyMadeProduct: 'ready_made',
     readymadeproduct: 'ready_made',
 }

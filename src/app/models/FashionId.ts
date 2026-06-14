@@ -8,7 +8,7 @@ export class FashionId extends Model {
     declare id: string
     declare value: string
     declare resourceType: FashionResourceType
-        | 'User' | 'Design' | 'Fabric' | 'Catalog' | 'SewRequest' | 'ReadyMadeProduct' | 'Accessory'
+        | 'User' | 'Design' | 'Fabric' | 'Catalog' | 'SewRequest' | 'DirectSewRequest' | 'ReadyMadeProduct' | 'Accessory'
     declare resourceId: string
     declare createdAt: Date
     declare updatedAt: Date
