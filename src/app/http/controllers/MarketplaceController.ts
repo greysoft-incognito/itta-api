@@ -40,14 +40,47 @@ export default class MarketplaceController extends BaseController {
             .when(this.query.maxPrice != null, q => q.whereRaw('"price" <= ?', [Number(this.query.maxPrice)]))
             .orderBy(sort)
 
-        const paginator = await query.paginate(perPage(this.query))
+        const [paginator, facets] = await Promise.all([
+            query.paginate(perPage(this.query)),
+            this.buildFacets(),
+        ])
         await this.attachListables(this.pageItems(paginator))
 
         return new MarketProductCollection(paginator).additional({
             status: 'success',
             message: 'OK',
             code: 200,
+            facets,
         })
+    }
+
+    /**
+     * Marketplace filter options, aggregated in SQL (distinct / min / max) over
+     * the full catalog so the client can offer every available filter value.
+     */
+    private async buildFacets () {
+        const [kinds, categories, locations, minPrice, maxPrice, sizeArrays] = await Promise.all([
+            MarketListing.query().distinct().pluck('kind'),
+            MarketListing.query().distinct().pluck('category'),
+            MarketListing.query().distinct().pluck('sellerLocation'),
+            MarketListing.query().min('price'),
+            MarketListing.query().max('price'),
+            ReadyMadeProduct.query().whereRaw('"sizes" is not null').pluck('sizes'),
+        ])
+
+        const toArray = (value: unknown): unknown[] => (value as { all?: () => unknown[] })?.all?.() ?? (value as unknown[]) ?? []
+        const distinctStrings = (value: unknown) => [...new Set(toArray(value).filter(Boolean).map(String))].sort()
+        const sizes = [...new Set(
+            toArray(sizeArrays).flatMap(entry => Array.isArray(entry) ? entry : []).map(String),
+        )].sort()
+
+        return {
+            kinds: distinctStrings(kinds),
+            categories: distinctStrings(categories),
+            locations: distinctStrings(locations),
+            sizes,
+            priceRange: { min: Number(minPrice ?? 0), max: Number(maxPrice ?? 0) },
+        }
     }
 
     @Bind()
