@@ -17,14 +17,11 @@ export default class FabricController extends BaseController {
     async index ({ req }: HttpContext) {
         const userId = req.user?.id
         const query = Fabric.query()
-            .addSelect(`(
-                select value from fashion_ids
-                where resource_type = 'fabric' and resource_id = fabrics.id
-                limit 1
-            ) as "fashionId"`)
+            .with(['user', 'fashionId'])
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
+            .when(this.query.category, q => q.where({ category: String(this.query.category) }))
             .when(this.query.search, q => q.whereLike('name', String(this.query.search)))
             .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))
             .orderBy({ id: 'asc' })
@@ -38,12 +35,14 @@ export default class FabricController extends BaseController {
 
     /**
      * Get a specific resource from the database
-     * 
-     * @param fabric  
+     *
+     * @param fabric
      */
     @Bind()
     async show (fabric: Fabric) {
-        return new FabricResource(await fabric.load('fashionId')).additional({
+        await fabric.load(['fashionId', 'user'])
+
+        return new FabricResource(fabric).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -52,30 +51,36 @@ export default class FabricController extends BaseController {
 
     /**
      * Create a new resource in the database
-     * 
-     * @param req 
+     *
+     * @param req
      */
     @Bind()
     async create () {
         const data = await this.validate({
             name: ['required', 'string'],
             tag: ['required', 'string'],
+            category: ['nullable', 'string'],
+            unit: ['nullable', 'string'],
+            swatch: ['nullable', 'string'],
             imageUrl: ['nullable', 'string'],
+            images: ['nullable', 'array'],
             pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            sellerLocation: ['nullable', 'string'],
+            colorVariants: ['nullable', 'array'],
             tags: ['nullable', 'array'],
             description: ['nullable', 'string'],
         })
 
         const fabric = await Fabric.transaction(async () => {
-            const fabric = await new Fabric().fill({
+            return await new Fabric().fill({
                 ...data,
                 userId: this.ctx.req.user!.id,
             }).save()
-
-            return fabric
         })
 
-        return new FabricResource(await fabric.load('fashionId')).additional({
+        await fabric.load(['fashionId', 'user'])
+
+        return new FabricResource(fabric).additional({
             status: 'success',
             message: 'New fabric created successfully',
             code: 201,
@@ -84,9 +89,9 @@ export default class FabricController extends BaseController {
 
     /**
      * Update a specific resource in the database
-     * 
-     * @param fabric 
-     * @param req 
+     *
+     * @param fabric
+     * @param req
      */
     @Bind()
     async update (fabric: Fabric) {
@@ -95,14 +100,21 @@ export default class FabricController extends BaseController {
         const data = await this.validate({
             name: ['nullable', 'string'],
             tag: ['nullable', 'string'],
+            category: ['nullable', 'string'],
+            unit: ['nullable', 'string'],
+            swatch: ['nullable', 'string'],
             imageUrl: ['nullable', 'string'],
+            images: ['nullable', 'array'],
             pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            sellerLocation: ['nullable', 'string'],
+            colorVariants: ['nullable', 'array'],
             tags: ['nullable', 'array'],
             description: ['nullable', 'string'],
         })
         await fabric.fill(data).save()
+        await fabric.load(['fashionId', 'user'])
 
-        return new FabricResource(await fabric.load('fashionId')).additional({
+        return new FabricResource(fabric).additional({
             status: 'success',
             message: 'fabric updated successfully',
             code: 202,
@@ -111,8 +123,8 @@ export default class FabricController extends BaseController {
 
     /**
      * Delete a specific resource from the database
-     * 
-     * @param fabric  
+     *
+     * @param fabric
      */
     async destroy (fabric: Fabric) {
         assertOwner(fabric.userId, this.ctx.req.user!.id)

@@ -1,7 +1,12 @@
 import { Resource } from 'resora'
+import { resolveFashionId } from 'src/core/utils'
 
 /**
  * DesignResource
+ *
+ * Mirrors the frontend `Design` contract in itta/src/types/domain.ts.
+ * `audience`, `location`, `category`, `sizes`, and `tag` are additive
+ * discovery/filter fields the contract does not define.
  */
 export default class DesignResource extends Resource {
     /**
@@ -12,24 +17,29 @@ export default class DesignResource extends Resource {
     data () {
         return {
             id: this.id,
-            fashionId: this.fashionId ?? this.resource.getAttribute('fashionId')?.value ?? null,
-            userId: this.userId,
+            fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
+            catalogId: this.catalogId ?? null,
+            creatorId: this.userId,
+            creatorName: this.designerName ?? null,
             title: this.title,
             price: this.price,
+            rating: this.rating ?? null,
+            reviewCount: Number(this.reviewCount ?? 0),
+            soldCount: Number(this.soldCount ?? 0),
+            swatch: this.swatch ?? null,
             imageUrl: this.imageUrl ?? null,
             imageRatio: this.imageRatio ?? null,
-            rating: this.rating ?? null,
-            sewedCount: this.sewedCount ?? null,
+            images: this.images ?? [],
+            variants: this.variants ?? [],
+            isPremium: Boolean(this.isPremium),
+            bookmarked: Boolean(this.liked),
+            bookmarksCount: Number(this.likesCount ?? 0),
             audience: this.audience ?? null,
             location: this.location ?? null,
             category: this.category ?? null,
             sizes: this.sizes ?? [],
             tag: this.tag ?? null,
             description: this.description ?? null,
-            images: this.images ?? [],
-            isBookmarked: Boolean(this.liked ?? this.isBookmarked),
-            bookmarksCount: Number(this.likesCount ?? 0),
-            designerName: this.designerName ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

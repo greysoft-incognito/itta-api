@@ -1,12 +1,12 @@
 import { CastMap, Model } from 'arkormx'
 import { User } from './User'
 import { MediaFactory } from 'src/database/factories/MediaFactory'
-import { Storage } from '@arkstack/filesystem'
+import { KnownDisks, Storage } from '@arkstack/filesystem'
 
 export class Media extends Model {
     declare id: string
     declare ownerId: string
-    declare disk: string
+    declare disk: keyof KnownDisks
     declare objectKey: string
     declare url: string
     declare mimeType: string
@@ -32,12 +32,11 @@ export class Media extends Model {
     }
 
     protected static override dispatchesEvents = {
-        deleting: class SendWelcomeEmail {
+        deleting: class DeleteMedia {
             async handle (model: Media) {
                 await Storage.disk(model.disk).delete(model.objectKey)
             }
-        }
-        ,
+        },
     }
 
     owner () {

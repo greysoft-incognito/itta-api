@@ -6,6 +6,7 @@ dist
 /src/models/**/*.ts
 /database/**/*.ts
 
+/public/avatars
 /public/storage
 /storage/*.key
 

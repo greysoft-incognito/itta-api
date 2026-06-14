@@ -2,7 +2,7 @@
 
 This file is for AI agents working inside applications scaffolded by Arkstack. It assumes the agent has access to the generated project only, not to the Arkstack framework monorepo.
 
-Read `SKILLS.md` first, then use these workflows to combine the available skills safely.
+Read `SKILL.md` first, then use these workflows to combine the available skills safely.
 
 ## Operating Rules
 
@@ -13,6 +13,8 @@ Read `SKILLS.md` first, then use these workflows to combine the available skills
 - Detect whether the app is full or lean before using database, auth, resource, or controller workflows.
 - Prefer `ark` generators when the project structure supports them.
 - Ask before destructive database, storage, overwrite, delete, publish, or release operations.
+- Treat scaffolded greenfield applications as canonical by default. Do not add legacy
+  compatibility aliases, backfills, or duplicate vocabulary unless the project requires them.
 
 ## Understand the App
 
@@ -45,10 +47,27 @@ Read `SKILLS.md` first, then use these workflows to combine the available skills
    - `ark make:resource resource <Name>`
    - `ark make:resource collection <Name>Collection`
    - `ark make:full-resource <Name> --model <Model>` for a model-backed resource set.
-4. Register the route in `src/routes/api.ts`.
-5. Move business logic into a service or focused helper when the controller action becomes more than request orchestration.
-6. Add or update tests.
-7. Verify with `ark route:list` and the local test command.
+4. Group routes into concern-based files and let `src/routes/api.ts` load them when the
+   project already uses route discovery.
+5. Use `Router.apiResource` when one controller owns `index`, `show`, `create`, `update`,
+   or `destroy`. Bind middleware per method through its middleware map.
+6. Bind throttling with the runtime driver's `limiter` middleware at the route instead
+   of manually setting retry headers in controllers.
+7. Add or update tests.
+8. Verify with `ark route:list` and the local test command.
+
+## Implement API Controllers and Resources
+
+1. Declare controller actions with method syntax such as `async create ()`, not arrow
+   function class fields.
+2. Return values directly from controllers. Arkstack handles supported response values.
+3. Put API serialization in named Resora resource or collection classes under
+   `src/app/http/resources`; do not instantiate the base `Resource` directly in controllers.
+4. Use `.additional()` for envelope metadata.
+5. When a response needs a non-default status or headers, call `.response()` on the
+   resource or collection and chain `setStatusCode()`, `setHeaders()`, or related methods.
+6. Keep controllers focused on validation, authorization, relationship loading, and
+   invoking the owning model workflow.
 
 ## Add an API Route in a Lean Template
 
@@ -69,11 +88,30 @@ Use this only in full templates.
    - `ark make:factory <Name>` when tests or seed data need it.
    - `ark make:seeder <Name>` when reusable seed data is needed.
 3. Edit the model, migration, factory, and seeder files.
-4. Add controllers, resources, routes, or services as needed.
-5. Update `.env.example` when adding database-related configuration.
-6. Ask before running migrations against any database that may contain user data.
-7. Run `ark models:sync` when schema-derived model types should be refreshed.
-8. Verify with tests and route inspection.
+4. Keep one table per migration and name the migration after the table operation.
+5. Put relationship queries and reusable relationship loading on the model that owns
+   them. Prefer model relationships over parallel serialization helpers.
+6. Use model lifecycle events in `boot()` for invariants or values that must be generated
+   whenever a model is created, regardless of the entry point.
+7. Use `Model.transaction(...)` when a model owns the workflow; importing `DB` only for
+   transactions is unnecessary.
+8. Add controllers, resources, and routes as needed.
+9. Split seed data into concern-specific seeders and use factories for reusable record
+   construction.
+10. Update `.env.example` when adding database-related configuration.
+11. Ask before running migrations against any database that may contain user data.
+12. Run `ark models:sync` when schema-derived model types should be refreshed.
+13. Verify with tests and route inspection.
+
+## Add an ArkORM Custom Cast
+
+1. Implement the static `get(value)` and `set(value)` handler shape accepted by ArkORM.
+2. Preserve `null` and `undefined` when the column is nullable.
+3. Normalize database-driver values and reject ambiguous or lossy values instead of
+   silently rounding or coercing them.
+4. Register the cast on every model attribute that shares the value contract.
+5. Align HTTP validation with the cast and database column limits.
+6. Test direct cast behavior and model-level `setAttribute`/`getAttribute` behavior.
 
 ## Add Authentication Behavior
 
@@ -142,8 +180,11 @@ Use this in full templates or projects that already have `src/app/console/comman
 4. Inspect `src/core/bootstrap.ts` for setup issues.
 5. Inspect `src/config/middleware.ts` for request parsing, CORS, logging, or auth issues.
 6. For database issues, inspect `arkormx.config.ts`, migration files, and model files before running any migration command.
-7. Fix the smallest owning layer.
-8. Re-run the failing command and one adjacent verification.
+7. Inspect `storage/logs/error.log` when HTTP tests expose only a normalized 500 response.
+8. For relationship serialization failures, check for unsupported nested polymorphic
+   eager loads and cyclic loaded graphs before changing resources.
+9. Fix the smallest owning layer.
+10. Re-run the failing command and one adjacent verification.
 
 ## Keep the Project Agent-Friendly
 

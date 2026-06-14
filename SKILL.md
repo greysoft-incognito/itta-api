@@ -130,7 +130,25 @@ Default route locations:
 
 In full templates, API routes commonly map to controllers, for example `Router.apiResource('/users', UserController)`.
 
+For larger APIs, keep `src/routes/api.ts` as the route loader and group route definitions
+into concern-based files. When a controller implements standard resource methods, prefer
+`Router.apiResource` and its per-method middleware map over repeating individual routes.
+
+Use the runtime driver's `limiter` middleware in route definitions for throttling. Do not
+manually reproduce rate-limit headers inside controllers.
+
 In lean templates, add routes to `src/routes/web.ts` unless the user asks you to introduce a fuller API structure.
+
+## Controllers and Resora Responses
+
+- Declare actions as methods, for example `async create ()`.
+- Return supported values directly; Arkstack handles controller return types.
+- Use named Resora resource and collection subclasses under `src/app/http/resources`.
+- Use `.additional()` for response envelope metadata.
+- Chain `.response().setStatusCode(...)`, `setHeaders(...)`, or related response methods
+  only when the default response metadata must change.
+- Avoid adding a generic controller `respond()` wrapper around behavior Arkstack and
+  Resora already provide.
 
 ## Controller Generation
 
@@ -208,6 +226,40 @@ Conventions:
 - Factories live in `src/database/factories`.
 - Seeders live in `src/database/seeders`.
 - Database connection settings come from `.env`, usually `DATABASE_URL`.
+- Keep one table per migration and name the migration for that table operation.
+- Split broad demo seeders by concern and let factories provide reusable valid data.
+- Use `SomeModel.transaction(...)` for model-owned workflows instead of importing `DB`
+  solely to call `DB.transaction(...)`.
+
+## ArkORM Relationships and Model Events
+
+- Define and consume relationships on models instead of rebuilding related data through
+  serializer helpers or standalone lookup functions.
+- Put reusable eager-loading graphs on model methods such as `loadProfile()` or
+  `loadDetails()`.
+- Resources may read preloaded relationships through model properties or
+  `getAttribute()`.
+- Avoid cyclic loaded graphs such as attaching the same parent instance back to a child
+  that is already attached to that parent.
+- Load polymorphic relationships explicitly when nested eager loading cannot resolve the
+  related constructor.
+- Use model `boot()` lifecycle events for invariants and values that must apply to every
+  creation path.
+
+## ArkORM Custom Casts
+
+Custom casts use a handler with static `get(value)` and `set(value)` methods and are
+registered in a model's cast map.
+
+Use custom casts to:
+
+- normalize database-driver strings into the application's canonical type;
+- preserve nullable values;
+- reject invalid, lossy, non-finite, or out-of-range input;
+- keep model behavior consistent across controllers, factories, and seeders.
+
+Apply a shared cast to every applicable model field and align request validation with
+the same constraints. Test both the cast directly and through model attributes.
 
 ## View Generation
 
@@ -275,7 +327,11 @@ pnpm ark storage:link --force
 - Prefer CLI generators for new Arkstack primitives when the relevant template structure exists.
 - Edit generated files after generation rather than recreating stubs by hand.
 - Keep runtime-specific code near `src/core`, `src/config/middleware.ts`, route files, or driver-specific middleware.
-- Keep business logic out of route closures once it grows; use services or focused modules.
+- Keep business logic out of route closures once it grows. Prefer the owning model,
+  relationships, lifecycle events, or a focused domain service when orchestration spans
+  multiple owners.
+- Do not introduce compatibility aliases or duplicate legacy behavior in a greenfield
+  application unless compatibility is an explicit requirement.
 - Do not edit generated output directories such as `dist`, `.arkstack/build`, coverage folders, or `node_modules`.
 - Keep `.env.example` updated when adding required environment variables.
 
@@ -288,5 +344,8 @@ Choose the smallest useful verification:
 - Type/build-sensitive changes: run `build`.
 - Formatting/lint-sensitive changes: run `lint`.
 - Database changes: inspect migration files, then run migrations only after confirming the target database is safe.
+- HTTP tests that use Parasito may need permission to bind a temporary localhost port.
+- When an HTTP test returns only a normalized 500 response, inspect
+  `storage/logs/error.log` for the original stack.
 
 Use the local package manager for scripts and the local `ark` binary for CLI commands.

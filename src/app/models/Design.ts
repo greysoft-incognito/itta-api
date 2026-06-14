@@ -12,29 +12,35 @@ export class Design extends use(Likeable, HasFashionId, Model) {
 
     declare id: string
     declare userId: string
+    declare catalogId?: string | null
     declare title: string
     declare price: number
+    declare swatch?: string
     declare imageUrl?: string
     declare imageRatio?: string | number
     declare rating?: number
-    declare sewedCount?: number
+    declare reviewCount?: number
+    declare soldCount?: number
+    declare isPremium?: boolean
     declare audience?: string
     declare location?: string
     declare category?: string
     declare sizes?: string[]
+    declare variants?: Record<string, unknown>[]
     declare tag?: string
     declare description?: string
     declare images?: string[]
-    declare isBookmarked?: boolean
     declare designerName?: string
 
     protected static columns = {
         userId: 'user_id',
+        catalogId: 'catalog_id',
     }
 
     protected override casts: CastMap = {
         sizes: 'json',
         images: 'json',
+        variants: 'json',
         price: MoneyCast,
     }
 

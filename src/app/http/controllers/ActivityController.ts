@@ -3,7 +3,7 @@ import ActivityCollection from 'src/app/http/resources/ActivityCollection'
 import ActivityResource from 'src/app/http/resources/ActivityResource'
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { Request } from 'clear-router'
+import { Request } from '@arkstack/http'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
 
@@ -33,8 +33,8 @@ export default class ActivityController extends BaseController {
      * @param activity
      */
     @Bind()
-    async show (activity: Activity) {
-        assertOwner(activity.userId, this.ctx.req.user!.id)
+    async show (activity: Activity, req: Request) {
+        assertOwner(activity.userId, req.user!.id)
 
         return new ActivityResource(activity).additional({
             status: 'success',
@@ -47,7 +47,7 @@ export default class ActivityController extends BaseController {
      * Create a new resource in the database
      */
     @Bind()
-    async create () {
+    async create (req: Request) {
         const data = await this.validate({
             type: ['required', 'string'],
             title: ['required', 'string'],
@@ -55,10 +55,7 @@ export default class ActivityController extends BaseController {
             icon: ['nullable', 'string'],
             meta: ['nullable', 'object'],
         })
-        const activity = await new Activity().fill({
-            ...data,
-            userId: this.ctx.req.user!.id,
-        }).save()
+        const activity = await req.user!.activity().make(data).save()
 
         return new ActivityResource(activity).additional({
             status: 'success',

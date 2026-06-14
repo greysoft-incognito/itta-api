@@ -1,16 +1,56 @@
+import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import apiRequest from 'parasito'
+import { Hash } from '@arkstack/common'
+import { app } from 'src/core/bootstrap'
+import { auth } from 'src/core/auth-instance'
+import { ClientProfile } from 'src/app/models/ClientProfile'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Entitlement } from 'src/app/models/Entitlement'
 import { FashionId } from 'src/app/models/FashionId'
 import FashionIdResolutionResource from 'src/app/http/resources/FashionIdResolutionResource'
 import MediaResource from 'src/app/http/resources/MediaResource'
+import { PersonalAccessToken } from 'src/app/models/PersonalAccessToken'
 import { User } from 'src/app/models/User'
+import type { UserRole } from 'src/app/support/roles'
 
 const timestamp = new Date('2026-06-07T10:20:30.000Z')
+const createdUserIds = new Set<string>()
+
+async function createAccount (role: UserRole) {
+    const password = 'password123'
+    const email = `phase-1-${randomUUID()}@example.com`
+    const user = await User.transaction(async () => {
+        const user = await new User().fill({
+            firstName: 'Phase',
+            lastName: 'One',
+            email,
+            password: await Hash.make(password),
+            role,
+        }).save()
+
+        await user.profile().make().save()
+
+        return user
+    })
+    const token = (await auth.create(user)).token
+
+    createdUserIds.add(user.id)
+
+    return { user, token, email, password }
+}
 
 describe('Phase 1 identity contracts', () => {
-    afterEach(() => {
+    afterEach(async () => {
         vi.restoreAllMocks()
+
+        for (const userId of createdUserIds) {
+            const user = await User.query().find(userId)
+            await user?.delete()
+        }
+
+        createdUserIds.clear()
     })
 
     it('serializes owned media without leaking storage internals', () => {
@@ -77,14 +117,9 @@ describe('Phase 1 identity contracts', () => {
     })
 
     it('derives active subscription state from status, expiry, and revocation', async () => {
-        const user = (await User.query().first()) ?? await User.query().create({
-            firstName: 'Amina',
-            password: 'password',
-            email: `amina${Math.random() * 10}@example.com`,
-            role: 'client',
-        })
+        const { user } = await createAccount('client')
         const entitlement = await new Entitlement().fill({
-            userId: user!.id,
+            userId: user.id,
             status: 'active',
             plan: 'itta_plus',
             audience: 'client',
@@ -96,6 +131,105 @@ describe('Phase 1 identity contracts', () => {
 
         expect(entitlement.active).toBe(true)
         await entitlement.delete()
-        await user.delete()
+    })
+
+    it('rolls registration back when profile creation fails', async () => {
+        const email = `phase-1-rollback-${randomUUID()}@example.com`
+        const password = await Hash.make('password123')
+
+        // Registration creates the user and its role profile in one transaction.
+        // Drive a real in-transaction profile failure (a creator user cannot own
+        // a ClientProfile) and assert the user record is rolled back with it.
+        await expect(User.transaction(async () => {
+            const user = await new User().fill({
+                firstName: 'Rollback',
+                lastName: 'User',
+                email,
+                role: 'creator',
+                password,
+            }).save()
+
+            await new ClientProfile().fill({ userId: user.id }).save()
+
+            return user
+        })).rejects.toThrow('Client profiles can only belong to client users')
+
+        expect(await User.query().where({ email }).first()).toBeNull()
+    })
+
+    it('enforces one role-appropriate profile per user', async () => {
+        const { user: client } = await createAccount('client')
+        const { user: creator } = await createAccount('creator')
+
+        await expect(new ClientProfile().fill({ userId: client.id }).save()).rejects.toThrow()
+        await expect(new CreatorProfile().fill({ userId: client.id }).save())
+            .rejects.toThrow('Creator profiles can only belong to creator users')
+        await expect(new ClientProfile().fill({ userId: creator.id }).save())
+            .rejects.toThrow('Client profiles can only belong to client users')
+    })
+
+    it('persists onboarding and ignores cross-account ownership fields', async () => {
+        const { user, token } = await createAccount('client')
+        const { user: otherUser } = await createAccount('client')
+        const otherProfile = await ClientProfile.query().where({ userId: otherUser.id }).firstOrFail()
+
+        const updateResponse = await apiRequest(app)
+            .put('/api/me/profile')
+            .auth(token)
+            .send({
+                userId: otherUser.id,
+                location: 'Abuja',
+                onboardingCompleted: true,
+            })
+
+        expect(updateResponse.status, updateResponse.text).toBe(200)
+
+        const profile = await ClientProfile.query().where({ userId: user.id }).firstOrFail()
+        const untouchedOtherProfile = await ClientProfile.query().findOrFail(otherProfile.id)
+
+        expect(profile.location).toBe('Abuja')
+        expect(profile.onboardingCompletedAt).toBeInstanceOf(Date)
+        expect(untouchedOtherProfile.location).toBe(otherProfile.location)
+
+        await PersonalAccessToken.query().where({ token }).delete()
+        const newSessionToken = (await auth.create(user)).token
+        const response = await apiRequest(app)
+            .get('/api/auth/me')
+            .auth(newSessionToken)
+            .expect(200)
+
+        expect(response.body.data.profile.onboardingCompleted).toBe(true)
+    })
+
+    it('rejects client control of creator aggregate fields', async () => {
+        const { user, token } = await createAccount('creator')
+        const before = await CreatorProfile.query().where({ userId: user.id }).firstOrFail()
+
+        const updateResponse = await apiRequest(app)
+            .put('/api/me/profile')
+            .auth(token)
+            .send({
+                location: 'Lagos',
+                rating: 5,
+                reviewCount: 99,
+                completedJobs: 99,
+                avgTurnaroundDays: 1,
+                reliabilityScore: 100,
+                followerCount: 99,
+                verified: true,
+            })
+
+        expect(updateResponse.status, updateResponse.text).toBe(200)
+
+        const after = await CreatorProfile.query().findOrFail(before.id)
+
+        expect(after.location).toBe('Lagos')
+        expect(after.rating).toBe(before.rating)
+        expect(after.reviewCount).toBe(before.reviewCount)
+        expect(after.completedJobs).toBe(before.completedJobs)
+        expect(after.avgTurnaroundDays).toBe(before.avgTurnaroundDays)
+        expect(after.reliabilityScore).toBe(before.reliabilityScore)
+        expect(after.followerCount).toBe(before.followerCount)
+        expect(after.verified).toBe(before.verified)
     })
 })

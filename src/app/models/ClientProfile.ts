@@ -1,7 +1,8 @@
-import { Attribute, Model } from 'arkormx'
+import { Attribute, CastMap, Model } from 'arkormx'
 import { User } from './User'
 import { ClientProfileFactory } from 'src/database/factories/ClientProfileFactory'
 import { Media } from './Media'
+import { BelongsToRelation } from 'arkormx/relationship'
 
 export class ClientProfile extends Model {
     declare id: string
@@ -21,11 +22,26 @@ export class ClientProfile extends Model {
         'name'
     ]
 
+    protected override casts: CastMap = {
+        onboardingCompletedAt: 'date',
+    }
+
+    protected static override boot () {
+        this.creating(async (profile: ClientProfile) => {
+            const user = (profile.getAttribute('user') as User | null)
+                ?? await User.query().find(profile.userId)
+
+            if (!user || user.role !== 'client') {
+                throw new Error('Client profiles can only belong to client users')
+            }
+        })
+    }
+
     user () {
         return this.belongsTo(User, 'userId', 'id')
     }
 
-    avatarMedia () {
+    avatarMedia (): BelongsToRelation<this, Media> {
         return this.belongsTo(Media, 'avatarMediaId', 'id')
     }
 
