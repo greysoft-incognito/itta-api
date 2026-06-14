@@ -15,10 +15,11 @@ export default class CreatorProfileController extends BaseController {
             .withCount({
                 'jobs as completedJobsCount': q => q.where({ status: 'completed' }),
             })
+            .when(this.query.search, q => q.whereHas('user', uq => uq.whereFullText(['firstName', 'lastName'], String(this.query.search))))
             .when(this.query.filter === 'top', q => {
-                return q.orderBy({ rating: 'desc', completedJobsCount: 'desc' })
+                return q.orderBy({ rating: 'desc', completedJobsCount: 'desc', id: 'asc' })
             }, q => {
-                return q.orderBy({ createdAt: 'asc' })
+                return q.orderBy({ createdAt: 'asc', id: 'asc' })
             })
 
         return new PublicCreatorProfileCollection(await query.paginate(perPage(this.query))).additional({

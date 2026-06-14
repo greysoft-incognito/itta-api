@@ -1,3 +1,5 @@
+import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
+
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { MarketListing } from '@app/models/MarketListing'
@@ -5,7 +7,6 @@ import MarketProductCollection from 'src/app/http/resources/MarketProductCollect
 import MarketProductResource from 'src/app/http/resources/MarketProductResource'
 import { ReadyMadeProduct } from '@app/models/ReadyMadeProduct'
 import { RequestException } from '@arkstack/common'
-import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
 import { perPage } from '@arkstack/common'
 
 /** Clamp a client-supplied rail size to a sane range. */
@@ -40,10 +41,11 @@ export default class MarketplaceController extends BaseController {
             .when(this.query.kind && this.query.kind !== 'all', q => q.where({ kind: String(this.query.kind) }))
             .when(this.query.category && this.query.category !== 'all', q => q.where({ category: String(this.query.category) }))
             .when(this.query.location, q => q.whereRaw('"seller_location" ILIKE ?', [`%${this.query.location}%`]))
-            .when(this.query.search, q => q.whereRaw('"name" ILIKE ?', [`%${this.query.search}%`]))
+            .when(this.query.search, q => q.whereFullText(['name', 'category'], String(this.query.search)))
             .when(this.query.minPrice != null, q => q.whereRaw('"price" >= ?', [Number(this.query.minPrice)]))
             .when(this.query.maxPrice != null, q => q.whereRaw('"price" <= ?', [Number(this.query.maxPrice)]))
-            .orderBy(sort)
+            // id tiebreak keeps every sort total-ordered and pagination stable.
+            .orderBy([sort, { id: 'asc' }])
 
         const [paginator, facets] = await Promise.all([
             query.paginate(perPage(this.query)),

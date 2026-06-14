@@ -27,7 +27,7 @@ export default class CatalogController extends BaseController {
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
             .when(this.query.visibility, q => q.where({ visibility: String(this.query.visibility) }))
-            .when(this.query.search, q => q.whereLike('name', String(this.query.search)))
+            .when(this.query.search, q => q.whereFullText(['name'], String(this.query.search)))
             .orderBy({ id: 'asc' })
 
         // Suppress Design's review-stats aggregate scope: it can't be compiled

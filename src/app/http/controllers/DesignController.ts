@@ -38,7 +38,7 @@ export default class DesignController extends BaseController {
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
             .when(this.query.catalogId, q => q.where({ catalogId: this.query.catalogId }))
-            .when(this.query.search, q => q.whereLike('title', String(this.query.search)))
+            .when(this.query.search, q => q.whereFullText(['title', 'description', 'category', 'tag'], String(this.query.search)))
             .when(this.query.location, q => q.whereKey('location', String(this.query.location)))
             .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))
             .orderBy({ id: 'asc' })
