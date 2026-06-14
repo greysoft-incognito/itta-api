@@ -44,6 +44,8 @@ export default class MarketplaceController extends BaseController {
             query.paginate(perPage(this.query)),
             this.buildFacets(),
         ])
+        // morphTo polymorphic eager loading returns null listables here, so the
+        // per-kind detail is attached manually in one batched query per type.
         await this.attachListables(this.pageItems(paginator))
 
         return new MarketProductCollection(paginator).additional({
@@ -126,7 +128,7 @@ export default class MarketplaceController extends BaseController {
             const ids = idsByType[type]
             if (!ids?.length) continue
 
-            const rows = await (model as typeof Fabric).query().with('fashionId').whereIn('id', ids).get()
+            const rows = await model.query().with('fashionId').whereIn('id', ids).get()
             for (const row of rows) models.set(`${type}:${row.id}`, row)
         }
 
