@@ -9,7 +9,7 @@ export class MediaFactory extends ModelFactory<Media> {
         const objectKey = `avatars/${faker.string.uuid()}.webp`
 
         return {
-            disk: 'public',
+            disk: 'public' as never,
             objectKey,
             url: `https://cdn.example.com/${objectKey}`,
             mimeType: 'image/webp',

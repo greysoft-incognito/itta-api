@@ -180,6 +180,6 @@ describe('Phase 0 resource contracts', () => {
         expect(creator.avatarUrl).toBeNull()
         expect(design.sizes).toEqual([])
         expect(design.images).toEqual([])
-        expect(design.isBookmarked).toBe(true)
+        expect(design.bookmarked).toBe(true)
     })
 })

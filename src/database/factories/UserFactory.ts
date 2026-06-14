@@ -1,6 +1,6 @@
 import { Hash } from '@arkstack/common'
 import { ModelFactory } from '@arkstack/database'
-import { User } from '@app/models/User'
+import { User } from './../../app/models/User'
 import { fakerEN_NG as faker } from '@faker-js/faker'
 
 export class UserFactory extends ModelFactory<User> {

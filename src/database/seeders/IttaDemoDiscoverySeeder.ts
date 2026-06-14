@@ -1,11 +1,19 @@
 import { json, persist } from './IttaDemoSeederSupport'
 
+import { Catalog } from 'src/app/models/Catalog'
+import { CatalogFactory } from '../factories/CatalogFactory'
 import { Design } from 'src/app/models/Design'
 import { DesignFactory } from '../factories/DesignFactory'
 import { Fabric } from 'src/app/models/Fabric'
-import { FabricFactory } from '../factories/FabricFactory'
 import { Seeder } from '@arkstack/database'
 import { User } from 'src/app/models/User'
+
+const designSwatches = [
+    'linear-gradient(135deg,#1f2937,#4b5563)',
+    'linear-gradient(135deg,#7c3aed,#db2777)',
+    'linear-gradient(135deg,#0f766e,#14b8a6)',
+    'linear-gradient(135deg,#b45309,#f59e0b)',
+]
 
 const designs = [
     ['esther@example.com', 'Ankara Suit Jacket', 45000, 4.7, 128, 'men', 'Lagos', 'Traditional', ['S', 'M', 'L'], 1011, 0.83, 'DES-114233', 'Structured Ankara jacket with modern lapel.'],
@@ -30,35 +38,68 @@ const designs = [
     ['adekunle@example.com', 'Kids Linen Set', 17000, 4.5, 35, 'kids', 'Lagos', 'Casual', ['XS', 'S'], 1088, 0.77, 'DES-209610', 'Light linen set for kids.'],
 ] as const
 
+// name, tag, imageId, pricePerUnit, category, unit, tags, description
 const fabrics = [
-    ['Ankara Print Classic', 'FAB-445122', 1067, 12000, ['Ankara', 'Cotton'], 'Bold print cotton fabric for formal wear.', true],
-    ['Lace Floral Gold', 'FAB-998321', 1025, 18000, ['Lace', 'Premium'], 'Floral lace with gold thread.', false],
-    ['Cotton Poplin White', 'FAB-337420', 1060, 9000, ['Cotton', 'Everyday'], 'Crisp poplin suitable for shirts and dresses.', true],
-    ['Silk Satin Blush', 'FAB-551209', 1084, 24000, ['Silk', 'Premium'], 'Smooth satin with soft drape.', false],
-    ['Adire Indigo', 'FAB-774512', 1018, 15000, ['Adire', 'Traditional'], 'Hand-dyed indigo fabric with bold motifs.', false],
-    ['Crepe Olive', 'FAB-620118', 1033, 13000, ['Crepe', 'Lightweight'], 'Light crepe with gentle texture.', true],
-    ['Tweed Charcoal', 'FAB-902311', 1057, 22000, ['Tweed', 'Corporate'], 'Structured tweed for jackets and skirts.', false],
-    ['Organza Silver', 'FAB-447610', 1027, 26000, ['Organza', 'Bridal'], 'Sheer organza for layered gowns.', false],
+    ['Ankara Print Classic', 'FAB-445122', 1067, 12000, 'ankara', 'yard', ['Ankara', 'Cotton'], 'Bold print cotton fabric for formal wear.'],
+    ['Lace Floral Gold', 'FAB-998321', 1025, 18000, 'lace', 'yard', ['Lace', 'Premium'], 'Floral lace with gold thread.'],
+    ['Cotton Poplin White', 'FAB-337420', 1060, 9000, 'guinea', '5 yards', ['Cotton', 'Everyday'], 'Crisp poplin suitable for shirts and dresses.'],
+    ['Silk Satin Blush', 'FAB-551209', 1084, 24000, 'silk', 'yard', ['Silk', 'Premium'], 'Smooth satin with soft drape.'],
+    ['Adire Indigo', 'FAB-774512', 1018, 15000, 'aso-oke', 'yard', ['Adire', 'Traditional'], 'Hand-dyed indigo fabric with bold motifs.'],
+    ['Crepe Olive', 'FAB-620118', 1033, 13000, 'chiffon', 'yard', ['Crepe', 'Lightweight'], 'Light crepe with gentle texture.'],
+    ['Tweed Charcoal', 'FAB-902311', 1057, 22000, 'denim', 'piece', ['Tweed', 'Corporate'], 'Structured tweed for jackets and skirts.'],
+    ['Organza Silver', 'FAB-447610', 1027, 26000, 'chiffon', 'yard', ['Organza', 'Bridal'], 'Sheer organza for layered gowns.'],
 ] as const
+
+const fabricSwatch = 'linear-gradient(135deg,#0f766e,#14b8a6)'
 
 export class IttaDemoDiscoverySeeder extends Seeder {
     public async run (): Promise<void> {
         await Design.transaction(async () => {
-            for (const seed of designs) {
-                const [email, title, price, rating, sewedCount, audience, location, category, sizes, imageId, imageRatio, tag, description] = seed
+            // One signature catalog per creator that owns demo designs.
+            const catalogByEmail = new Map<string, Catalog>()
+            const creatorEmails = [...new Set(designs.map(([email]) => email))]
+
+            for (const email of creatorEmails) {
                 const creator = await User.query().where({ email }).firstOrFail()
+                const name = `${creator.getAttribute('name')} Signature`
+                const attributes = {
+                    userId: creator.id,
+                    name,
+                    visibility: 'public',
+                    previewSwatches: json(designSwatches.slice(0, 2)),
+                }
+                const existing = await Catalog.query()
+                    .where({ userId: creator.id })
+                    .where({ name })
+                    .first()
+                const catalog = await persist(existing, attributes, async () => {
+                    return await Catalog.factory<CatalogFactory>().create(attributes as never)
+                })
+                await catalog.makeFashionId()
+                catalogByEmail.set(email, catalog)
+            }
+
+            for (const [index, seed] of designs.entries()) {
+                const [email, title, price, rating, soldCount, audience, location, category, sizes, imageId, imageRatio, tag, description] = seed
+                const creator = await User.query().where({ email }).firstOrFail()
+                const catalog = catalogByEmail.get(email)!
                 const imageUrl = `https://picsum.photos/id/${imageId}/600/820`
                 const attributes = {
                     userId: creator.id,
-                    designerName: creator.name,
+                    catalogId: catalog.id,
+                    designerName: creator.getAttribute('name'),
                     title,
                     price,
+                    swatch: designSwatches[index % designSwatches.length],
                     rating,
-                    sewedCount,
+                    reviewCount: Math.round(rating * 18),
+                    soldCount,
+                    isPremium: false,
                     audience,
                     location,
                     category,
                     sizes: json(sizes),
+                    variants: json([]),
                     imageUrl,
                     imageRatio,
                     tag,
@@ -74,20 +115,29 @@ export class IttaDemoDiscoverySeeder extends Seeder {
 
             const amina = await User.query().where({ email: 'amina@example.com' }).firstOrFail()
             for (const seed of fabrics) {
-                const [name, tag, imageId, pricePerUnit, tags, description, isBookmarked] = seed
+                const [name, tag, imageId, pricePerUnit, category, unit, tags, description] = seed
+                const imageUrl = `https://picsum.photos/id/${imageId}/600/600`
                 const attributes = {
                     userId: amina.id,
                     name,
                     tag,
-                    imageUrl: `https://picsum.photos/id/${imageId}/600/600`,
+                    category,
+                    unit,
+                    swatch: fabricSwatch,
+                    imageUrl,
+                    images: json([imageUrl]),
                     pricePerUnit,
+                    sellerLocation: amina.getAttribute('location') ?? 'Lagos',
+                    rating: 4.6,
+                    reviewCount: 24,
+                    soldCount: 60,
+                    colorVariants: json([]),
                     tags: json(tags),
                     description,
-                    isBookmarked,
                 }
                 const existing = await Fabric.query().where({ tag }).first()
                 const fabric = await persist(existing, attributes, async () => {
-                    return await Fabric.factory<FabricFactory>().create(attributes as never)
+                    return await new Fabric().fill(attributes).save()
                 })
                 await fabric.makeFashionId()
             }

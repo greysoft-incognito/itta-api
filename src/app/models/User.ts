@@ -14,6 +14,8 @@ import { use } from '@arkstack/common/utils'
 import { HasFashionId } from '../traits/HasFashionId'
 import { HasOneRelation } from 'arkormx/relationship'
 import { Design } from './Design'
+import { Catalog } from './Catalog'
+import { Activity } from './Activity'
 
 export class User extends use(HasFashionId, Model) {
     declare id: string
@@ -79,8 +81,16 @@ export class User extends use(HasFashionId, Model) {
         return this.hasMany(Media, 'ownerId')
     }
 
+    activity () {
+        return this.hasMany(Activity, 'userId')
+    }
+
     designs () {
         return this.hasMany(Design, 'userId')
+    }
+
+    catalogs () {
+        return this.hasMany(Catalog, 'userId')
     }
 
     entitlements () {
@@ -88,9 +98,10 @@ export class User extends use(HasFashionId, Model) {
     }
 
     async loadProfile (this: User) {
+        await this.loadMissing(['fashionId', 'entitlements'])
         await this.load({
             profile: (query) => {
-                query.with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+                query.with('avatarMedia')
 
                 if (this.role === 'creator') {
                     query.with({
@@ -99,6 +110,17 @@ export class User extends use(HasFashionId, Model) {
                 }
             },
         })
+
+        const profile = this.getAttribute('profile') as ClientProfile | CreatorProfile | null
+
+        if (profile) {
+            const { profile: _profile, ...userAttributes } = this.getRawAttributes()
+            const profileUser = User.hydrate(userAttributes)
+                .setLoadedRelation('fashionId', this.getAttribute('fashionId'))
+                .setLoadedRelation('entitlements', this.getAttribute('entitlements'))
+
+            profile.setLoadedRelation('user', profileUser)
+        }
 
         return this
     }

@@ -1,3 +1,4 @@
+import CatalogController from 'src/app/http/controllers/CatalogController'
 import DesignController from 'src/app/http/controllers/DesignController'
 import DesignLikeController from 'src/app/http/controllers/DesignLikeController'
 import FabricController from 'src/app/http/controllers/FabricController'
@@ -8,6 +9,17 @@ import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 const creator = [auth, requireRole('creator')]
+
+Router.get('/catalogs/:catalog/designs', [CatalogController, 'designs'], [optionalAuth])
+Router.apiResource('/catalogs', CatalogController, {
+  middlewares: {
+    index: optionalAuth,
+    show: optionalAuth,
+    create: creator,
+    update: creator,
+    destroy: creator,
+  },
+})
 
 Router.apiResource('/designs', DesignController, {
   middlewares: {

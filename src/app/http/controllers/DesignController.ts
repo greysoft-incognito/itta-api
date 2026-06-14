@@ -1,5 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { Catalog } from '@app/models/Catalog'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
@@ -27,6 +28,7 @@ export default class DesignController extends BaseController {
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
+            .when(this.query.catalogId, q => q.where({ catalogId: this.query.catalogId }))
             .when(this.query.search, q => q.whereLike('title', String(this.query.search)))
             .when(this.query.location, q => q.whereKey('location', String(this.query.location)))
             .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))
@@ -65,17 +67,23 @@ export default class DesignController extends BaseController {
         const data = await this.validate({
             title: ['required', 'string'],
             price: ['required', 'integer', 'min:0', 'max:2147483647'],
+            catalogId: ['nullable', 'string'],
+            swatch: ['nullable', 'string'],
             imageUrl: ['nullable', 'string'],
             imageRatio: ['nullable', 'numeric'],
+            isPremium: ['nullable', 'boolean'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
             location: ['nullable', 'string'],
             category: ['nullable', 'string'],
             sizes: ['nullable', 'array'],
+            variants: ['nullable', 'array'],
             tag: ['nullable', 'string'],
             description: ['nullable', 'string'],
             images: ['nullable', 'array'],
         })
         const user = req.user!
+
+        await this.assertCatalogOwnership(data.catalogId, user.id)
 
         const design = await Design.transaction(async () => {
             return await user.designs().make(data).save()
@@ -103,16 +111,23 @@ export default class DesignController extends BaseController {
         const data = await this.validate({
             title: ['nullable', 'string'],
             price: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            catalogId: ['nullable', 'string'],
+            swatch: ['nullable', 'string'],
             imageUrl: ['nullable', 'string'],
             imageRatio: ['nullable', 'numeric'],
+            isPremium: ['nullable', 'boolean'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
             location: ['nullable', 'string'],
             category: ['nullable', 'string'],
             sizes: ['nullable', 'array'],
+            variants: ['nullable', 'array'],
             tag: ['nullable', 'string'],
             description: ['nullable', 'string'],
             images: ['nullable', 'array'],
         })
+
+        await this.assertCatalogOwnership(data.catalogId, req.user!.id)
+
         await design.fill(data).save()
         await design.load('fashionId')
 
@@ -135,5 +150,16 @@ export default class DesignController extends BaseController {
         await design.delete()
 
         return this.ctx.res.status(204).send()
+    }
+
+    /**
+     * Ensure a design can only be filed under a catalog the creator owns.
+     */
+    private async assertCatalogOwnership (catalogId: string | null | undefined, userId: string) {
+        if (!catalogId) return
+
+        const catalog = await Catalog.query().findOrFail(catalogId)
+
+        assertOwner(catalog.userId, userId)
     }
 }

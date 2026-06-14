@@ -47,6 +47,14 @@ export default (): FilesystemConfig => {
                 url: env('AWS_URL'),
                 endpoint: env('AWS_ENDPOINT'),
                 visibility: 'public',
+            },
+            gcs: {
+                driver: 'gcs',
+                projectId: env('GOOGLE_CLOUD_PROJECT'),
+                keyFilename: env('GOOGLE_APPLICATION_CREDENTIALS'),
+                bucket: env('GOOGLE_CLOUD_STORAGE_BUCKET'),
+                visibility: 'private',
+                usingUniformAcl: true,
             }
         },
 
@@ -56,6 +64,7 @@ export default (): FilesystemConfig => {
          */
         links: {
             [path.join(Arkstack.rootDir(), './public/storage')]: path.join(Arkstack.rootDir(), './storage/app/public'),
+            [path.join(Arkstack.rootDir(), './public/avatars')]: path.join(Arkstack.rootDir(), './storage/app/public/avatars'),
         },
 
         /**

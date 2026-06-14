@@ -4,6 +4,7 @@ import { User } from './User'
 import { CreatorProfileFactory } from 'src/database/factories/CreatorProfileFactory'
 import { Media } from './Media'
 import { MoneyCast } from './Casts/MoneyCast'
+import { BelongsToRelation } from 'arkormx/relationship'
 
 export class CreatorProfile extends Model {
     declare id: string
@@ -30,11 +31,23 @@ export class CreatorProfile extends Model {
     protected override casts: CastMap = {
         specialisms: 'json',
         startingPrice: MoneyCast,
+        onboardingCompletedAt: 'date',
     }
 
     protected override appends = [
         'name'
     ]
+
+    protected static override boot () {
+        this.creating(async (profile: CreatorProfile) => {
+            const user = (profile.getAttribute('user') as User | null)
+                ?? await User.query().find(profile.userId)
+
+            if (!user || user.role !== 'creator') {
+                throw new Error('Creator profiles can only belong to creator users')
+            }
+        })
+    }
 
     jobs () {
         return this.hasMany(Job, 'creatorId')
@@ -44,7 +57,7 @@ export class CreatorProfile extends Model {
         return this.belongsTo(User, 'userId', 'id')
     }
 
-    avatarMedia () {
+    avatarMedia (): BelongsToRelation<this, Media> {
         return this.belongsTo(Media, 'avatarMediaId', 'id')
     }
 

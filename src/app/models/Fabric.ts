@@ -13,11 +13,19 @@ export class Fabric extends use(Likeable, HasFashionId, Model) {
     declare userId: string
     declare name: string
     declare tag: string
+    declare category?: string
+    declare unit?: string
+    declare swatch?: string
     declare imageUrl?: string
+    declare images?: string[]
     declare pricePerUnit?: number
+    declare sellerLocation?: string
+    declare rating?: number
+    declare reviewCount?: number
+    declare soldCount?: number
+    declare colorVariants?: Record<string, unknown>[]
     declare tags?: string[]
     declare description?: string
-    declare isBookmarked?: boolean
 
     protected static columns = {
         userId: 'user_id',
@@ -25,6 +33,8 @@ export class Fabric extends use(Likeable, HasFashionId, Model) {
 
     protected override casts: CastMap = {
         tags: 'json',
+        images: 'json',
+        colorVariants: 'json',
         pricePerUnit: MoneyCast,
     }
 

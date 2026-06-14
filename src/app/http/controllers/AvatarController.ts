@@ -24,20 +24,13 @@ export default class AvatarController extends BaseController {
         const disk = Storage.disk('public')
         const [url, objectKey] = await disk.saveFile(avatar, `avatars/${user.id}`)
         const checksum = createHash('sha256').update(avatar.buffer).digest('hex')
-        const oldMedia = profile.avatarMediaId
-            ? await Media.query().where({
-                id: profile.avatarMediaId,
-                ownerId: user.id,
-                purpose: 'avatar',
-            }).first()
-            : null
+        const oldMedia = profile.getAttribute('avatarMedia') as Media | null
 
         let media: Media
         try {
             media = await Media.transaction(async () => {
-                const record = await new Media().fill({
-                    ownerId: user.id,
-                    disk: 'public',
+                const record = await user.media().create({
+                    disk: disk.diskName,
                     objectKey,
                     url,
                     mimeType: avatar.mimetype,
@@ -45,8 +38,8 @@ export default class AvatarController extends BaseController {
                     checksum,
                     purpose: 'avatar',
                     status: 'ready',
-                    variants: JSON.stringify({}),
-                }).save()
+                    variants: {},
+                })
 
                 await profile.fill({ avatarMediaId: record.id }).save()
 
@@ -70,11 +63,7 @@ export default class AvatarController extends BaseController {
         const user = this.ctx.req.user as User
         const profile = (await user.loadProfile()).getAttribute('profile')!
         const media = profile.avatarMediaId
-            ? await Media.query().where({
-                id: profile.avatarMediaId,
-                ownerId: user.id,
-                purpose: 'avatar',
-            }).first()
+            ? await user.media().find(profile.avatarMediaId)
             : null
 
         if (media) {
