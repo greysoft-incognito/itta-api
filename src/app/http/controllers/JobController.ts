@@ -61,7 +61,6 @@ export default class JobController extends BaseController {
      * 
      * @param req 
      */
-    @Bind()
     async create () {
         const data = await this.validate({
             title: ['required', 'string'],

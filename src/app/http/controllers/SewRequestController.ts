@@ -1,131 +1,181 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { RequestException } from '@arkstack/common'
 import { SewRequest } from '@app/models/SewRequest'
 import SewRequestCollection from 'src/app/http/resources/SewRequestCollection'
 import SewRequestResource from 'src/app/http/resources/SewRequestResource'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
+import { resolvePostVisuals } from 'src/app/support/sew-posts'
 
 /**
- * SewRequestController
+ * SewRequestController (public sew posts)
+ *
+ * Public discovery of open sew posts plus the owning client's create / update /
+ * close / `mine` flows. Backs the frontend `sewPostsApi`.
  */
 export default class SewRequestController extends BaseController {
-    /**
-     * Get all resource from the database
-     */
+    /** Public list of open posts, filterable by tag, search, budget, location. */
     async index () {
-        const query = SewRequest.query().orderBy({ id: 'asc' })
-        const user = this.ctx.req.user!
+        const budgetKind = String(this.query.budgetKind ?? 'all')
 
-        query.whereKey('userId', user.id)
-        if (this.query.status) query.whereKey('status', String(this.query.status))
-        if (this.query.excludeStatus) query.whereKeyNot('status', String(this.query.excludeStatus))
+        const query = SewRequest.query()
+            .with(['user', 'fashionId'])
+            .withCount('bids')
+            .where({ status: 'open' })
+            .when(this.query.clientId, q => q.where({ userId: String(this.query.clientId) }))
+            .when(this.query.location, q => q.whereRaw('"location" ILIKE ?', [`%${this.query.location}%`]))
+            .when(budgetKind === 'fixed' || budgetKind === 'open', q => q.where({ budgetKind }))
+            .when(this.query.search, q => q.whereFullText(['body'], String(this.query.search)))
+            .when(this.query.tag, q => q.whereRaw('"tags"::jsonb @> ?::jsonb', [JSON.stringify([this.query.tag])]))
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
         return new SewRequestCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
+            status: 'success', message: 'OK', code: 200,
         })
     }
 
+    /** A small preview slice of the newest open posts. */
+    async preview () {
+        const limit = Math.min(Math.max(Number(this.query.limit) || 6, 1), 24)
+        const posts = await SewRequest.query()
+            .with(['user', 'fashionId'])
+            .withCount('bids')
+            .where({ status: 'open' })
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+            .limit(limit)
+            .get()
+
+        return new SewRequestCollection(posts).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
+    /** The authenticated client's own posts, any status. */
+    async mine () {
+        const posts = await SewRequest.query()
+            .with(['user', 'fashionId'])
+            .withCount('bids')
+            .where({ userId: this.userId() })
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+            .get()
+
+        return new SewRequestCollection(posts).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
     /**
-     * Get a specific resource from the database
-     * 
-     * @param sewrequest  
+     * @param sewRequest
      */
     @Bind()
-    async show (sewrequest: SewRequest) {
-        assertOwner(sewrequest.userId, this.ctx.req.user!.id)
+    async show (sewRequest: SewRequest) {
+        await sewRequest.load(['user', 'fashionId'])
+        await sewRequest.loadCount('bids')
 
-        return new SewRequestResource(sewrequest).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
+        return this.respond(await this.withVisuals(sewRequest))
     }
 
-    /**
-     * Create a new resource in the database
-     * 
-     * @param req 
-     */
+    /** Create a post (client only). */
     async create () {
-        const data = await this.validate({
-            title: ['required', 'string'],
-            notes: ['nullable', 'string'],
-            images: ['nullable', 'array'],
-            attachedDesignIds: ['nullable', 'array'],
-            attachedFabricId: ['nullable', 'string'],
-            attachedFabricTag: ['nullable', 'string'],
-            attachedFabricImage: ['nullable', 'string'],
-            fabricIntent: ['nullable', 'string'],
-            fabric: ['nullable', 'string'],
-            color: ['nullable', 'string'],
-            occasion: ['nullable', 'string'],
-            budgetMin: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            budgetMax: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            status: ['required', 'in:open,matched,closed'],
-            location: ['nullable', 'string'],
-        })
+        const data = await this.validatePost(true)
+        const budget = this.parseBudget(data.budget as Record<string, unknown>)
 
-        const sewRequest = await new SewRequest().fill({
-            ...data,
-            userId: this.ctx.req.user!.id,
+        const post = await new SewRequest().fill({
+            userId: this.userId(),
+            body: data.body,
+            tags: Array.isArray(data.tags) ? data.tags : [],
+            budgetKind: budget.kind,
+            budgetAmount: budget.amount,
+            desiredDeliveryDays: data.desiredDeliveryDays ?? null,
+            location: data.location ?? null,
+            images: data.images ?? [],
+            taggedStyleIds: data.taggedStyleIds ?? [],
+            bidGates: data.bidGates ?? null,
+            status: 'open',
         }).save()
 
-        return new SewRequestResource(sewRequest).additional({
-            status: 'success',
-            message: 'Your Sew Request was successfully sent',
-            code: 201,
-        }).response().setStatusCode(201)
+        await post.load(['user', 'fashionId'])
+
+        return this.respond(await this.withVisuals(post), 'Your sew post is live', 201)
     }
 
     /**
-     * Update a specific resource in the database
-     * 
-     * @param sewrequest 
-     * @param req 
+     * Update an open post.
+     *
+     * @param sewRequest
      */
     @Bind()
-    async update (sewrequest: SewRequest) {
-        assertOwner(sewrequest.userId, this.ctx.req.user!.id)
+    async update (sewRequest: SewRequest) {
+        assertOwner(sewRequest.userId, this.userId())
+        if (sewRequest.status !== 'open') throw new RequestException('A closed post cannot be edited', 422)
 
-        const data = await this.validate({
-            title: ['nullable', 'string'],
-            notes: ['nullable', 'string'],
-            images: ['nullable', 'array'],
-            attachedDesignIds: ['nullable', 'array'],
-            attachedFabricId: ['nullable', 'string'],
-            attachedFabricTag: ['nullable', 'string'],
-            attachedFabricImage: ['nullable', 'string'],
-            fabricIntent: ['nullable', 'string'],
-            fabric: ['nullable', 'string'],
-            color: ['nullable', 'string'],
-            occasion: ['nullable', 'string'],
-            budgetMin: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            budgetMax: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            status: ['nullable', 'in:open,matched,closed'],
-            location: ['nullable', 'string'],
-        })
-        await sewrequest.fill(data).save()
+        const data = await this.validatePost(false)
+        const changes: Record<string, unknown> = { ...data }
+        if (data.budget) {
+            const budget = this.parseBudget(data.budget as Record<string, unknown>)
+            changes.budgetKind = budget.kind
+            changes.budgetAmount = budget.amount
+            delete changes.budget
+        }
 
-        return new SewRequestResource(sewrequest).additional({
-            status: 'success',
-            message: 'Your Sew Request was successfully updated',
-            code: 202,
-        }).response().setStatusCode(202)
+        await sewRequest.fill(changes).save()
+        await sewRequest.load(['user', 'fashionId'])
+        await sewRequest.loadCount('bids')
+
+        return this.respond(await this.withVisuals(sewRequest), 'Post updated')
     }
 
     /**
-     * Delete a specific resource from the database
-     * 
-     * @param sewrequest  
+     * Close a post to new bids.
+     *
+     * @param sewRequest
      */
-    async destroy (sewrequest: SewRequest) {
-        assertOwner(sewrequest.userId, this.ctx.req.user!.id)
+    @Bind()
+    async close (sewRequest: SewRequest) {
+        assertOwner(sewRequest.userId, this.userId())
 
-        await sewrequest.delete()
+        if (sewRequest.status !== 'closed') await sewRequest.fill({ status: 'closed' }).save()
+        await sewRequest.load(['user', 'fashionId'])
+        await sewRequest.loadCount('bids')
 
-        return this.ctx.res.status(204).send()
+        return this.respond(await this.withVisuals(sewRequest), 'Post closed')
+    }
+
+    private userId (): string {
+        return this.ctx.req.user!.id
+    }
+
+    private async validatePost (creating: boolean) {
+        const rule = creating ? 'required' : 'nullable'
+
+        return this.validate({
+            body: [rule, 'string'],
+            tags: ['nullable', 'array'],
+            budget: [rule, 'object'],
+            desiredDeliveryDays: ['nullable', 'integer', 'min:1', 'max:365'],
+            location: ['nullable', 'string'],
+            images: ['nullable', 'array'],
+            taggedStyleIds: ['nullable', 'array'],
+            bidGates: ['nullable', 'object'],
+        })
+    }
+
+    private parseBudget (input: Record<string, unknown>): { kind: 'fixed' | 'open', amount: number | null } {
+        const kind = String(input.kind ?? '')
+        if (kind !== 'fixed' && kind !== 'open') throw new RequestException('budget.kind must be "fixed" or "open"', 422)
+        if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
+            throw new RequestException('A fixed budget requires an amount', 422)
+        }
+
+        return { kind, amount: input.amount != null ? Math.trunc(Number(input.amount)) : null }
+    }
+
+    private async withVisuals (post: SewRequest): Promise<SewRequest> {
+        post.setAttribute('visuals', await resolvePostVisuals(post.images, post.taggedStyleIds))
+
+        return post
+    }
+
+    private respond (post: SewRequest, message = 'OK', code = 200) {
+        const resource = new SewRequestResource(post).additional({ status: 'success', message, code })
+
+        return code === 200 ? resource : resource.response().setStatusCode(code)
     }
 }

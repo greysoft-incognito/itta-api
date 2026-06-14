@@ -1,12 +1,37 @@
 import BidController from 'src/app/http/controllers/BidController'
 import JobController from 'src/app/http/controllers/JobController'
 import { Router } from '@arkstack/driver-express'
+import SewRequestController from 'src/app/http/controllers/SewRequestController'
 import { auth } from '@arkstack/driver-express/middlewares'
+import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
+import { requireRole } from 'src/app/http/middlewares/requireRole'
 
-Router.apiResource('/bids', BidController, {
-  only: ['index', 'show'],
-}).middleware(auth)
+const client = [auth, requireRole('client')]
+const creator = [auth, requireRole('creator')]
 
+// Public sew posts. Static/`mine` routes precede `:sewRequest` so they are not
+// captured as a post id.
+Router.get('/sew-posts', [SewRequestController, 'index'], [optionalAuth])
+Router.get('/sew-posts/preview', [SewRequestController, 'preview'], [optionalAuth])
+Router.get('/sew-posts/mine', [SewRequestController, 'mine'], client)
+Router.middleware(client, () => {
+  Router.post('/sew-posts', [SewRequestController, 'create'])
+  Router.patch('/sew-posts/:sewRequest/close', [SewRequestController, 'close'])
+  Router.patch('/sew-posts/:sewRequest', [SewRequestController, 'update'])
+})
+Router.get('/sew-posts/:sewRequest', [SewRequestController, 'show'], [optionalAuth])
+
+// Bids: post-scoped listing/placing, plus owner/creator commands.
+Router.get('/sew-posts/:sewRequest/bids', [BidController, 'index'], [auth])
+Router.post('/sew-posts/:sewRequest/bids', [BidController, 'create'], creator)
+Router.middleware([auth], () => {
+  Router.patch('/bids/:bid/shortlist', [BidController, 'shortlist'])
+  Router.patch('/bids/:bid/viewed', [BidController, 'markViewed'])
+  Router.patch('/bids/:bid/withdraw', [BidController, 'withdraw'])
+  Router.post('/bids/:bid/accept', [BidController, 'accept'])
+})
+
+// Orders (jobs) are read-only here; the full order lifecycle is Phase 5.
 Router.apiResource('/jobs', JobController, {
   only: ['index', 'show'],
 }).middleware(auth)

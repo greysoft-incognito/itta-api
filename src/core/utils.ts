@@ -17,6 +17,8 @@ const morphTypeOverrides: Record<string, FashionResourceType> = {
     sewrequest: 'sew_post',
     DirectSewRequest: 'sew_post',
     directsewrequest: 'sew_post',
+    Bid: 'sew_post',
+    bid: 'sew_post',
     ReadyMadeProduct: 'ready_made',
     readymadeproduct: 'ready_made',
 }

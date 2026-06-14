@@ -1,11 +1,14 @@
 import { CastMap, Model } from 'arkormx'
 import { JobFactory } from 'src/database/factories/JobFactory'
+import { MoneyCast } from './Casts/MoneyCast'
 
 export class Job extends Model {
     protected static factoryClass = JobFactory
     declare id: string
     declare title: string
     declare status: string
+    declare price?: number
+    declare postId?: string
     declare startDate?: string
     declare dueDate?: string
     declare hardStopDate?: string
@@ -25,5 +28,6 @@ export class Job extends Model {
 
     protected override casts: CastMap = {
         progressUpdates: 'json',
+        price: MoneyCast,
     }
 }

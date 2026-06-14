@@ -21,10 +21,11 @@ export class IttaDemoEngagementSeeder extends Seeder {
                 .where({ userId: esther.id })
                 .firstOrFail()
             const request = await SewRequest.query()
-                .where({ userId: amina.id, title: 'Wedding Guest Dress' })
+                .where({ userId: amina.id })
+                .whereRaw('"body" ILIKE ?', ['%wedding-guest%'])
                 .firstOrFail()
             const bid = await Bid.query()
-                .where({ requestId: request.id, creatorId: estherProfile.id })
+                .where({ postId: request.id, creatorId: estherProfile.id })
                 .firstOrFail()
             const job = await Job.query().where({ title: 'Custom Ankara Dress' }).firstOrFail()
 

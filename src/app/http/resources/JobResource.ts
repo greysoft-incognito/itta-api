@@ -14,6 +14,8 @@ export default class JobResource extends Resource {
             id: this.id,
             title: this.title,
             status: this.status,
+            price: this.price ?? null,
+            postId: this.postId ?? null,
             startDate: this.startDate ?? null,
             dueDate: this.dueDate ?? null,
             hardStopDate: this.hardStopDate ?? null,
