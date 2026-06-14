@@ -44,10 +44,9 @@ export default class MarketplaceController extends BaseController {
             query.paginate(perPage(this.query)),
             this.buildFacets(),
         ])
-        // We can't `.with('listable')` here: the scaffold never registers models
-        // in arkormx's morph registry, so morphTo can't hydrate the per-kind
-        // model (and morphTo isn't set-based loaded anyway — it's N+1 per row).
-        // Instead attach the detail in one batched query per type.
+        // `.with('listable')` does resolve (arkormx >= 2.5.9), but morphTo has no
+        // set-based eager case, so it loads one query per row (N+1). Attaching the
+        // detail in one batched query per type stays cheaper for a listing page.
         await this.attachListables(this.pageItems(paginator))
 
         return new MarketProductCollection(paginator).additional({
