@@ -1,7 +1,5 @@
-import { Accessory } from '@app/models/Accessory'
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { Fabric } from '@app/models/Fabric'
 import { MarketListing } from '@app/models/MarketListing'
 import MarketProductCollection from 'src/app/http/resources/MarketProductCollection'
 import MarketProductResource from 'src/app/http/resources/MarketProductResource'
@@ -17,21 +15,25 @@ const SORTS: Record<string, Record<string, 'asc' | 'desc'>> = {
     popular: { soldCount: 'desc' },
 }
 
+// Seller plus the per-kind detail (with its Fashion ID). The polymorphic
+// `listable` is set-based eager loaded (one query per morph type) on
+// arkormx >= 2.6.0.
+const DETAIL = ['user', 'listable', 'listable.fashionId']
+
 /**
  * MarketplaceController
  *
  * Serves the unified marketplace over the polymorphic MarketListing index.
- * Filtering, sorting and pagination run in SQL against the listing's
- * denormalized query columns; the seller is eager-loaded and the per-kind
- * `listable` detail is attached for the current page only (batched by type),
- * never by scanning the whole table into memory.
+ * Filtering, sorting, pagination and facets run in SQL against the listing's
+ * denormalized query columns; the seller and per-kind `listable` detail are
+ * eager loaded.
  */
 export default class MarketplaceController extends BaseController {
     async index () {
         const sort = SORTS[String(this.query.sort ?? 'newest')] ?? SORTS.newest
 
         const query = MarketListing.query()
-            .with('user')
+            .with(DETAIL)
             .when(this.query.kind && this.query.kind !== 'all', q => q.where({ kind: String(this.query.kind) }))
             .when(this.query.category && this.query.category !== 'all', q => q.where({ category: String(this.query.category) }))
             .when(this.query.location, q => q.whereRaw('"seller_location" ILIKE ?', [`%${this.query.location}%`]))
@@ -44,10 +46,6 @@ export default class MarketplaceController extends BaseController {
             query.paginate(perPage(this.query)),
             this.buildFacets(),
         ])
-        // `.with('listable')` does resolve (arkormx >= 2.5.9), but morphTo has no
-        // set-based eager case, so it loads one query per row (N+1). Attaching the
-        // detail in one batched query per type stays cheaper for a listing page.
-        await this.attachListables(this.pageItems(paginator))
 
         return new MarketProductCollection(paginator).additional({
             status: 'success',
@@ -88,8 +86,7 @@ export default class MarketplaceController extends BaseController {
 
     @Bind()
     async show (marketListing: MarketListing) {
-        await marketListing.load('user')
-        await this.attachListables([marketListing])
+        await marketListing.load(DETAIL)
 
         if (new MarketProductResource(marketListing).data().name == null) {
             throw new RequestException('Market product not found', 404)
@@ -100,41 +97,5 @@ export default class MarketplaceController extends BaseController {
             message: 'OK',
             code: 200,
         })
-    }
-
-    private pageItems (paginator: { data: unknown }): MarketListing[] {
-        const data = paginator.data as { all?: () => MarketListing[] } | MarketListing[]
-
-        return Array.isArray(data) ? data : (data.all?.() ?? [])
-    }
-
-    /**
-     * Resolve the per-kind detail records for the given listings in one batched
-     * query per type and attach each as the `listable` relation.
-     */
-    private async attachListables (listings: MarketListing[]) {
-        const idsByType: Record<string, string[]> = {}
-        for (const listing of listings) {
-            (idsByType[listing.listableType] ??= []).push(listing.listableId)
-        }
-
-        const models = new Map<string, unknown>()
-        const loaders: Array<[string, typeof Fabric | typeof ReadyMadeProduct | typeof Accessory]> = [
-            ['Fabric', Fabric],
-            ['ReadyMadeProduct', ReadyMadeProduct],
-            ['Accessory', Accessory],
-        ]
-
-        for (const [type, model] of loaders) {
-            const ids = idsByType[type]
-            if (!ids?.length) continue
-
-            const rows = await model.query().with('fashionId').whereIn('id', ids).get()
-            for (const row of rows) models.set(`${type}:${row.id}`, row)
-        }
-
-        for (const listing of listings) {
-            listing.setLoadedRelation('listable', models.get(`${listing.listableType}:${listing.listableId}`) ?? null)
-        }
     }
 }
