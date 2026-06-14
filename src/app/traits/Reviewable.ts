@@ -1,27 +1,35 @@
 import { Model } from '@arkstack/database'
+import { MorphManyRelation } from 'arkormx/relationship'
+import { getRegisteredModels } from 'arkormx'
 import { trait } from '@arkstack/common/utils'
+
+const productReviewModel = (): typeof Model | undefined =>
+    getRegisteredModels().find(model => model.name === 'ProductReview') as typeof Model | undefined
 
 /**
  * Reviewable
  *
  * Exposes server-owned `rating` (average) and `reviewCount` as computed columns
- * derived from `product_reviews` at query time — they are never stored on the
- * model, so they can't drift. The morph type is the model's class name (e.g.
- * "Design"), matching how ProductReview stores `reviewable_type`.
+ * derived from `product_reviews` at query time via arkormx aggregate scopes —
+ * never stored, so they can't drift. The morph type is the model's class name
+ * (e.g. "Design"), matching how ProductReview stores `reviewable_type`.
  *
- * No top-level ProductReview import (raw subqueries), so the trait never forms
- * an import cycle with the models that use it.
+ * ProductReview is resolved from the model registry (not a top-level import) so
+ * the trait forms no import cycle with the models that use it.
  */
 export const Reviewable = trait((Base: typeof Model) => class Reviewable extends Base {
-    protected static override boot (): void {
-        const morphType = this.name
-        const table = this.getTable()
-        const where = `where "reviewable_type" = '${morphType}' and "reviewable_id" = "${table}"."id"`
+    public reviews (): MorphManyRelation<this, Model> {
+        return this.morphMany(productReviewModel() as typeof Model, 'reviewable', 'reviewableId', 'reviewableType')
+    }
 
+    protected static override boot (): void {
         this.addGlobalScope('review-stats', (query) => {
-            // Cast to float8/int so the pg driver returns numbers, not numeric strings.
-            query.addSelect(`(select coalesce(round(avg("rating")::numeric, 1), 0)::float8 from "product_reviews" ${where}) as "rating"`)
-            query.addSelect(`(select count(*)::int from "product_reviews" ${where}) as "reviewCount"`)
+            // Skip until ProductReview is registered (e.g. early in seeding); the
+            // aggregates are read-only, so nothing depends on them being present.
+            if (!productReviewModel()) return
+
+            query.withCount({ 'reviews as reviewCount': (q: never) => q })
+            query.withAvg({ 'reviews as rating': (q: never) => q }, 'rating')
         })
     }
 })

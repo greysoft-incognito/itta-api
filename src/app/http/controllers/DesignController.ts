@@ -8,6 +8,7 @@ import { HttpContext } from 'clear-router/types/express'
 import { Request } from '@arkstack/http'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
+import { hasPlus } from 'src/app/support/entitlements'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -49,6 +50,12 @@ export default class DesignController extends BaseController {
     @Bind()
     async show (design: Design) {
         await design.load('fashionId')
+
+        const viewerId = this.ctx.req.user?.id
+        const locked = Boolean(design.isPremium)
+            && viewerId !== design.userId
+            && !(await hasPlus(viewerId))
+        design.setAttribute('locked', locked)
 
         return new DesignResource(design).additional({
             status: 'success',

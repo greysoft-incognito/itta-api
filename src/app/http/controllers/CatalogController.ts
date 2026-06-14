@@ -7,8 +7,10 @@ import DesignCollection from 'src/app/http/resources/DesignCollection'
 import { Design } from '@app/models/Design'
 import { HttpContext } from 'clear-router/types/express'
 import { Request } from '@arkstack/http'
+import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
+import { hasPlus } from 'src/app/support/entitlements'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -28,7 +30,11 @@ export default class CatalogController extends BaseController {
             .when(this.query.search, q => q.whereLike('name', String(this.query.search)))
             .orderBy({ id: 'asc' })
 
-        return new CatalogCollection(await query.paginate(perPage(this.query))).additional({
+        // Suppress Design's review-stats aggregate scope: it can't be compiled
+        // inside a count of the `designs` relation, and the count doesn't need it.
+        const paginator = await Design.withoutGlobalScopes(() => query.paginate(perPage(this.query)))
+
+        return new CatalogCollection(paginator).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -42,11 +48,19 @@ export default class CatalogController extends BaseController {
      */
     @Bind()
     async show (catalog: Catalog) {
-        await catalog.loadCount('designs')
+        await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
         await catalog.load('fashionId')
-        await catalog.load({
-            designs: (q: any) => q.with('fashionId').orderBy({ id: 'asc' }),
-        } as never)
+
+        const locked = await this.isLocked(catalog)
+        catalog.setAttribute('locked', locked)
+
+        // Premium catalogs reveal name, preview swatches and design count, but
+        // withhold the actual designs from viewers without Itta Plus.
+        if (!locked) {
+            await catalog.load({
+                designs: (q: any) => q.with('fashionId').orderBy({ id: 'asc' }),
+            } as never)
+        }
 
         return new CatalogResource(catalog).additional({
             status: 'success',
@@ -62,6 +76,10 @@ export default class CatalogController extends BaseController {
      */
     @Bind()
     async designs (catalog: Catalog) {
+        if (await this.isLocked(catalog)) {
+            throw new RequestException('This catalog requires Itta Plus', 403)
+        }
+
         const query = Design.query()
             .with('fashionId')
             .where({ catalogId: catalog.id })
@@ -72,6 +90,19 @@ export default class CatalogController extends BaseController {
             message: 'OK',
             code: 200,
         })
+    }
+
+    /**
+     * A premium catalog is locked for viewers who are neither its owner nor an
+     * active Itta Plus subscriber.
+     */
+    private async isLocked (catalog: Catalog): Promise<boolean> {
+        if (catalog.visibility !== 'premium') return false
+
+        const viewerId = this.ctx.req.user?.id
+        if (viewerId && viewerId === catalog.userId) return false
+
+        return !(await hasPlus(viewerId))
     }
 
     /**
@@ -120,7 +151,7 @@ export default class CatalogController extends BaseController {
             previewSwatches: ['nullable', 'array'],
         })
         await catalog.fill(data).save()
-        await catalog.loadCount('designs')
+        await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
         await catalog.load('fashionId')
 
         return new CatalogResource(catalog).additional({

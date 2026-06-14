@@ -15,6 +15,11 @@ export default class DesignResource extends Resource {
      * @memberof DesignResource
      */
     data () {
+        // A locked premium design returns a teaser only: the heavy content
+        // (full image set, variants, description) is withheld until the viewer
+        // has Itta Plus.
+        const locked = Boolean(this.locked)
+
         return {
             id: this.id,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
@@ -29,9 +34,10 @@ export default class DesignResource extends Resource {
             swatch: this.swatch ?? null,
             imageUrl: this.imageUrl ?? null,
             imageRatio: this.imageRatio ?? null,
-            images: this.images ?? [],
-            variants: this.variants ?? [],
+            images: locked ? [] : (this.images ?? []),
+            variants: locked ? [] : (this.variants ?? []),
             isPremium: Boolean(this.isPremium),
+            locked,
             bookmarked: Boolean(this.liked),
             bookmarksCount: Number(this.likesCount ?? 0),
             audience: this.audience ?? null,
@@ -39,7 +45,7 @@ export default class DesignResource extends Resource {
             category: this.category ?? null,
             sizes: this.sizes ?? [],
             tag: this.tag ?? null,
-            description: this.description ?? null,
+            description: locked ? null : (this.description ?? null),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

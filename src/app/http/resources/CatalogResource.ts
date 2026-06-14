@@ -24,6 +24,9 @@ export default class CatalogResource extends Resource {
             creatorId: this.userId,
             name: this.name,
             visibility: this.visibility ?? 'public',
+            // `locked` is true for a premium catalog the viewer can't access;
+            // its designs are omitted in that case.
+            locked: Boolean(this.locked),
             designCount: Number(this.designsCount ?? (Array.isArray(designs) ? designs.length : 0)),
             previewSwatches: this.previewSwatches ?? [],
             ...(Array.isArray(designs)
