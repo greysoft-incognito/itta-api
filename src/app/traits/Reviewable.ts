@@ -1,6 +1,7 @@
 import { Model } from '@arkstack/database'
 import { MorphManyRelation } from 'arkormx/relationship'
 import { getRegisteredModels } from 'arkormx'
+import { stripComputedAttributes } from 'src/app/support/computed-attributes'
 import { trait } from '@arkstack/common/utils'
 import type { ProductReview } from '../models/ProductReview'
 
@@ -32,5 +33,8 @@ export const Reviewable = trait((Base: typeof Model) => class Reviewable extends
             query.withCount('reviews as reviewCount')
             query.withAvg('reviews as rating', 'rating')
         })
+
+        // rating/reviewCount are query-computed, not columns — never persist them.
+        this.saving((model: Model) => stripComputedAttributes(model, ['rating', 'reviewCount']))
     }
 })
