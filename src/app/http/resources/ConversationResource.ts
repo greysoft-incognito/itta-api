@@ -3,12 +3,14 @@ import { Resource } from 'resora'
 /**
  * ConversationResource
  *
- * A thread summary for the conversation list: context, participants, the last
- * message preview, and the requester's unread count (attached by the controller).
+ * A thread summary for the conversation list: context, participants, the latest
+ * message preview, and the requester's unread count — all computed by the
+ * `withCounts` / `withLastMessage` scopes.
  */
 export default class ConversationResource extends Resource {
     data () {
-        const lastMessage = this.resource.getAttribute?.('lastMessage') as Record<string, unknown> | null
+        const get = (key: string) => this.resource.getAttribute?.(key)
+        const lastMessageId = get('last_message_id')
 
         return {
             id: this.id,
@@ -17,8 +19,15 @@ export default class ConversationResource extends Resource {
             clientId: this.clientId,
             creatorId: this.creatorId,
             lastMessageAt: this.lastMessageAt ?? null,
-            lastMessage: lastMessage ?? null,
-            unreadCount: Number(this.resource.getAttribute?.('unreadCount') ?? 0),
+            lastMessage: lastMessageId
+                ? {
+                    id: lastMessageId,
+                    body: get('last_message_body') ?? null,
+                    fromRole: get('last_message_from_role') ?? null,
+                    createdAt: get('last_message_created_at') ?? null,
+                }
+                : null,
+            unreadCount: Number(get('unreadCount') ?? this.unreadCount ?? 0),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

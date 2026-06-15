@@ -15,9 +15,11 @@ export default class CreateConversationsTableMigration extends Migration {
                 .foreign().references('users', 'id').onDelete('cascade')
             table.uuid('creatorId').map('creator_id')
                 .foreign().references('users', 'id').onDelete('cascade')
-            table.string('clientLastReadAt').nullable().map('client_last_read_at')
-            table.string('creatorLastReadAt').nullable().map('creator_last_read_at')
-            table.string('lastMessageAt').nullable().map('last_message_at')
+            // Timestamps (not strings) so the unread-count comparison against
+            // `messages.created_at` is timezone-consistent.
+            table.timestamp('clientLastReadAt').nullable().map('client_last_read_at')
+            table.timestamp('creatorLastReadAt').nullable().map('creator_last_read_at')
+            table.timestamp('lastMessageAt').nullable().map('last_message_at')
             table.timestamps()
 
             table.unique(['contextType', 'contextId'], 'oneThreadPerContext')

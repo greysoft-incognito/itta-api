@@ -1,4 +1,4 @@
-import { ParticipantRole, bidConversation, orderConversation, participantRole, unreadCount } from 'src/app/support/conversations'
+import { ParticipantRole, bidConversation, orderConversation, participantRole } from 'src/app/support/conversations'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bid } from '@app/models/Bid'
@@ -29,18 +29,13 @@ export default class MessageController extends BaseController {
         const userId = this.userId()
         const role = this.ctx.req.user!.role
 
-        const threads = (await Conversation.query()
+        const threads = await Conversation.query()
             .when(role === 'client', q => q.where({ clientId: userId }))
             .when(role === 'creator', q => q.where({ creatorId: userId }))
             .orderBy([{ lastMessageAt: 'desc' }, { id: 'desc' }])
-            .get()).all()
-
-        for (const thread of threads) {
-            const seat = participantRole(thread, userId)
-            thread.setAttribute('unreadCount', await unreadCount(thread, seat))
-            const last = await Message.query().where({ conversationId: thread.id }).orderBy([{ createdAt: 'desc' }, { id: 'desc' }]).first()
-            thread.setAttribute('lastMessage', last ? new MessageResource(last).data() : null)
-        }
+            .scope('withCounts', userId)
+            .scope('withLastMessage')
+            .get()
 
         return new ConversationCollection(threads).additional({ status: 'success', message: 'OK', code: 200 })
     }
@@ -49,21 +44,21 @@ export default class MessageController extends BaseController {
     async unreadTotal () {
         const userId = this.userId()
         const role = this.ctx.req.user!.role
-        const threads = (await Conversation.query()
+        const threads = await Conversation.query()
             .when(role === 'client', q => q.where({ clientId: userId }))
             .when(role === 'creator', q => q.where({ creatorId: userId }))
-            .get()).all()
+            .scope('withCounts', userId)
+            .get()
 
-        let total = 0
-        for (const thread of threads) total += await unreadCount(thread, participantRole(thread, userId))
+        const unread = threads.all().reduce((sum, thread) => sum + Number(thread.unreadCount ?? 0), 0)
 
-        return { status: 'success', message: 'OK', code: 200, data: { unread: total } }
+        return { status: 'success', message: 'OK', code: 200, data: { unread } }
     }
 
     async orderMessages () {
-        const { conversation, role } = await this.forOrder()
+        const { conversation } = await this.forOrder()
 
-        return this.thread(conversation, role)
+        return this.thread(conversation)
     }
 
     async sendOrderMessage () {
@@ -79,9 +74,9 @@ export default class MessageController extends BaseController {
     }
 
     async bidMessages () {
-        const { conversation, role } = await this.forBid()
+        const { conversation } = await this.forBid()
 
-        return this.thread(conversation, role)
+        return this.thread(conversation)
     }
 
     async sendBidMessage () {
@@ -98,20 +93,20 @@ export default class MessageController extends BaseController {
 
     private async forOrder (): Promise<{ conversation: Conversation, role: ParticipantRole }> {
         const order = await Job.query().findOrFail(String(this.params.job))
-        const conversation = await orderConversation(order)
+        const conversation = await orderConversation(order, this.userId())
 
         return { conversation, role: participantRole(conversation, this.userId()) }
     }
 
     private async forBid (): Promise<{ conversation: Conversation, role: ParticipantRole }> {
         const bid = await Bid.query().findOrFail(String(this.params.bid))
-        const conversation = await bidConversation(bid)
+        const conversation = await bidConversation(bid, this.userId())
 
         return { conversation, role: participantRole(conversation, this.userId()) }
     }
 
     /** Messages oldest→newest, paged backward via `?before=<createdAt>`. */
-    private async thread (conversation: Conversation, role: ParticipantRole) {
+    private async thread (conversation: Conversation) {
         const limit = take(this.query.limit, 50)
         const before = this.query.before ? String(this.query.before) : null
 
@@ -131,7 +126,7 @@ export default class MessageController extends BaseController {
                 id: conversation.id,
                 contextType: conversation.contextType,
                 contextId: conversation.contextId,
-                unreadCount: await unreadCount(conversation, role),
+                unreadCount: Number(conversation.unreadCount ?? 0),
             },
             nextCursor: items.length === limit ? (items[0] as { getAttribute: (k: string) => unknown }).getAttribute('createdAt') : null,
         })
@@ -144,7 +139,7 @@ export default class MessageController extends BaseController {
             conversationId: conversation.id, senderId: this.userId(), fromRole: role,
             body: data.body, photoUrls: data.photoUrls ?? [],
         }).save()
-        await conversation.fill({ lastMessageAt: new Date().toISOString() }).save()
+        await conversation.fill({ lastMessageAt: new Date() }).save()
         await this.notifyRecipient(conversation, role, String(data.body))
 
         return new MessageResource(message).additional({
@@ -154,7 +149,7 @@ export default class MessageController extends BaseController {
 
     private async markRead (conversation: Conversation, role: ParticipantRole) {
         const field = role === 'client' ? 'clientLastReadAt' : 'creatorLastReadAt'
-        await conversation.fill({ [field]: new Date().toISOString() }).save()
+        await conversation.fill({ [field]: new Date() }).save()
 
         return { status: 'success', message: 'Marked read', code: 200, data: { unread: 0 } }
     }

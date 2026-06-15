@@ -72,7 +72,7 @@ describe('Messaging HTTP', () => {
         expect(clientView.body.conversation.unreadCount).toBe(1)
         const badge = await apiRequest(app).get('/api/messages/unread-count').auth(client.token)
         expect(badge.body.data.unread).toBe(1)
-
+        console.log(clientView)
         // client reads, then replies
         const read = await apiRequest(app).post(`/api/orders/${job.id}/messages/read`).auth(client.token)
         expect([200, 201]).toContain(read.status)
