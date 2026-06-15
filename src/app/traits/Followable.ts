@@ -35,35 +35,31 @@ export const Followable = trait((Base: typeof Model) => class Followable extends
     }
 
     public async countFollowers (): Promise<number> {
-        return this.targetQuery().count()
+        return this.followers().count()
     }
 
     public async isFollowedBy (userId: string): Promise<boolean> {
-        return this.targetQuery().where({ followerId: userId }).exists()
+        if (!userId) return false
+
+        return this.followers().where({ followerId: userId }).exists()
     }
 
     /** Idempotently follow; returns true only when a new follow was created. */
     public async follow (userId: string): Promise<boolean> {
         if (!userId) return false // no follower, nothing to record
-        const existing = await this.targetQuery().where({ followerId: userId }).first()
+
+        const existing = await this.followers().where({ followerId: userId }).first()
         if (existing) return false
 
-        await new Follow().fill({ followerId: userId, ...this.followKeys() }).save()
+        await this.followers().create({ followerId: userId })
 
         return true
     }
 
     public async unfollow (userId: string): Promise<void> {
         if (!userId) return // no follower, nothing to remove
-        await this.targetQuery().where({ followerId: userId }).delete()
-    }
 
-    /** The (followableType, followableId) that identifies this profile as a target. */
-    private followKeys (): { followableType: string, followableId: string } {
-        return { followableType: this.constructor.name, followableId: this.getAttribute('id') as string }
-    }
-
-    private targetQuery () {
-        return Follow.query().where(this.followKeys())
+        const existing = await this.followers().where({ followerId: userId }).first()
+        if (existing) await existing.delete()
     }
 })
