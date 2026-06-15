@@ -9,7 +9,7 @@ export default class CreateUsersTableMigration extends Migration {
             table.string('email').unique().index()
             table.string('phone').unique().index().nullable()
             table.string('password')
-            table.enum('role', ['client', 'creator']).enumName('UserRole')
+            table.enum('role', ['client', 'creator', 'admin']).enumName('UserRole')
             table.string('emailVerificationCode').nullable().map('email_verification_code')
             table.string('emailVerifiedAt').nullable().map('email_verified_at')
             table.string('phoneVerificationCode').nullable().map('phone_verification_code')

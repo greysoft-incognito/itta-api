@@ -1,5 +1,6 @@
 import BidController from 'src/app/http/controllers/BidController'
 import DashboardController from 'src/app/http/controllers/DashboardController'
+import DisputeController from 'src/app/http/controllers/DisputeController'
 import ExtensionController from 'src/app/http/controllers/ExtensionController'
 import OrderController from 'src/app/http/controllers/OrderController'
 import ReviewController from 'src/app/http/controllers/ReviewController'
@@ -44,8 +45,15 @@ Router.middleware([auth], () => {
   Router.patch('/orders/:job/extensions/:extension/deny', [ExtensionController, 'deny'])
   Router.patch('/orders/:job/extensions/:extension/withdraw', [ExtensionController, 'withdraw'])
   Router.post('/orders/:job/reviews', [ReviewController, 'create'])
+  Router.patch('/orders/:job/cancel', [OrderController, 'cancel'])
+  Router.get('/orders/:job/dispute', [DisputeController, 'forOrder'])
+  Router.post('/orders/:job/dispute', [DisputeController, 'open'])
+  Router.post('/disputes/:dispute/messages', [DisputeController, 'postMessage'])
   Router.get('/orders/:job', [OrderController, 'show'])
 })
+
+// Admin-mediated dispute resolution.
+Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth, requireRole('admin')])
 
 // Order reviews + dashboard.
 Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])

@@ -103,6 +103,20 @@ export default class OrderController extends BaseController {
         return this.respond(await this.loadOrder(order), 'Delivery confirmed')
     }
 
+    /** Cancel an active order (either participant). */
+    async cancel () {
+        const order = await this.resolveOrder()
+        const { clientProfile, creatorProfile } = await this.profiles()
+        if (order.clientId !== clientProfile?.id && order.creatorId !== creatorProfile?.id) {
+            throw new RequestException('You are not a participant in this order', 403)
+        }
+        if (order.status !== 'active') throw new RequestException('Only active orders can be cancelled', 422)
+
+        await order.fill({ status: 'cancelled' }).save()
+
+        return this.respond(await this.loadOrder(order), 'Order cancelled')
+    }
+
     /** Resolve the bound order from the route param (avoids route-model binding). */
     private async resolveOrder (): Promise<Job> {
         return Job.query().findOrFail(String(this.params.job))

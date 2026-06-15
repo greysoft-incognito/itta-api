@@ -1,0 +1,139 @@
+import { BaseController } from '@controllers/BaseController'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { CreatorProfile } from '@app/models/CreatorProfile'
+import { Dispute } from '@app/models/Dispute'
+import { DisputeMessage } from '@app/models/DisputeMessage'
+import DisputeResource from 'src/app/http/resources/DisputeResource'
+import { Job } from '@app/models/Job'
+import { RequestException } from '@arkstack/common'
+import { User } from '@app/models/User'
+
+const CATEGORIES = ['late-delivery', 'wrong-size-or-fit', 'quality-issue', 'damaged-or-defective', 'no-show', 'refund-request', 'other']
+const CLOSED_STATUSES = ['resolved-refund', 'resolved-no-action', 'closed']
+
+/**
+ * DisputeController
+ *
+ * The dispute thread on an order: a participant opens it (moving the order to
+ * `disputed`), participants post messages, and an admin resolves it.
+ */
+export default class DisputeController extends BaseController {
+    /** The dispute on an order, if any (participants only). */
+    async forOrder () {
+        const order = await this.resolveOrder()
+        await this.assertParticipant(order)
+
+        const dispute = await Dispute.query().where({ orderId: order.id }).first()
+        if (!dispute) return { status: 'success', message: 'OK', code: 200, data: null }
+
+        return this.respond(dispute)
+    }
+
+    /** Open a dispute (participant). One per order. */
+    async open () {
+        const order = await this.resolveOrder()
+        const role = await this.assertParticipant(order)
+
+        const existing = await Dispute.query().where({ orderId: order.id }).first()
+        if (existing) throw new RequestException('A dispute already exists for this order', 409)
+
+        const data = await this.validate({
+            category: ['required', `in:${CATEGORIES.join(',')}`],
+            body: ['required', 'string'],
+            photos: ['nullable', 'array'],
+        })
+        const user = await User.query().find(this.userId())
+
+        const dispute = await Dispute.transaction(async () => {
+            const created = await new Dispute().fill({
+                orderId: order.id, openedBy: role, openedById: this.userId(), category: data.category, status: 'open',
+            }).save()
+            await new DisputeMessage().fill({
+                disputeId: created.id, party: role, authorId: this.userId(),
+                authorName: String(user?.getAttribute('name') ?? ''), body: data.body, photos: data.photos ?? [],
+            }).save()
+            await order.fill({ status: 'disputed' }).save()
+
+            return created
+        })
+
+        return this.respond(dispute, 'Dispute opened', 201)
+    }
+
+    /** Post a message to an open dispute (participant). */
+    async postMessage () {
+        const dispute = await this.resolveDispute()
+        const order = await Job.query().findOrFail(dispute.orderId)
+        const role = await this.assertParticipant(order)
+        if (CLOSED_STATUSES.includes(dispute.status)) throw new RequestException('This dispute is closed', 422)
+
+        const data = await this.validate({ body: ['required', 'string'], photos: ['nullable', 'array'] })
+        const user = await User.query().find(this.userId())
+
+        await new DisputeMessage().fill({
+            disputeId: dispute.id, party: role, authorId: this.userId(),
+            authorName: String(user?.getAttribute('name') ?? ''), body: data.body, photos: data.photos ?? [],
+        }).save()
+
+        return this.respond(dispute, 'Message posted', 201)
+    }
+
+    /** Resolve a dispute (admin only). */
+    async resolve () {
+        const dispute = await this.resolveDispute()
+        if (CLOSED_STATUSES.includes(dispute.status)) throw new RequestException('This dispute is already resolved', 422)
+
+        const data = await this.validate({
+            outcome: ['required', 'in:refund,no-action'],
+            notes: ['required', 'string'],
+            refundAmount: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+        })
+        const status = data.outcome === 'refund' ? 'resolved-refund' : 'resolved-no-action'
+        const admin = await User.query().find(this.userId())
+
+        await Dispute.transaction(async () => {
+            await dispute.fill({
+                status,
+                resolution: data.notes,
+                refundAmount: data.outcome === 'refund' ? (data.refundAmount ?? null) : null,
+            }).save()
+            await new DisputeMessage().fill({
+                disputeId: dispute.id, party: 'admin', authorId: this.userId(),
+                authorName: String(admin?.getAttribute('name') ?? 'Admin'), body: data.notes, statusChange: status,
+            }).save()
+        })
+
+        return this.respond(dispute, 'Dispute resolved')
+    }
+
+    private userId (): string {
+        return this.ctx.req.user!.id
+    }
+
+    private async resolveOrder (): Promise<Job> {
+        return Job.query().findOrFail(String(this.params.job))
+    }
+
+    private async resolveDispute (): Promise<Dispute> {
+        return Dispute.query().findOrFail(String(this.params.dispute))
+    }
+
+    /** Returns the user's participant role on the order, or throws 403. */
+    private async assertParticipant (order: Job): Promise<'client' | 'creator'> {
+        const userId = this.userId()
+        const clientProfile = await ClientProfile.query().where({ userId }).first()
+        if (clientProfile && order.clientId === clientProfile.id) return 'client'
+
+        const creatorProfile = await CreatorProfile.query().where({ userId }).first()
+        if (creatorProfile && order.creatorId === creatorProfile.id) return 'creator'
+
+        throw new RequestException('You are not a participant in this order', 403)
+    }
+
+    private async respond (dispute: Dispute, message = 'OK', code = 200) {
+        await dispute.load({ messages: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ id: 'asc' }) } as never)
+        const resource = new DisputeResource(dispute).additional({ status: 'success', message, code })
+
+        return code === 200 ? resource : resource.response().setStatusCode(code)
+    }
+}
