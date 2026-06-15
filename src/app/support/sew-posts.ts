@@ -49,7 +49,7 @@ export async function resolvePostVisuals (
         if (!fashionId) continue
 
         await fashionId.load('resource')
-        const resource = fashionId.getAttribute('resource') as { getAttribute?: (k: string) => unknown } | null
+        const resource = fashionId.getAttribute('resource')
         if (!resource) continue
 
         const isDesign = String(fashionId.resourceType).toLowerCase().includes('design')

@@ -10,14 +10,14 @@ import { resolveFashionId } from 'src/core/utils'
  */
 export default class SewRequestResource extends Resource {
     data () {
-        const user = this.resource.getAttribute?.('user') as { getAttribute?: (k: string) => unknown, name?: string } | undefined
+        const user = this.resource.getAttribute?.('user')
 
         return {
             id: this.id,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             clientId: this.userId,
             clientName: (user?.getAttribute?.('name') ?? user?.name ?? null) as string | null,
-            body: this.body,
+            body: this.resource.getAttribute?.('body'),
             tags: this.tags ?? [],
             budget: { kind: this.budgetKind ?? 'open', amount: this.budgetAmount ?? null },
             desiredDeliveryDays: this.desiredDeliveryDays ?? null,

@@ -17,7 +17,6 @@ import { UserNotification } from '@app/models/UserNotification'
 import { hasPro } from 'src/app/support/entitlements'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const ACTIVE_BID_STATUSES = ['pending', 'shortlisted']
 
 /**
  * BidController
@@ -39,7 +38,7 @@ export default class BidController extends BaseController {
         const query = Bid.query().where({ postId: sewRequest.id }).orderBy({ id: 'asc' })
 
         if (sewRequest.userId !== user.id) {
-            const profile = await CreatorProfile.query().where({ userId: user.id }).first()
+            const profile = await user.creatorProfile().first()
             query.where({ creatorId: profile?.id ?? user.id })
         }
 
@@ -57,7 +56,7 @@ export default class BidController extends BaseController {
         if (sewRequest.status !== 'open') throw new RequestException('This post is no longer accepting bids', 422)
 
         const user = await User.query().findOrFail(this.ctx.req.user!.id)
-        const profile = await CreatorProfile.query().where({ userId: user.id }).firstOrFail()
+        const profile = await user.creatorProfile().firstOrFail()
         const pro = await hasPro(user.id)
 
         const eligibility: CreatorEligibility = {
@@ -72,7 +71,7 @@ export default class BidController extends BaseController {
 
         const existing = await Bid.query()
             .where({ postId: sewRequest.id, creatorId: profile.id })
-            .whereIn('status', ACTIVE_BID_STATUSES)
+            .whereIn('status', ['pending', 'shortlisted'])
             .first()
         if (existing) throw new RequestException('You already have an active bid on this post', 409)
 
