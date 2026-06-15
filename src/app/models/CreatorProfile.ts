@@ -2,6 +2,7 @@ import { Attribute, CastMap, Model } from 'arkormx'
 import { Job } from './Job'
 import { User } from './User'
 import { CreatorProfileFactory } from 'src/database/factories/CreatorProfileFactory'
+import { Follow } from './Follow'
 import { Media } from './Media'
 import { MoneyCast } from './Casts/MoneyCast'
 import { BelongsToRelation } from 'arkormx/relationship'
@@ -51,6 +52,10 @@ export class CreatorProfile extends Model {
 
     jobs () {
         return this.hasMany(Job, 'creatorId')
+    }
+
+    followers () {
+        return this.morphMany(Follow, 'followable', 'followableId', 'followableType')
     }
 
     user () {

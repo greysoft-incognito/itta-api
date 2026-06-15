@@ -27,7 +27,8 @@ export default class PublicCreatorProfileResource extends Resource {
                     / turnaroundDays.length
                 : 0,
             reliabilityScore: Number(this.reliabilityScore ?? 100),
-            followerCount: Number(this.followerCount ?? 0),
+            followerCount: Number(this.resource.getAttribute?.('followersCount') ?? this.followerCount ?? 0),
+            following: Boolean(this.resource.getAttribute?.('following')),
             verified: Boolean(this.verified),
             proSubscriber: entitlements.some((item: any) => {
                 return item.plan === 'creator_pro' && item.active

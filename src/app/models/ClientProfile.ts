@@ -1,6 +1,7 @@
 import { Attribute, CastMap, Model } from 'arkormx'
 import { User } from './User'
 import { ClientProfileFactory } from 'src/database/factories/ClientProfileFactory'
+import { Follow } from './Follow'
 import { Media } from './Media'
 import { BelongsToRelation } from 'arkormx/relationship'
 
@@ -35,6 +36,10 @@ export class ClientProfile extends Model {
                 throw new Error('Client profiles can only belong to client users')
             }
         })
+    }
+
+    followers () {
+        return this.morphMany(Follow, 'followable', 'followableId', 'followableType')
     }
 
     user () {
