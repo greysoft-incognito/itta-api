@@ -8,7 +8,7 @@ import { Job } from '@app/models/Job'
 import { Message } from '@app/models/Message'
 import MessageCollection from 'src/app/http/resources/MessageCollection'
 import MessageResource from 'src/app/http/resources/MessageResource'
-import { UserNotification } from '@app/models/UserNotification'
+import { notify } from 'src/app/support/events'
 
 function take (value: unknown, fallback: number, max = 100): number {
     const limit = Number(value)
@@ -105,18 +105,24 @@ export default class MessageController extends BaseController {
         return { conversation, role: participantRole(conversation, this.userId()) }
     }
 
-    /** Messages oldest→newest, paged backward via `?before=<createdAt>`. */
+    /**
+     * Messages oldest→newest. Page backward through history with
+     * `?before=<createdAt>`; poll forward for new messages with `?after=<createdAt>`.
+     */
     private async thread (conversation: Conversation) {
         const limit = take(this.query.limit, 50)
-        const before = this.query.before ? String(this.query.before) : null
+        const after = this.query.after ? new Date(String(this.query.after)) : null
+        const before = this.query.before ? new Date(String(this.query.before)) : null
 
-        const query = Message.query()
-            .where({ conversationId: conversation.id })
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
-            .limit(limit)
-        if (before) query.whereRaw('"created_at" < ?', [before])
+        const base = () => Message.query().where({ conversationId: conversation.id }).limit(limit)
+        const items = after
+            // Forward poll: messages newer than the cursor, in order.
+            ? (await base().where({ createdAt: { gt: after } }).orderBy([{ createdAt: 'asc' }, { id: 'asc' }]).get()).all()
+            // Backward history: newest page, returned chronologically.
+            : (await base().when(before, q => q.where({ createdAt: { lt: before! } }))
+                .orderBy([{ createdAt: 'desc' }, { id: 'desc' }]).get()).all().reverse()
 
-        const items = (await query.get()).all().reverse()
+        const read = (message: unknown, key: string) => (message as { getAttribute: (k: string) => unknown }).getAttribute(key)
 
         return new MessageCollection(items).additional({
             status: 'success',
@@ -128,7 +134,9 @@ export default class MessageController extends BaseController {
                 contextId: conversation.contextId,
                 unreadCount: Number(conversation.unreadCount ?? 0),
             },
-            nextCursor: items.length === limit ? (items[0] as { getAttribute: (k: string) => unknown }).getAttribute('createdAt') : null,
+            // Backward cursor (load older); the client polls forward with the newest createdAt.
+            nextCursor: !after && items.length === limit ? read(items[0], 'createdAt') : null,
+            latestCursor: items.length ? read(items[items.length - 1], 'createdAt') : (after ?? before ?? null),
         })
     }
 
@@ -157,13 +165,14 @@ export default class MessageController extends BaseController {
     private async notifyRecipient (conversation: Conversation, senderRole: ParticipantRole, body: string): Promise<void> {
         const recipientId = senderRole === 'client' ? conversation.creatorId : conversation.clientId
 
-        await new UserNotification().fill({
+        // Each message is a distinct event, so no dedupe key.
+        await notify({
             userId: recipientId,
             type: 'message',
             title: 'New message',
             description: body.slice(0, 120),
             meta: { conversationId: conversation.id, contextType: conversation.contextType, contextId: conversation.contextId },
-        }).save()
+        })
     }
 
     private userId (): string {

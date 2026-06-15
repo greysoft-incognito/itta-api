@@ -1,6 +1,5 @@
 import { CreatorEligibility, avatarSwatchFor, bidGateFailure } from 'src/app/support/sew-posts'
 
-import { Activity } from '@app/models/Activity'
 import { BaseController } from '@controllers/BaseController'
 import { Bid } from '@app/models/Bid'
 import BidCollection from 'src/app/http/resources/BidCollection'
@@ -12,9 +11,9 @@ import OrderResource from 'src/app/http/resources/OrderResource'
 import { RequestException } from '@arkstack/common'
 import { SewRequest } from '@app/models/SewRequest'
 import { User } from '@app/models/User'
-import { UserNotification } from '@app/models/UserNotification'
 import { createOrder } from 'src/app/support/create-order'
 import { hasPro } from 'src/app/support/entitlements'
+import { notify, recordActivity } from 'src/app/support/events'
 
 /**
  * BidController
@@ -239,25 +238,25 @@ export default class BidController extends BaseController {
         const creatorProfile = await CreatorProfile.query().find(bid.creatorId)
         const creatorUserId = creatorProfile?.userId
 
-        await Promise.all([
-            new Activity().fill({
-                userId: post.userId,
+        await recordActivity({
+            userId: post.userId,
+            type: 'BID_ACCEPTED',
+            title: 'Bid accepted',
+            description: `You accepted ${bid.creatorName}'s bid`,
+            icon: 'handshake',
+            meta: { bidId: bid.id, postId: post.id },
+            dedupeKey: `bid-accepted:${bid.id}`,
+        })
+        if (creatorUserId) {
+            await notify({
+                userId: creatorUserId,
                 type: 'BID_ACCEPTED',
-                title: 'Bid accepted',
-                description: `You accepted ${bid.creatorName}'s bid`,
-                icon: 'handshake',
+                title: 'Your bid was accepted',
+                description: 'A client accepted your bid. The order has been created.',
                 meta: { bidId: bid.id, postId: post.id },
-            }).save(),
-            creatorUserId
-                ? new UserNotification().fill({
-                    userId: creatorUserId,
-                    type: 'BID_ACCEPTED',
-                    title: 'Your bid was accepted',
-                    description: 'A client accepted your bid. The order has been created.',
-                    meta: { bidId: bid.id, postId: post.id },
-                }).save()
-                : Promise.resolve(),
-        ])
+                dedupeKey: `bid-accepted:${bid.id}`,
+            })
+        }
     }
 
     private async acceptResponse (bid: Bid, job: Job | null) {

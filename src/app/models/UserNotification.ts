@@ -12,12 +12,14 @@ export class UserNotification extends BaseUserNotification {
     declare actionLink: string | null
     declare meta: NotificationData | null
     declare readAt: Date | null
+    declare dedupeKey: string | null
 
     protected static columns = {
         userId: 'user_id',
         actionText: 'action_text',
         actionLink: 'action_link',
         readAt: 'read_at',
+        dedupeKey: 'dedupe_key',
     }
 
     protected override casts = {

@@ -1,9 +1,12 @@
 import MessageController from 'src/app/http/controllers/MessageController'
 import { Router } from '@arkstack/driver-express'
+import SyncController from 'src/app/http/controllers/SyncController'
 import { auth } from '@arkstack/driver-express/middlewares'
 
 // Conversation threads. Static routes precede the context-addressed ones.
 Router.middleware([auth], () => {
+  // Badge poll for the documented realtime-via-polling strategy.
+  Router.get('/sync', [SyncController, 'show'])
   Router.get('/conversations', [MessageController, 'conversations'])
   Router.get('/messages/unread-count', [MessageController, 'unreadTotal'])
 

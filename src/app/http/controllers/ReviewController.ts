@@ -1,4 +1,3 @@
-import { Activity } from '@app/models/Activity'
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
@@ -8,7 +7,7 @@ import { RequestException } from '@arkstack/common'
 import ReviewCollection from 'src/app/http/resources/ReviewCollection'
 import ReviewResource from 'src/app/http/resources/ReviewResource'
 import { User } from '@app/models/User'
-import { UserNotification } from '@app/models/UserNotification'
+import { notify, recordActivity } from 'src/app/support/events'
 import { recomputeCreatorRating } from 'src/app/support/reliability'
 
 function initialsOf (name: string): string {
@@ -93,25 +92,25 @@ export default class ReviewController extends BaseController {
     private async emitReviewEvents (order: Job, review: OrderReview): Promise<void> {
         const creatorProfile = await CreatorProfile.query().find(String(order.creatorId))
 
-        await Promise.all([
-            new Activity().fill({
-                userId: this.ctx.req.user!.id,
-                type: 'REVIEW_LEFT',
-                title: 'Review left',
-                description: `You reviewed ${order.title}`,
-                icon: 'star',
+        await recordActivity({
+            userId: this.ctx.req.user!.id,
+            type: 'REVIEW_LEFT',
+            title: 'Review left',
+            description: `You reviewed ${order.title}`,
+            icon: 'star',
+            meta: { orderId: order.id, reviewId: review.id },
+            dedupeKey: `review-left:${review.id}`,
+        })
+        if (creatorProfile?.userId) {
+            await notify({
+                userId: creatorProfile.userId,
+                type: 'REVIEW_RECEIVED',
+                title: 'New review',
+                description: `You received a ${review.rating}-star review.`,
                 meta: { orderId: order.id, reviewId: review.id },
-            }).save(),
-            creatorProfile?.userId
-                ? new UserNotification().fill({
-                    userId: creatorProfile.userId,
-                    type: 'REVIEW_RECEIVED',
-                    title: 'New review',
-                    description: `You received a ${review.rating}-star review.`,
-                    meta: { orderId: order.id, reviewId: review.id },
-                }).save()
-                : Promise.resolve(),
-        ])
+                dedupeKey: `review-received:${review.id}`,
+            })
+        }
     }
 
     private async notifyClientOfReply (review: OrderReview): Promise<void> {
@@ -119,12 +118,13 @@ export default class ReviewController extends BaseController {
         const clientProfile = order?.clientId ? await ClientProfile.query().find(order.clientId) : null
         if (!clientProfile?.userId) return
 
-        await new UserNotification().fill({
+        await notify({
             userId: clientProfile.userId,
             type: 'REVIEW_REPLY',
             title: 'Creator replied to your review',
             description: 'A creator replied to a review you left.',
             meta: { reviewId: review.id },
-        }).save()
+            dedupeKey: `review-reply:${review.id}`,
+        })
     }
 }

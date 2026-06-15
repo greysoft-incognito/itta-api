@@ -10,6 +10,7 @@ export class Activity extends Model {
     declare description?: string
     declare icon?: string
     declare meta: Record<string, unknown> | unknown[] | null
+    declare dedupeKey?: string | null
     declare createdAt: Date
     declare updatedAt: Date
     protected static override table = 'activities'
@@ -17,6 +18,7 @@ export class Activity extends Model {
 
     protected static override columns = {
         userId: 'user_id',
+        dedupeKey: 'dedupe_key',
     }
 
     protected override casts: CastMap = {
