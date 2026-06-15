@@ -1,0 +1,130 @@
+import { Activity } from '@app/models/Activity'
+import { BaseController } from '@controllers/BaseController'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { CreatorProfile } from '@app/models/CreatorProfile'
+import { Job } from '@app/models/Job'
+import { OrderReview } from '@app/models/OrderReview'
+import { RequestException } from '@arkstack/common'
+import ReviewCollection from 'src/app/http/resources/ReviewCollection'
+import ReviewResource from 'src/app/http/resources/ReviewResource'
+import { User } from '@app/models/User'
+import { UserNotification } from '@app/models/UserNotification'
+import { recomputeCreatorRating } from 'src/app/support/reliability'
+
+function initialsOf (name: string): string {
+    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('')
+}
+
+/**
+ * ReviewController
+ *
+ * Order reviews: a client reviews a completed order once; the creator may reply.
+ * Publishing a review recomputes the creator's rating aggregates and emits an
+ * activity + notification.
+ */
+export default class ReviewController extends BaseController {
+    /** Public: a creator's reviews, newest first. */
+    async forCreator () {
+        const creatorProfile = await CreatorProfile.query().findOrFail(String(this.params.creator))
+        const reviews = await OrderReview.query()
+            .where({ creatorId: creatorProfile.id })
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+            .get()
+
+        return new ReviewCollection(reviews).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
+    /** Client reviews a completed order (one per order). */
+    async create () {
+        const order = await Job.query().findOrFail(String(this.params.job))
+        const clientProfile = await ClientProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        if (!clientProfile || order.clientId !== clientProfile.id) {
+            throw new RequestException('Only the client can review this order', 403)
+        }
+        if (order.status !== 'completed') throw new RequestException('You can review an order once it is completed', 422)
+
+        const existing = await OrderReview.query().where({ orderId: order.id }).first()
+        if (existing) throw new RequestException('This order has already been reviewed', 409)
+
+        const data = await this.validate({
+            rating: ['required', 'integer', 'min:1', 'max:5'],
+            body: ['required', 'string', 'min:10'],
+            garmentTag: ['nullable', 'string'],
+        })
+
+        const client = await User.query().find(this.ctx.req.user!.id)
+        const name = String(client?.getAttribute('name') ?? '')
+
+        const review = await new OrderReview().fill({
+            orderId: order.id,
+            creatorId: order.creatorId,
+            clientName: name,
+            clientInitials: initialsOf(name),
+            rating: data.rating,
+            body: data.body,
+            garmentTag: data.garmentTag ?? null,
+        }).save()
+
+        if (order.creatorId) {
+            await recomputeCreatorRating(order.creatorId)
+            await this.emitReviewEvents(order, review)
+        }
+
+        return new ReviewResource(review).additional({
+            status: 'success', message: 'Review submitted', code: 201,
+        }).response().setStatusCode(201)
+    }
+
+    /** Creator replies to a review of their order. */
+    async reply () {
+        const review = await OrderReview.query().findOrFail(String(this.params.orderReview))
+        const creatorProfile = await CreatorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        if (!creatorProfile || review.creatorId !== creatorProfile.id) {
+            throw new RequestException('Only the reviewed creator can reply', 403)
+        }
+
+        const data = await this.validate({ reply: ['required', 'string'] })
+        await review.fill({ creatorReply: data.reply }).save()
+        await this.notifyClientOfReply(review)
+
+        return new ReviewResource(review).additional({ status: 'success', message: 'Reply posted', code: 200 })
+    }
+
+    private async emitReviewEvents (order: Job, review: OrderReview): Promise<void> {
+        const creatorProfile = await CreatorProfile.query().find(String(order.creatorId))
+
+        await Promise.all([
+            new Activity().fill({
+                userId: this.ctx.req.user!.id,
+                type: 'REVIEW_LEFT',
+                title: 'Review left',
+                description: `You reviewed ${order.title}`,
+                icon: 'star',
+                meta: { orderId: order.id, reviewId: review.id },
+            }).save(),
+            creatorProfile?.userId
+                ? new UserNotification().fill({
+                    userId: creatorProfile.userId,
+                    type: 'REVIEW_RECEIVED',
+                    title: 'New review',
+                    description: `You received a ${review.rating}-star review.`,
+                    meta: { orderId: order.id, reviewId: review.id },
+                }).save()
+                : Promise.resolve(),
+        ])
+    }
+
+    private async notifyClientOfReply (review: OrderReview): Promise<void> {
+        const order = await Job.query().find(review.orderId)
+        const clientProfile = order?.clientId ? await ClientProfile.query().find(order.clientId) : null
+        if (!clientProfile?.userId) return
+
+        await new UserNotification().fill({
+            userId: clientProfile.userId,
+            type: 'REVIEW_REPLY',
+            title: 'Creator replied to your review',
+            description: 'A creator replied to a review you left.',
+            meta: { reviewId: review.id },
+        }).save()
+    }
+}

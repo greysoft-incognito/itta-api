@@ -1,6 +1,8 @@
 import BidController from 'src/app/http/controllers/BidController'
+import DashboardController from 'src/app/http/controllers/DashboardController'
 import ExtensionController from 'src/app/http/controllers/ExtensionController'
 import OrderController from 'src/app/http/controllers/OrderController'
+import ReviewController from 'src/app/http/controllers/ReviewController'
 import { Router } from '@arkstack/driver-express'
 import SewRequestController from 'src/app/http/controllers/SewRequestController'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -41,5 +43,13 @@ Router.middleware([auth], () => {
   Router.patch('/orders/:job/extensions/:extension/approve', [ExtensionController, 'approve'])
   Router.patch('/orders/:job/extensions/:extension/deny', [ExtensionController, 'deny'])
   Router.patch('/orders/:job/extensions/:extension/withdraw', [ExtensionController, 'withdraw'])
+  Router.post('/orders/:job/reviews', [ReviewController, 'create'])
   Router.get('/orders/:job', [OrderController, 'show'])
+})
+
+// Order reviews + dashboard.
+Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])
+Router.middleware([auth], () => {
+  Router.patch('/reviews/:orderReview/reply', [ReviewController, 'reply'])
+  Router.get('/dashboard', [DashboardController, 'show'])
 })

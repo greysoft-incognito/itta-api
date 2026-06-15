@@ -3,6 +3,7 @@ import { reliabilityDelta, reliabilityFromDeltas } from './orders'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { Job } from '@app/models/Job'
 import { OrderExtension } from '@app/models/OrderExtension'
+import { OrderReview } from '@app/models/OrderReview'
 
 /**
  * Recompute and persist a creator's reliability score from all their completed
@@ -27,4 +28,20 @@ export async function recomputeCreatorReliability (creatorProfileId: string): Pr
     if (profile) await profile.fill({ reliabilityScore: score }).save()
 
     return score
+}
+
+/**
+ * Recompute and persist a creator's rating (mean) and review count from their
+ * order reviews.
+ */
+export async function recomputeCreatorRating (creatorProfileId: string): Promise<{ rating: number, reviewCount: number }> {
+    const reviews = await OrderReview.query().where({ creatorId: creatorProfileId }).get()
+    const ratings = reviews.all().map(review => Number(review.rating ?? 0)).filter(value => value > 0)
+    const reviewCount = ratings.length
+    const rating = reviewCount ? Math.round((ratings.reduce((total, value) => total + value, 0) / reviewCount) * 10) / 10 : 0
+
+    const profile = await CreatorProfile.query().find(creatorProfileId)
+    if (profile) await profile.fill({ rating, reviewCount }).save()
+
+    return { rating, reviewCount }
 }
