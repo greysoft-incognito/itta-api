@@ -1,5 +1,7 @@
 import { BaseController } from '@controllers/BaseController'
 import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { Follow } from '@app/models/Follow'
+import { OrderReview } from '@app/models/OrderReview'
 import PublicCreatorProfileCollection from 'src/app/http/resources/PublicCreatorProfileCollection'
 import PublicCreatorProfileResource from 'src/app/http/resources/PublicCreatorProfileResource'
 import { perPage } from '@arkstack/common'
@@ -50,5 +52,33 @@ export default class CreatorProfileController extends BaseController {
             message: 'OK',
             code: 200,
         })
+    }
+
+    /** Public reputation stats and the 5→1 star rating breakdown. */
+    async stats () {
+        const profile = await CreatorProfile.query().findOrFail(String(this.params.creator))
+
+        const followerCount = Number(
+            await Follow.query().where({ followableType: 'CreatorProfile', followableId: profile.id }).count(),
+        )
+        const ratingBreakdown = await Promise.all(
+            [5, 4, 3, 2, 1].map(rating =>
+                OrderReview.query().where({ creatorId: profile.id, rating }).count().then(Number)),
+        )
+
+        return {
+            status: 'success',
+            message: 'OK',
+            code: 200,
+            data: {
+                rating: Number(profile.rating ?? 0),
+                reviewCount: Number(profile.reviewCount ?? 0),
+                completedJobs: Number(profile.completedJobs ?? 0),
+                avgTurnaroundDays: Number(profile.avgTurnaroundDays ?? 0),
+                reliabilityScore: Number(profile.reliabilityScore ?? 0),
+                followerCount,
+                ratingBreakdown,
+            },
+        }
     }
 }

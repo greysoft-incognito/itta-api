@@ -22,11 +22,17 @@ function initialsOf (name: string): string {
  * activity + notification.
  */
 export default class ReviewController extends BaseController {
-    /** Public: a creator's reviews, newest first. */
+    /** Public: a creator's reviews, newest first; filterable by rating/garment/replied. */
     async forCreator () {
         const creatorProfile = await CreatorProfile.query().findOrFail(String(this.params.creator))
+        const replied = this.query.replied
+
         const reviews = await OrderReview.query()
             .where({ creatorId: creatorProfile.id })
+            .when(this.query.rating, q => q.where({ rating: Number(this.query.rating) }))
+            .when(this.query.garmentTag, q => q.where({ garmentTag: String(this.query.garmentTag) }))
+            .when(replied === 'true', q => q.where({ creatorReply: { not: null } }))
+            .when(replied === 'false', q => q.where({ creatorReply: null }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .get()
 
