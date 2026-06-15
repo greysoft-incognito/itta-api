@@ -6,7 +6,6 @@ import { CatalogFactory } from '../factories/CatalogFactory'
 import { Design } from 'src/app/models/Design'
 import { DesignFactory } from '../factories/DesignFactory'
 import { Fabric } from 'src/app/models/Fabric'
-import { MarketListing } from 'src/app/models/MarketListing'
 import type { Model } from '@arkstack/database'
 import { ReadyMadeProduct } from 'src/app/models/ReadyMadeProduct'
 import { Seeder } from '@arkstack/database'
@@ -158,7 +157,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 })
                 await fabric.makeFashionId()
 
-                await this.upsertListing(amina.id, 'fabric', 'Fabric', fabric.id, {
+                await this.upsertListing(amina.id, 'fabric', fabric, {
                     name, category, price: pricePerUnit,
                     sellerLocation: attributes.sellerLocation, soldCount: 60,
                 })
@@ -181,7 +180,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 })
                 await product.makeFashionId()
 
-                await this.upsertListing(esther.id, 'ready-made', 'ReadyMadeProduct', product.id, {
+                await this.upsertListing(esther.id, 'ready-made', product, {
                     name, category, price, sellerLocation: location, soldCount,
                 })
             }
@@ -202,7 +201,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 })
                 await product.makeFashionId()
 
-                await this.upsertListing(kelechi.id, 'accessory', 'Accessory', product.id, {
+                await this.upsertListing(kelechi.id, 'accessory', product, {
                     name, category, price, sellerLocation: location, soldCount,
                 })
             }
@@ -212,14 +211,13 @@ export class IttaDemoDiscoverySeeder extends Seeder {
     private async upsertListing (
         userId: string,
         kind: string,
-        listableType: string,
-        listableId: string,
+        listable: Accessory | ReadyMadeProduct | Fabric,
         fields: { name: string, category: string, price: number, sellerLocation: string, soldCount: number },
     ): Promise<void> {
-        const attributes = { userId, kind, listableType, listableId, ...fields }
-        const existing = await MarketListing.query().where({ listableType, listableId }).first()
+        const attributes = { userId, kind, ...fields }
+        const existing = await listable.listing().first()
         await persist(existing as Model | null, attributes, async () => {
-            return await new MarketListing().fill(attributes).save()
+            return await listable.listing().make(attributes).save()
         })
     }
 }
