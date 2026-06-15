@@ -264,7 +264,7 @@ export default class BidController extends BaseController {
         let order = null
         if (job) {
             await job.load('fashionId')
-            await job.load({ milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }) } as never)
+            await job.load({ milestones: (q) => q.orderBy({ position: 'asc' }) })
             order = new OrderResource(job).data()
         }
 
