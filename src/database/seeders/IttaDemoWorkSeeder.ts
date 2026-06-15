@@ -2,6 +2,8 @@ import { Bid } from 'src/app/models/Bid'
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Job } from 'src/app/models/Job'
+import { MILESTONE_STAGES, stageIndex } from 'src/app/support/orders'
+import { OrderMilestone } from 'src/app/models/OrderMilestone'
 import { Seeder } from '@arkstack/database'
 import { SewRequest } from 'src/app/models/SewRequest'
 import { User } from 'src/app/models/User'
@@ -79,16 +81,36 @@ export class IttaDemoWorkSeeder extends Seeder {
                 const creator = await User.query().where({ email }).firstOrFail()
                 const profile = await CreatorProfile.query().where({ userId: creator.id }).firstOrFail()
                 const selectedBid = seededBids[bidIndex]!
+                const completed = status === 'completed'
+                const currentStage = completed ? 'review-rating' : 'sewing-in-progress'
                 const attributes = {
                     title, status, price, postId: selectedBid.postId, startDate, dueDate, hardStopDate, progress,
+                    currentStage, promisedDate: dueDate, originalPromisedDate: dueDate, etaDays: durationDays,
+                    deliveredDate: completed ? dueDate : null,
                     clientName: String(amina.getAttribute('name') ?? ''), creatorName: String(creator.getAttribute('name') ?? ''), durationDays,
                     selectedBidId: selectedBid.id, clientId: aminaProfile.id, creatorId: profile.id,
-                    progressUpdates: json(progress === 100 ? [{ preset: 'Delivered and completed', createdAt: dueDate }] : []),
+                    progressUpdates: json(completed ? [{ preset: 'Delivered and completed', createdAt: dueDate }] : []),
                 }
                 const existing = await Job.query().where({ selectedBidId: selectedBid.id }).first()
-                if (existing) await existing.fill(attributes).save()
-                else await new Job().fill(attributes).save()
+                const order = existing ? await existing.fill(attributes).save() : await new Job().fill(attributes).save()
+                await this.seedMilestones(order.id, stageIndex(currentStage), startDate, dueDate)
             }
         })
+    }
+
+    /** Create the ordered milestone set, marking those up to `reachedThrough` reached. */
+    private async seedMilestones (orderId: string, reachedThrough: number, startDate: string, dueDate: string): Promise<void> {
+        if (await OrderMilestone.query().where({ orderId }).first()) return
+
+        let position = 0
+        for (const { stage, label } of MILESTONE_STAGES) {
+            const reached = position <= reachedThrough
+            await new OrderMilestone().fill({
+                orderId, stage, label, position,
+                reachedAt: reached ? (stage === 'delivered' || stage === 'review-rating' ? dueDate : startDate) : null,
+                photos: [],
+            }).save()
+            position++
+        }
     }
 }

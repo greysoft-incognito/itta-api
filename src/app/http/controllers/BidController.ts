@@ -5,18 +5,16 @@ import { BaseController } from '@controllers/BaseController'
 import { Bid } from '@app/models/Bid'
 import BidCollection from 'src/app/http/resources/BidCollection'
 import BidResource from 'src/app/http/resources/BidResource'
-import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { Job } from '@app/models/Job'
-import JobResource from 'src/app/http/resources/JobResource'
+import OrderResource from 'src/app/http/resources/OrderResource'
 import { RequestException } from '@arkstack/common'
 import { SewRequest } from '@app/models/SewRequest'
 import { User } from '@app/models/User'
 import { UserNotification } from '@app/models/UserNotification'
+import { createOrder } from 'src/app/support/create-order'
 import { hasPro } from 'src/app/support/entitlements'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * BidController
@@ -32,8 +30,8 @@ export default class BidController extends BaseController {
      *
      * @param sewRequest
      */
-    @Bind()
-    async index (sewRequest: SewRequest) {
+    async index () {
+        const sewRequest = await this.resolvePost()
         const user = this.ctx.req.user!
         const query = Bid.query().where({ postId: sewRequest.id }).orderBy({ id: 'asc' })
 
@@ -51,8 +49,8 @@ export default class BidController extends BaseController {
      *
      * @param sewRequest
      */
-    @Bind()
-    async create (sewRequest: SewRequest) {
+    async create () {
+        const sewRequest = await this.resolvePost()
         if (sewRequest.status !== 'open') throw new RequestException('This post is no longer accepting bids', 422)
 
         const user = await User.query().findOrFail(this.ctx.req.user!.id)
@@ -108,8 +106,8 @@ export default class BidController extends BaseController {
      *
      * @param bid
      */
-    @Bind()
-    async shortlist (bid: Bid) {
+    async shortlist () {
+        const bid = await this.resolveBid()
         await this.assertPostOwner(bid)
         if (bid.status === 'pending' || bid.status === 'shortlisted') {
             await bid.fill({ status: 'shortlisted', viewedByClient: true }).save()
@@ -123,8 +121,8 @@ export default class BidController extends BaseController {
      *
      * @param bid
      */
-    @Bind()
-    async markViewed (bid: Bid) {
+    async markViewed () {
+        const bid = await this.resolveBid()
         await this.assertPostOwner(bid)
         if (!bid.viewedByClient) await bid.fill({ viewedByClient: true }).save()
 
@@ -136,8 +134,8 @@ export default class BidController extends BaseController {
      *
      * @param bid
      */
-    @Bind()
-    async withdraw (bid: Bid) {
+    async withdraw () {
+        const bid = await this.resolveBid()
         const profile = await CreatorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
         if (!profile || profile.id !== bid.creatorId) {
             throw new RequestException('You are not allowed to withdraw this bid', 403)
@@ -156,8 +154,8 @@ export default class BidController extends BaseController {
      *
      * @param bid
      */
-    @Bind()
-    async accept (bid: Bid) {
+    async accept () {
+        const bid = await this.resolveBid()
         const post = await this.assertPostOwner(bid)
         const { hardStopDate } = await this.validate({ hardStopDate: ['nullable', 'string'] })
         await bid.load('fashionId')
@@ -174,11 +172,7 @@ export default class BidController extends BaseController {
             if (accepted) throw new RequestException('Another bid on this post has already been accepted', 422)
 
             await bid.fill({ status: 'accepted', viewedByClient: true }).save()
-            await Bid.query()
-                .where({ postId: post.id })
-                .whereKeyNot('id', bid.id)
-                .whereKeyNot('status', 'declined')
-                .update({ status: 'declined' })
+            await this.declineSiblings(post.id, bid.id)
             await post.fill({ status: 'closed' }).save()
 
             return this.createOrder(post, bid, hardStopDate ? String(hardStopDate) : null)
@@ -187,6 +181,29 @@ export default class BidController extends BaseController {
         await this.emitAcceptanceEvents(post, bid)
 
         return this.acceptResponse(bid, job)
+    }
+
+    private async resolvePost (): Promise<SewRequest> {
+        return SewRequest.query().findOrFail(String(this.params.sewRequest))
+    }
+
+    private async resolveBid (): Promise<Bid> {
+        return Bid.query().findOrFail(String(this.params.bid))
+    }
+
+    /**
+     * Decline every other live bid on a post. Iterates rather than issuing a bulk
+     * update so it is correct (and does not throw) when there are zero or many
+     * siblings.
+     */
+    private async declineSiblings (postId: string, acceptedBidId: string): Promise<void> {
+        const siblings = await Bid.query()
+            .where({ postId })
+            .whereKeyNot('id', acceptedBidId)
+            .whereKeyNot('status', 'declined')
+            .get()
+
+        for (const sibling of siblings.all()) await sibling.fill({ status: 'declined' }).save()
     }
 
     private async assertPostOwner (bid: Bid): Promise<SewRequest> {
@@ -198,31 +215,24 @@ export default class BidController extends BaseController {
         return post
     }
 
-    /** Build the order (job) row capturing the accepted bid's commercial terms. */
+    /** Build the order capturing the accepted bid's commercial terms. */
     private async createOrder (post: SewRequest, bid: Bid, hardStopDate: string | null): Promise<Job> {
         const clientProfile = await ClientProfile.query().where({ userId: post.userId }).first()
         const client = await User.query().find(post.userId)
-        const startedAt = new Date()
-        const dueDate = new Date(startedAt.getTime() + bid.estimatedDays * DAY_MS)
         const title = (post.body.split(/[.!?,]/)[0]?.trim().slice(0, 40)) || 'New sew job'
 
-        return new Job().fill({
+        return createOrder({
             title,
-            status: 'active',
             price: bid.amount,
-            postId: post.id,
-            selectedBidId: bid.id,
-            clientId: clientProfile?.id ?? null,
-            creatorId: bid.creatorId,
+            clientProfileId: clientProfile?.id ?? null,
+            creatorProfileId: bid.creatorId,
             clientName: (client?.getAttribute('name') as string) ?? null,
             creatorName: bid.creatorName,
-            durationDays: bid.estimatedDays,
-            startDate: startedAt.toISOString(),
-            dueDate: dueDate.toISOString(),
+            promisedDays: bid.estimatedDays,
             hardStopDate,
-            progress: 0,
-            progressUpdates: [],
-        }).save()
+            postId: post.id,
+            selectedBidId: bid.id,
+        })
     }
 
     private async emitAcceptanceEvents (post: SewRequest, bid: Bid): Promise<void> {
@@ -250,14 +260,21 @@ export default class BidController extends BaseController {
         ])
     }
 
-    private acceptResponse (bid: Bid, job: Job | null) {
+    private async acceptResponse (bid: Bid, job: Job | null) {
+        let order = null
+        if (job) {
+            await job.load('fashionId')
+            await job.load({ milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }) } as never)
+            order = new OrderResource(job).data()
+        }
+
         return {
             status: 'success',
             message: 'Bid accepted',
             code: 200,
             data: {
                 bid: new BidResource(bid).data(),
-                order: job ? new JobResource(job).data() : null,
+                order,
             },
         }
     }

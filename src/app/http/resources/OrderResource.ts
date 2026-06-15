@@ -1,0 +1,79 @@
+import { Resource } from 'resora'
+import { deadlineState } from 'src/app/support/orders'
+import { resolveFashionId } from 'src/core/utils'
+
+/**
+ * OrderResource
+ *
+ * Mirrors the frontend `Order` contract: snapshotted commercial terms, the
+ * ordered milestone set, the extension audit trail, and a server-computed
+ * deadline state.
+ */
+export default class OrderResource extends Resource {
+    data () {
+        const milestones = (this.resource.getAttribute?.('milestones') ?? []) as unknown[]
+        const extensions = (this.resource.getAttribute?.('extensions') ?? []) as unknown[]
+        const hardStop = (this.hardStopDate ?? null) as string | null
+        const delivered = (this.deliveredDate ?? null) as string | null
+
+        return {
+            id: this.id,
+            fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
+            sewRequestId: this.postId ?? null,
+            clientId: this.clientId ?? null,
+            creatorId: this.creatorId ?? null,
+            creatorName: this.creatorName ?? null,
+            creatorAvatarInitials: this.initialsOf(String(this.creatorName ?? '')),
+            title: this.title,
+            price: this.price ?? null,
+            status: this.status,
+            currentStage: this.currentStage ?? 'request-accepted',
+            milestones: milestones.map(milestone => this.milestoneData(milestone)),
+            startedAt: this.startDate ?? null,
+            etaDays: this.etaDays ?? null,
+            promisedDate: this.promisedDate ?? null,
+            originalPromisedDate: this.originalPromisedDate ?? null,
+            hardStopDate: hardStop,
+            deliveredDate: delivered,
+            deadlineState: hardStop ? deadlineState(hardStop, delivered) : null,
+            extensions: extensions.map(extension => this.extensionData(extension)),
+            createdAt: this.createdAt,
+            updatedAt: this.updatedAt,
+        }
+    }
+
+    initialsOf (name: string): string {
+        return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('')
+    }
+
+    read (model: unknown, key: string): unknown {
+        const record = model as { getAttribute?: (k: string) => unknown } | Record<string, unknown>
+
+        return (record as { getAttribute?: (k: string) => unknown }).getAttribute?.(key) ?? (record as Record<string, unknown>)[key]
+    }
+
+    milestoneData (milestone: unknown) {
+        return {
+            stage: this.read(milestone, 'stage'),
+            label: this.read(milestone, 'label'),
+            reachedAt: this.read(milestone, 'reachedAt') ?? null,
+            note: this.read(milestone, 'note') ?? null,
+            photos: this.read(milestone, 'photos') ?? [],
+        }
+    }
+
+    extensionData (extension: unknown) {
+        return {
+            id: this.read(extension, 'id'),
+            orderId: this.read(extension, 'orderId'),
+            fromPromisedDate: this.read(extension, 'fromPromisedDate') ?? null,
+            toPromisedDate: this.read(extension, 'toPromisedDate') ?? null,
+            reason: this.read(extension, 'reason') ?? null,
+            status: this.read(extension, 'status'),
+            requestedAt: this.read(extension, 'createdAt') ?? null,
+            respondedAt: this.read(extension, 'respondedAt') ?? null,
+            sewerNote: this.read(extension, 'sewerNote') ?? null,
+            newHardStopDate: this.read(extension, 'newHardStopDate') ?? null,
+        }
+    }
+}

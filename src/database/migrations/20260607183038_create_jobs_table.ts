@@ -9,6 +9,12 @@ export default class CreateJobsTableMigration extends Migration {
             // Commercial terms snapshotted from the accepted bid at acceptance.
             table.integer('price').nullable()
             table.uuid('postId').nullable().map('post_id')
+            // Order scheduling + lifecycle.
+            table.string('currentStage').nullable().map('current_stage')
+            table.string('promisedDate').nullable().map('promised_date')
+            table.string('originalPromisedDate').nullable().map('original_promised_date')
+            table.string('deliveredDate').nullable().map('delivered_date')
+            table.integer('etaDays').nullable().map('eta_days')
             table.string('startDate').nullable().map('start_date')
             table.string('dueDate').nullable().map('due_date')
             table.string('hardStopDate').nullable().map('hard_stop_date')

@@ -116,7 +116,12 @@ export default class MeasurementController extends BaseController {
         assertOwner(measurement.userId, this.userId())
 
         await Measurement.transaction(async () => {
-            await this.ownedQuery().whereKeyNot('id', measurement.id).update({ isDefault: false })
+            // Iterate rather than bulk-update: a 0-row update throws, and a client
+            // may have no other profiles to demote.
+            const others = await this.ownedQuery().whereKeyNot('id', measurement.id).get()
+            for (const other of others.all()) {
+                if (other.isDefault) await other.fill({ isDefault: false }).save()
+            }
             await measurement.fill({ isDefault: true }).save()
         })
 

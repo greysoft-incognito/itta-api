@@ -1,0 +1,98 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+
+import { SewRequest } from 'src/app/models/SewRequest'
+import { User } from 'src/app/models/User'
+import apiRequest from 'parasito'
+import { app } from 'src/core/bootstrap'
+import { auth } from 'src/core/auth-instance'
+
+const postIds: string[] = []
+let clientToken = ''
+let creatorToken = ''
+
+async function tokenFor (email: string) {
+    const user = await User.query().where({ email }).firstOrFail()
+
+    return (await auth.create(user)).token
+}
+
+describe('Order lifecycle HTTP', () => {
+    beforeAll(async () => {
+        // Use seeded users not auth'd by other test files, to avoid the
+        // same-second JWT collision when vitest runs files concurrently.
+        clientToken = await tokenFor('amina@example.com')
+        creatorToken = await tokenFor('zainab@example.com')
+    })
+
+    afterEach(async () => {
+        // Deleting the post cascades bid → order → milestones.
+        for (const id of postIds) await SewRequest.query().where({ id }).delete()
+        postIds.length = 0
+    })
+
+    async function acceptedOrder () {
+        const post = await apiRequest(app).post('/api/sew-posts').auth(clientToken).send({
+            body: 'Ankara co-ord set for a weekend event.', tags: ['Ankara'], budget: { kind: 'fixed', amount: 40000 },
+        })
+        postIds.push(post.body.data.id)
+        const bid = await apiRequest(app).post(`/api/sew-posts/${post.body.data.id}/bids`).auth(creatorToken).send({
+            amount: 38000, estimatedDays: 12, message: 'On it.',
+        })
+        const accepted = await apiRequest(app).post(`/api/bids/${bid.body.data.id}/accept`).auth(clientToken).send({})
+
+        return accepted.body.data.order
+    }
+
+    it('creates an order with milestones and runs the delivery lifecycle', async () => {
+        const order = await acceptedOrder()
+        expect(order.fashionId).toMatch(/^ITT-P-/)
+        expect(order.currentStage).toBe('request-accepted')
+        expect(order.milestones).toHaveLength(6)
+        expect(order.milestones[0].reachedAt).toBeTruthy()
+        expect(order.milestones[1].reachedAt).toBeNull()
+        expect(order.promisedDate).toBeTruthy()
+        expect(order.originalPromisedDate).toBe(order.promisedDate)
+        expect(order.deadlineState).toBeTruthy()
+        const orderId = order.id
+
+        // it appears in the creator's order list
+        const list = await apiRequest(app).get('/api/orders').auth(creatorToken)
+        expect(list.body.data.some((o: { id: string }) => o.id === orderId)).toBe(true)
+
+        // out-of-order advance is rejected
+        const skip = await apiRequest(app).patch(`/api/orders/${orderId}/milestones`).auth(creatorToken).send({ stage: 'delivered' })
+        expect(skip.status).toBe(422)
+
+        // creator advances in order through delivery
+        for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress', 'delivered']) {
+            const res = await apiRequest(app).patch(`/api/orders/${orderId}/milestones`).auth(creatorToken).send({ stage, note: `${stage} done` })
+            expect(res.status, res.text).toBe(200)
+            expect(res.body.data.currentStage).toBe(stage)
+        }
+        const delivered = await apiRequest(app).get(`/api/orders/${orderId}`).auth(creatorToken)
+        expect(delivered.body.data.deliveredDate).toBeTruthy()
+        expect(delivered.body.data.status).toBe('active') // not complete until client confirms
+
+        // a creator cannot confirm receipt; the client can
+        const creatorConfirm = await apiRequest(app).patch(`/api/orders/${orderId}/received`).auth(creatorToken)
+        expect(creatorConfirm.status).toBe(403)
+
+        const received = await apiRequest(app).patch(`/api/orders/${orderId}/received`).auth(clientToken)
+        expect(received.status, received.text).toBe(200)
+        expect(received.body.data.status).toBe('completed')
+        expect(received.body.data.currentStage).toBe('review-rating')
+    })
+
+    it('blocks non-participants and premature receipt', async () => {
+        const order = await acceptedOrder()
+
+        // receipt before delivery is rejected
+        const early = await apiRequest(app).patch(`/api/orders/${order.id}/received`).auth(clientToken)
+        expect(early.status).toBe(422)
+
+        // an unrelated creator cannot view the order
+        const stranger = await tokenFor('adekunle@example.com')
+        const forbidden = await apiRequest(app).get(`/api/orders/${order.id}`).auth(stranger)
+        expect(forbidden.status).toBe(403)
+    })
+})

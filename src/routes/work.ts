@@ -1,5 +1,5 @@
 import BidController from 'src/app/http/controllers/BidController'
-import JobController from 'src/app/http/controllers/JobController'
+import OrderController from 'src/app/http/controllers/OrderController'
 import { Router } from '@arkstack/driver-express'
 import SewRequestController from 'src/app/http/controllers/SewRequestController'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -31,7 +31,10 @@ Router.middleware([auth], () => {
   Router.post('/bids/:bid/accept', [BidController, 'accept'])
 })
 
-// Orders (jobs) are read-only here; the full order lifecycle is Phase 5.
-Router.apiResource('/jobs', JobController, {
-  only: ['index', 'show'],
-}).middleware(auth)
+// Orders: participant-scoped read, plus lifecycle commands.
+Router.middleware([auth], () => {
+  Router.get('/orders', [OrderController, 'index'])
+  Router.patch('/orders/:job/milestones', [OrderController, 'advance'])
+  Router.patch('/orders/:job/received', [OrderController, 'markReceived'])
+  Router.get('/orders/:job', [OrderController, 'show'])
+})

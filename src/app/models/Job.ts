@@ -1,14 +1,34 @@
 import { CastMap, Model } from 'arkormx'
+import { callTraitMethods, use } from '@arkstack/common/utils'
+
+import { HasFashionId } from '@app/traits/HasFashionId'
 import { JobFactory } from 'src/database/factories/JobFactory'
 import { MoneyCast } from './Casts/MoneyCast'
+import { OrderMilestone } from './OrderMilestone'
 
-export class Job extends Model {
+export type OrderStatus = 'active' | 'completed' | 'disputed' | 'cancelled'
+
+/**
+ * Job (order)
+ *
+ * The canonical order created when a bid is accepted or a direct request is
+ * taken on. Owns the commercial terms, scheduling dates, lifecycle status, and
+ * the normalized milestone set.
+ */
+export class Job extends use(HasFashionId, Model) {
+    protected static table = 'jobs'
     protected static factoryClass = JobFactory
+
     declare id: string
     declare title: string
-    declare status: string
+    declare status: OrderStatus
     declare price?: number
     declare postId?: string
+    declare currentStage?: string
+    declare promisedDate?: string
+    declare originalPromisedDate?: string
+    declare deliveredDate?: string
+    declare etaDays?: number
     declare startDate?: string
     declare dueDate?: string
     declare hardStopDate?: string
@@ -23,11 +43,17 @@ export class Job extends Model {
     declare progressUpdates?: Record<string, unknown>[]
     declare createdAt: Date
     declare updatedAt: Date
-    protected static override table = 'jobs'
-
 
     protected override casts: CastMap = {
         progressUpdates: 'json',
         price: MoneyCast,
+    }
+
+    protected static boot () {
+        callTraitMethods(Job, 'boot')
+    }
+
+    milestones () {
+        return this.hasMany(OrderMilestone, 'orderId', 'id')
     }
 }
