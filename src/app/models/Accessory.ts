@@ -18,6 +18,7 @@ export class Accessory extends use(HasFashionId, Model) {
     declare variants?: Record<string, unknown>[]
     declare sellerLocation?: string
     declare soldCount?: number
+    declare stock?: number | null
 
     protected override casts: CastMap = {
         images: 'json',

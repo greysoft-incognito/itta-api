@@ -17,6 +17,7 @@ export default class CreateFabricsTableMigration extends Migration {
             table.integer('pricePerUnit').nullable().map('price_per_unit')
             table.string('sellerLocation').nullable().map('seller_location')
             table.integer('soldCount').default(0).map('sold_count')
+            table.integer('stock').nullable()
             table.json('colorVariants').nullable().map('color_variants')
             table.json('tags').nullable()
             table.text('description').nullable()

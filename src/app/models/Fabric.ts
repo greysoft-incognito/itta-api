@@ -22,6 +22,7 @@ export class Fabric extends use(Likeable, HasFashionId, Reviewable, Model) {
     declare pricePerUnit?: number
     declare sellerLocation?: string
     declare soldCount?: number
+    declare stock?: number | null
     declare colorVariants?: Record<string, unknown>[]
     declare tags?: string[]
     declare description?: string

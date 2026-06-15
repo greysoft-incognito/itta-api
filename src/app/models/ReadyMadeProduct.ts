@@ -19,6 +19,7 @@ export class ReadyMadeProduct extends use(HasFashionId, Model) {
     declare variants?: Record<string, unknown>[]
     declare sellerLocation?: string
     declare soldCount?: number
+    declare stock?: number | null
 
     protected override casts: CastMap = {
         sizes: 'json',

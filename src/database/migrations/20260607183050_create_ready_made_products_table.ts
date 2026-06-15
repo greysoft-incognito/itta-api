@@ -14,6 +14,7 @@ export default class CreateReadyMadeProductsTableMigration extends Migration {
             table.json('variants').nullable()
             table.string('sellerLocation').nullable().map('seller_location')
             table.integer('soldCount').default(0).map('sold_count')
+            table.integer('stock').nullable()
             table.timestamps()
 
             table.index(['category'])
