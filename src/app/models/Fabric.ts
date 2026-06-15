@@ -3,6 +3,7 @@ import { CastMap, Model } from 'arkormx'
 import { FabricFactory } from 'src/database/factories/FabricFactory'
 import { Likeable } from 'src/app/traits/Likeable'
 import { HasFashionId } from 'src/app/traits/HasFashionId'
+import { MarketListing } from './MarketListing'
 import { Reviewable } from 'src/app/traits/Reviewable'
 import { MoneyCast } from './Casts/MoneyCast'
 
@@ -40,5 +41,9 @@ export class Fabric extends use(Likeable, HasFashionId, Reviewable, Model) {
 
     protected static boot () {
         callTraitMethods(Fabric, 'boot')
+    }
+
+    listing () {
+        return this.morphOne(MarketListing, 'listable', 'listableId', 'listableType')
     }
 }

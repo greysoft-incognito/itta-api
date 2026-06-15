@@ -2,6 +2,7 @@ import { CastMap, Model } from 'arkormx'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 import { AccessoryFactory } from 'src/database/factories/AccessoryFactory'
 import { HasFashionId } from '@app/traits/HasFashionId'
+import { MarketListing } from './MarketListing'
 import { MoneyCast } from './Casts/MoneyCast'
 
 export class Accessory extends use(HasFashionId, Model) {
@@ -28,5 +29,9 @@ export class Accessory extends use(HasFashionId, Model) {
 
     protected static boot () {
         callTraitMethods(Accessory, 'boot')
+    }
+
+    listing () {
+        return this.morphOne(MarketListing, 'listable', 'listableId', 'listableType')
     }
 }

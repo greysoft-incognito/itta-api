@@ -8,7 +8,6 @@ import { Fabric } from 'src/app/models/Fabric'
 import FabricResource from 'src/app/http/resources/FabricResource'
 import { FashionId } from 'src/app/models/FashionId'
 import FashionIdResolutionResource from 'src/app/http/resources/FashionIdResolutionResource'
-import { MarketListing } from 'src/app/models/MarketListing'
 import MarketProductResource from 'src/app/http/resources/MarketProductResource'
 import { ReadyMadeProduct } from 'src/app/models/ReadyMadeProduct'
 import { morphToResourceType } from 'src/core/utils'
@@ -68,12 +67,10 @@ export default class FashionIdController extends BaseController {
                 }).data()
             }
         } else if (resourceType === 'ready_made' || resourceType === 'accessory') {
-            const listableType = resourceType === 'ready_made' ? 'ReadyMadeProduct' : 'Accessory'
             const detail = resourceType === 'ready_made'
                 ? await ReadyMadeProduct.query().with('fashionId').find(reservation.resourceId)
                 : await Accessory.query().with('fashionId').find(reservation.resourceId)
-            const listing = await MarketListing.query().with('user')
-                .where({ listableType, listableId: reservation.resourceId }).first()
+            const listing = await detail?.listing().with('user').first()
 
             if (detail && listing) {
                 listing.setLoadedRelation('listable', detail)
