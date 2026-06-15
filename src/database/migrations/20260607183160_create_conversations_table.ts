@@ -1,0 +1,32 @@
+import { Migration, SchemaBuilder } from '@arkstack/database'
+
+/**
+ * A two-party conversation thread scoped to a context: an order (post-acceptance)
+ * or a bid (pre-acceptance discussion). Per-participant read marks drive unread
+ * counts. One thread per context.
+ */
+export default class CreateConversationsTableMigration extends Migration {
+    public async up (schema: SchemaBuilder): Promise<void> {
+        schema.createTable('conversations', (table) => {
+            table.id('id', 'uuid').primary()
+            table.string('contextType').map('context_type')
+            table.string('contextId').map('context_id')
+            table.uuid('clientId').map('client_id')
+                .foreign().references('users', 'id').onDelete('cascade')
+            table.uuid('creatorId').map('creator_id')
+                .foreign().references('users', 'id').onDelete('cascade')
+            table.string('clientLastReadAt').nullable().map('client_last_read_at')
+            table.string('creatorLastReadAt').nullable().map('creator_last_read_at')
+            table.string('lastMessageAt').nullable().map('last_message_at')
+            table.timestamps()
+
+            table.unique(['contextType', 'contextId'], 'oneThreadPerContext')
+            table.index(['clientId'])
+            table.index(['creatorId'])
+        })
+    }
+
+    public async down (schema: SchemaBuilder): Promise<void> {
+        schema.dropTable('conversations')
+    }
+}
