@@ -1,13 +1,15 @@
 import { Attribute, CastMap, Model } from 'arkormx'
+import { callTraitMethods, use } from '@arkstack/common/utils'
+
 import { Job } from './Job'
 import { User } from './User'
 import { CreatorProfileFactory } from 'src/database/factories/CreatorProfileFactory'
-import { Follow } from './Follow'
+import { Followable } from '@app/traits/Followable'
 import { Media } from './Media'
 import { MoneyCast } from './Casts/MoneyCast'
 import { BelongsToRelation } from 'arkormx/relationship'
 
-export class CreatorProfile extends Model {
+export class CreatorProfile extends use(Followable, Model) {
     declare id: string
     declare userId: string
     declare location: string | null
@@ -40,6 +42,8 @@ export class CreatorProfile extends Model {
     ]
 
     protected static override boot () {
+        callTraitMethods(CreatorProfile, 'boot')
+
         this.creating(async (profile: CreatorProfile) => {
             const user = (profile.getAttribute('user') as User | null)
                 ?? await User.query().find(profile.userId)
@@ -52,10 +56,6 @@ export class CreatorProfile extends Model {
 
     jobs () {
         return this.hasMany(Job, 'creatorId')
-    }
-
-    followers () {
-        return this.morphMany(Follow, 'followable', 'followableId', 'followableType')
     }
 
     user () {

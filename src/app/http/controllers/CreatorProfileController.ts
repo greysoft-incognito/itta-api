@@ -17,9 +17,8 @@ export default class CreatorProfileController extends BaseController {
             })
             .withCount({
                 'jobs as completedJobsCount': q => q.where({ status: 'completed' }),
-                followers: true,
             })
-            .when(viewerId, q => q.withExists({ 'followers as following': fq => fq.where({ followerId: viewerId }) }))
+            .scope('withFollowStats', viewerId)
             .when(this.query.search, q => q.whereHas('user', uq => uq.whereFullText(['firstName', 'lastName'], String(this.query.search))))
             .when(this.query.filter === 'top', q => {
                 return q.orderBy({ rating: 'desc', completedJobsCount: 'desc', id: 'asc' })
@@ -43,8 +42,7 @@ export default class CreatorProfileController extends BaseController {
             .with({
                 jobs: q => q.where({ status: 'completed' }),
             })
-            .withCount({ followers: true })
-            .when(viewerId, q => q.withExists({ 'followers as following': fq => fq.where({ followerId: viewerId }) }))
+            .scope('withFollowStats', viewerId)
             .firstOrFail()
 
         return new PublicCreatorProfileResource(profile).additional({

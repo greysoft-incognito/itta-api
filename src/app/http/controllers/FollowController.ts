@@ -1,5 +1,3 @@
-import { Follow, FollowableType } from '@app/models/Follow'
-
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
@@ -10,32 +8,30 @@ import { User } from '@app/models/User'
 import { notify, recordActivity } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
-interface FollowTarget {
-    id: string
-    userId: string
-}
+type FollowTarget = CreatorProfile | ClientProfile
 
 /**
  * FollowController
  *
  * Follow / unfollow creator and client profiles, and list who the viewer
- * follows. Follows are idempotent and counts are derived from the table.
+ * follows. The follow behaviour lives on the [[Followable]] trait; this
+ * controller orchestrates authorization, events, and responses.
  */
 export default class FollowController extends BaseController {
     async followCreator () {
-        return this.follow('CreatorProfile', await this.creatorTarget())
+        return this.follow(await this.creatorTarget())
     }
 
     async unfollowCreator () {
-        return this.unfollow('CreatorProfile', await this.creatorTarget())
+        return this.unfollow(await this.creatorTarget())
     }
 
     async followClient () {
-        return this.follow('ClientProfile', await this.clientTarget())
+        return this.follow(await this.clientTarget())
     }
 
     async unfollowClient () {
-        return this.unfollow('ClientProfile', await this.clientTarget())
+        return this.unfollow(await this.clientTarget())
     }
 
     /**
@@ -50,8 +46,7 @@ export default class FollowController extends BaseController {
             const clients = await ClientProfile.query()
                 .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
                 .whereHas('followers', q => q.where({ followerId: me }))
-                .withCount({ followers: true })
-                .withExists({ 'followers as following': q => q.where({ followerId: me }) })
+                .scope('withFollowStats', me)
                 .orderBy([{ createdAt: 'desc' }, { id: 'asc' }])
                 .paginate(perPage(this.query))
 
@@ -61,52 +56,42 @@ export default class FollowController extends BaseController {
         const creators = await CreatorProfile.query()
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
             .whereHas('followers', q => q.where({ followerId: me }))
-            .withCount({ followers: true })
-            .withExists({ 'followers as following': q => q.where({ followerId: me }) })
+            .scope('withFollowStats', me)
             .orderBy([{ createdAt: 'desc' }, { id: 'asc' }])
             .paginate(perPage(this.query))
 
         return new PublicCreatorProfileCollection(creators).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
-    private async follow (type: FollowableType, target: FollowTarget) {
+    private async follow (target: FollowTarget) {
         const followerId = this.userId()
         if (target.userId === followerId) throw new RequestException('You cannot follow yourself', 422)
 
-        const existing = await Follow.query()
-            .where({ followerId, followableType: type, followableId: target.id })
-            .first()
-        if (!existing) {
-            await new Follow().fill({ followerId, followableType: type, followableId: target.id }).save()
-            await this.emitFollowEvents(type, target, followerId)
-        }
+        if (await target.follow(followerId)) await this.emitFollowEvents(target, followerId)
 
-        return this.state(type, target.id, true)
+        return this.state(target, true)
     }
 
-    private async unfollow (type: FollowableType, target: FollowTarget) {
-        await Follow.query()
-            .where({ followerId: this.userId(), followableType: type, followableId: target.id })
-            .delete()
+    private async unfollow (target: FollowTarget) {
+        await target.unfollow(this.userId())
 
-        return this.state(type, target.id, false)
+        return this.state(target, false)
     }
 
-    private async state (type: FollowableType, followableId: string, following: boolean) {
-        const followerCount = Number(await Follow.query().where({ followableType: type, followableId }).count())
-
+    private async state (target: FollowTarget, following: boolean) {
         return {
             status: 'success',
             message: following ? 'Followed' : 'Unfollowed',
             code: 200,
-            data: { following, followerCount },
+            data: { following, followerCount: await target.countFollowers() },
         }
     }
 
-    private async emitFollowEvents (type: FollowableType, target: FollowTarget, followerId: string): Promise<void> {
+    private async emitFollowEvents (target: FollowTarget, followerId: string): Promise<void> {
+        const type = target.constructor.name
+        const label = target instanceof CreatorProfile ? 'creator' : 'client'
         const follower = await User.query().find(followerId)
         const followerName = String(follower?.getAttribute('name') ?? 'Someone')
-        const label = type === 'CreatorProfile' ? 'creator' : 'client'
 
         await recordActivity({
             userId: followerId,
@@ -127,11 +112,11 @@ export default class FollowController extends BaseController {
         })
     }
 
-    private async creatorTarget (): Promise<FollowTarget> {
+    private async creatorTarget (): Promise<CreatorProfile> {
         return CreatorProfile.query().findOrFail(String(this.params.creator))
     }
 
-    private async clientTarget (): Promise<FollowTarget> {
+    private async clientTarget (): Promise<ClientProfile> {
         return ClientProfile.query().findOrFail(String(this.params.client))
     }
 

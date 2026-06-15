@@ -1,11 +1,13 @@
 import { Attribute, CastMap, Model } from 'arkormx'
+import { callTraitMethods, use } from '@arkstack/common/utils'
+
 import { User } from './User'
 import { ClientProfileFactory } from 'src/database/factories/ClientProfileFactory'
-import { Follow } from './Follow'
+import { Followable } from '@app/traits/Followable'
 import { Media } from './Media'
 import { BelongsToRelation } from 'arkormx/relationship'
 
-export class ClientProfile extends Model {
+export class ClientProfile extends use(Followable, Model) {
     declare id: string
     declare userId: string
     declare location: string | null
@@ -28,6 +30,8 @@ export class ClientProfile extends Model {
     }
 
     protected static override boot () {
+        callTraitMethods(ClientProfile, 'boot')
+
         this.creating(async (profile: ClientProfile) => {
             const user = (profile.getAttribute('user') as User | null)
                 ?? await User.query().find(profile.userId)
@@ -36,10 +40,6 @@ export class ClientProfile extends Model {
                 throw new Error('Client profiles can only belong to client users')
             }
         })
-    }
-
-    followers () {
-        return this.morphMany(Follow, 'followable', 'followableId', 'followableType')
     }
 
     user () {

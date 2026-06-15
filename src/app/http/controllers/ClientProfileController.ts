@@ -10,8 +10,7 @@ export default class ClientProfileController extends BaseController {
 
         const query = ClientProfile.query()
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
-            .withCount({ followers: true })
-            .when(viewerId, q => q.withExists({ 'followers as following': fq => fq.where({ followerId: viewerId }) }))
+            .scope('withFollowStats', viewerId)
 
         return new PublicClientProfileCollection(await query.paginate(perPage(this.query)))
             .additional({
@@ -27,8 +26,7 @@ export default class ClientProfileController extends BaseController {
         const profile = await ClientProfile.query()
             .where({ id: String(this.params.client) })
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
-            .withCount({ followers: true })
-            .when(viewerId, q => q.withExists({ 'followers as following': fq => fq.where({ followerId: viewerId }) }))
+            .scope('withFollowStats', viewerId)
             .firstOrFail()
 
         return new PublicClientProfileResource(profile)
