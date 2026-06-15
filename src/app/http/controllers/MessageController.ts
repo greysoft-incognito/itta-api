@@ -1,4 +1,4 @@
-import { ParticipantRole, bidConversation, orderConversation, participantRole } from 'src/app/support/conversations'
+import { ParticipantRole, bidConversation, orderConversation, participantRole, unreadMessageCount } from 'src/app/support/conversations'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bid } from '@app/models/Bid'
@@ -42,17 +42,10 @@ export default class MessageController extends BaseController {
 
     /** Total unread messages across the user's threads (for a nav badge). */
     async unreadTotal () {
-        const userId = this.userId()
-        const role = this.ctx.req.user!.role
-        const threads = await Conversation.query()
-            .when(role === 'client', q => q.where({ clientId: userId }))
-            .when(role === 'creator', q => q.where({ creatorId: userId }))
-            .scope('withCounts', userId)
-            .get()
-
-        const unread = threads.all().reduce((sum, thread) => sum + Number(thread.unreadCount ?? 0), 0)
-
-        return { status: 'success', message: 'OK', code: 200, data: { unread } }
+        return {
+            status: 'success', message: 'OK', code: 200,
+            data: { unread: await unreadMessageCount(this.userId()) },
+        }
     }
 
     async orderMessages () {

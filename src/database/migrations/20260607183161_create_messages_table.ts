@@ -16,9 +16,7 @@ export default class CreateMessagesTableMigration extends Migration {
             table.string('fromRole').map('from_role')
             table.text('body')
             table.json('photoUrls').nullable().map('photo_urls')
-            // Snake-cased so the unread-count scope's raw `messages.created_at` resolves.
-            table.timestamp('createdAt', { nullable: false, default: 'now()' }).map('created_at')
-            table.timestamp('updatedAt', { nullable: false, updatedAt: true }).map('updated_at')
+            table.timestamps('camel', 'snake')
             table.index(['conversationId'])
         })
     }

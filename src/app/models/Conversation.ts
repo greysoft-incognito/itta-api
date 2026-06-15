@@ -39,9 +39,6 @@ export class Conversation extends Model {
     }
 
     protected static booted () {
-        // These are scope-computed (withCount / correlated subqueries), not
-        // columns, so they must never be written back when a scoped conversation
-        // is saved.
         this.saving((conversation: Conversation) => stripComputedAttributes(conversation, [
             'unreadCount', 'unread_count',
             'last_message_id', 'last_message_body', 'last_message_from_role', 'last_message_created_at',
