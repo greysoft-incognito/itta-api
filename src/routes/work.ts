@@ -2,6 +2,7 @@ import BidController from 'src/app/http/controllers/BidController'
 import DashboardController from 'src/app/http/controllers/DashboardController'
 import DisputeController from 'src/app/http/controllers/DisputeController'
 import ExtensionController from 'src/app/http/controllers/ExtensionController'
+import MaintenanceController from 'src/app/http/controllers/MaintenanceController'
 import OrderController from 'src/app/http/controllers/OrderController'
 import ReviewController from 'src/app/http/controllers/ReviewController'
 import { Router } from '@arkstack/driver-express'
@@ -52,8 +53,9 @@ Router.middleware([auth], () => {
   Router.get('/orders/:job', [OrderController, 'show'])
 })
 
-// Admin-mediated dispute resolution.
+// Admin-mediated dispute resolution and scheduled order maintenance.
 Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth, requireRole('admin')])
+Router.post('/admin/orders/sweep', [MaintenanceController, 'sweepOrders'], [auth, requireRole('admin')])
 
 // Order reviews + dashboard.
 Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])

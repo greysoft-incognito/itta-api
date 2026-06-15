@@ -131,7 +131,7 @@ export default class DisputeController extends BaseController {
     }
 
     private async respond (dispute: Dispute, message = 'OK', code = 200) {
-        await dispute.load({ messages: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ id: 'asc' }) } as never)
+        await dispute.load({ messages: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ createdAt: 'asc' }) } as never)
         const resource = new DisputeResource(dispute).additional({ status: 'success', message, code })
 
         return code === 200 ? resource : resource.response().setStatusCode(code)
