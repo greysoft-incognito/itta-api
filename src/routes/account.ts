@@ -7,13 +7,21 @@ import { Router } from '@arkstack/driver-express'
 import SavedItemController from 'src/app/http/controllers/SavedItemController'
 import { auth } from '@arkstack/driver-express/middlewares'
 
-Router.apiResource('/notifications', NotificationController, {
-  except: ['create'],
-}).middleware(auth)
+// Notifications and activity are read/dismiss only — content is produced by
+// domain services, never created or edited by users. Static routes precede the
+// `:notification` ones.
+Router.middleware([auth], () => {
+  Router.get('/notifications', [NotificationController, 'index'])
+  Router.get('/notifications/unread-count', [NotificationController, 'unreadCount'])
+  Router.get('/notifications/preferences', [NotificationController, 'preferences'])
+  Router.put('/notifications/preferences', [NotificationController, 'updatePreferences'])
+  Router.post('/notifications/read-all', [NotificationController, 'markAllRead'])
+  Router.patch('/notifications/:notification/read', [NotificationController, 'markRead'])
+  Router.delete('/notifications/:notification', [NotificationController, 'dismiss'])
 
-Router.apiResource('/activities', ActivityController, {
-  only: ['index', 'show'],
-}).middleware(auth)
+  Router.get('/activities', [ActivityController, 'index'])
+  Router.delete('/activities/:activity', [ActivityController, 'dismiss'])
+})
 
 Router.get('/me/profile', [ProfileController, 'show'], [auth])
 Router.put('/me/profile', [ProfileController, 'update'], [auth])
