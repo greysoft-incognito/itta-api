@@ -1,7 +1,11 @@
 import AddressController from 'src/app/http/controllers/AddressController'
 import CheckoutController from 'src/app/http/controllers/CheckoutController'
+import PaymentController from 'src/app/http/controllers/PaymentController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
+
+// Paystack server-to-server confirmation — public, HMAC-verified in the handler.
+Router.post('/webhooks/paystack', [PaymentController, 'webhook'])
 
 // Shipping / fitting addresses. The `/default` action precedes the `:address` param.
 Router.middleware([auth], () => {
@@ -13,4 +17,8 @@ Router.middleware([auth], () => {
 
   // Marketplace checkout → pending-payment orders (one per seller).
   Router.post('/checkout', [CheckoutController, 'create'])
+
+  // Payments: initialize, then client-side verify after the Paystack redirect.
+  Router.post('/marketplace-orders/:order/pay', [PaymentController, 'pay'])
+  Router.get('/payments/:reference/verify', [PaymentController, 'verify'])
 })

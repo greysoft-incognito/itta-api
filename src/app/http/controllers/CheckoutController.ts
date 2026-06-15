@@ -5,7 +5,7 @@ import { BaseController } from '@controllers/BaseController'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
-import MarketplaceOrderResource from 'src/app/http/resources/MarketplaceOrderResource'
+import MarketplaceOrderCollection from '../resources/MarketplaceOrderCollection'
 import { OrderLine } from '@app/models/OrderLine'
 import { RequestException } from '@arkstack/common'
 
@@ -82,12 +82,11 @@ export default class CheckoutController extends BaseController {
 
         for (const order of orders) await order.load('lines')
 
-        return {
+        return new MarketplaceOrderCollection(orders).additional({
             status: 'success',
             message: 'Order created',
             code: 201,
-            data: { orders: orders.map(order => new MarketplaceOrderResource(order).data()) },
-        }
+        })
     }
 
     private async resolveItems (items: Array<Record<string, unknown>>): Promise<ResolvedItem[]> {

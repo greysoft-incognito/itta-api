@@ -80,7 +80,7 @@ describe('Marketplace checkout HTTP', () => {
             items: [{ listingId: a.listingId, quantity: 2 }, { listingId: b.listingId, quantity: 1 }],
         })
         expect([200, 201]).toContain(checkout.status)
-        const orders = checkout.body.data.orders
+        const orders = checkout.body.data
         expect(orders).toHaveLength(2)
 
         const orderA = orders.find((o: { sellerId: string }) => o.sellerId === sellerA.id)
@@ -107,7 +107,7 @@ describe('Marketplace checkout HTTP', () => {
             items: [{ listingId: item.listingId, quantity: 1 }],
         })
         expect([200, 201]).toContain(checkout.status)
-        expect(checkout.body.data.orders[0].shipToCreatorId).toBe(destProfile.id)
+        expect(checkout.body.data[0].shipToCreatorId).toBe(destProfile.id)
 
         await CreatorProfile.query().where({ id: destProfile.id }).delete()
     })
