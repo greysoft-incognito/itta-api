@@ -4,6 +4,7 @@ import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
 import { BaseController } from '@controllers/BaseController'
 import { QuickActions } from 'src/core/notifications/actions'
 import { User } from '@app/models/User'
+import { attributeReferral } from 'src/app/support/referrals'
 import { auth } from 'src/core/auth-instance'
 
 /**
@@ -25,6 +26,7 @@ export default class RegisteredUserController extends BaseController {
             phone: ['nullable', 'string'],
             password: 'required|string|min:8|confirmed',
             role: ['nullable', 'in:client,creator'],
+            referralCode: ['nullable', 'string'],
         })
 
         const firstName = data.firstname ?? data.name?.split(' ')[0] ?? data.email.split('@')[0] ?? 'User'
@@ -49,6 +51,14 @@ export default class RegisteredUserController extends BaseController {
             await QuickActions.initVerify(user as never, 'email')
         } catch (error: any) {
             Logger.error('Unable to send registration verification notification: ' + error.message, error)
+        }
+
+        if (data.referralCode) {
+            try {
+                await attributeReferral(user, String(data.referralCode))
+            } catch (error: any) {
+                Logger.error('Unable to attribute referral: ' + error.message, error)
+            }
         }
 
         const pat = await auth.login(data.email, data.password)

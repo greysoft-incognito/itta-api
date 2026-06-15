@@ -3,6 +3,7 @@ import { notify, recordActivity } from './events'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
+import { convertReferral } from './referrals'
 import { recordSale } from './checkout'
 
 /** Stored money is whole naira; Paystack settles in kobo. */
@@ -51,6 +52,8 @@ export async function applyPaymentSuccess (
     })
 
     await emitPaymentEvents(order)
+    // A buyer's first paid order converts any pending referral that brought them in.
+    await convertReferral(order.buyerId)
 
     return order
 }

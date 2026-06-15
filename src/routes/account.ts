@@ -4,6 +4,7 @@ import AvatarController from 'src/app/http/controllers/AvatarController'
 import EntitlementController from 'src/app/http/controllers/EntitlementController'
 import NotificationController from 'src/app/http/controllers/NotificationController'
 import PreferenceController from 'src/app/http/controllers/PreferenceController'
+import ReferralController from 'src/app/http/controllers/ReferralController'
 import ProfileController from 'src/app/http/controllers/ProfileController'
 import { Router } from '@arkstack/driver-express'
 import SavedItemController from 'src/app/http/controllers/SavedItemController'
@@ -40,6 +41,11 @@ Router.middleware([auth], () => {
   Router.post('/me/deletion', [AccountController, 'requestDeletion'])
   Router.delete('/me/deletion', [AccountController, 'cancelDeletion'])
   Router.get('/me/deletion', [AccountController, 'deletionStatus'])
+
+  // Referrals — read-only; attribution/conversion happen server-side.
+  Router.get('/me/referrals/stats', [ReferralController, 'stats'])
+  Router.get('/me/referrals/code', [ReferralController, 'code'])
+  Router.get('/me/referrals', [ReferralController, 'index'])
 })
 Router.post('/me/avatar', [AvatarController, 'create'], [auth])
 Router.delete('/me/avatar', [AvatarController, 'destroy'], [auth])
