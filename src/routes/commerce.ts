@@ -1,5 +1,6 @@
 import AddressController from 'src/app/http/controllers/AddressController'
 import CheckoutController from 'src/app/http/controllers/CheckoutController'
+import MarketplaceOrderController from 'src/app/http/controllers/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/PaymentController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -21,4 +22,13 @@ Router.middleware([auth], () => {
   // Payments: initialize, then client-side verify after the Paystack redirect.
   Router.post('/marketplace-orders/:order/pay', [PaymentController, 'pay'])
   Router.get('/payments/:reference/verify', [PaymentController, 'verify'])
+
+  // Buyer order views.
+  Router.get('/me/orders', [MarketplaceOrderController, 'mine'])
+  Router.get('/me/orders/:order', [MarketplaceOrderController, 'show'])
+
+  // Seller sales + fulfilment.
+  Router.get('/me/sales', [MarketplaceOrderController, 'sales'])
+  Router.patch('/me/sales/:order/ship', [MarketplaceOrderController, 'ship'])
+  Router.patch('/me/sales/:order/deliver', [MarketplaceOrderController, 'deliver'])
 })
