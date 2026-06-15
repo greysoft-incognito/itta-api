@@ -1,3 +1,4 @@
+import AccountController from 'src/app/http/controllers/AccountController'
 import ActivityController from 'src/app/http/controllers/ActivityController'
 import AvatarController from 'src/app/http/controllers/AvatarController'
 import EntitlementController from 'src/app/http/controllers/EntitlementController'
@@ -28,6 +29,18 @@ Router.get('/me/profile', [ProfileController, 'show'], [auth])
 Router.put('/me/profile', [ProfileController, 'update'], [auth])
 Router.get('/me/preferences', [PreferenceController, 'show'], [auth])
 Router.put('/me/preferences', [PreferenceController, 'update'], [auth])
+
+// Account security + lifecycle (session listing/revocation lives on /auth).
+Router.middleware([auth], () => {
+  Router.put('/me/password', [AccountController, 'changePassword'])
+  Router.put('/me/email', [AccountController, 'changeEmail'])
+  Router.put('/me/phone', [AccountController, 'changePhone'])
+  Router.post('/me/data-export', [AccountController, 'requestExport'])
+  Router.get('/me/data-export', [AccountController, 'exportStatus'])
+  Router.post('/me/deletion', [AccountController, 'requestDeletion'])
+  Router.delete('/me/deletion', [AccountController, 'cancelDeletion'])
+  Router.get('/me/deletion', [AccountController, 'deletionStatus'])
+})
 Router.post('/me/avatar', [AvatarController, 'create'], [auth])
 Router.delete('/me/avatar', [AvatarController, 'destroy'], [auth])
 Router.get('/me/entitlements', [EntitlementController, 'index'], [auth])
