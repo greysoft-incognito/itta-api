@@ -10,6 +10,7 @@ import OrderResource from 'src/app/http/resources/OrderResource'
 import { QueryBuilder } from 'arkormx'
 import { RequestException } from '@arkstack/common'
 import { perPage } from '@arkstack/common'
+import { recomputeCreatorReliability } from 'src/app/support/reliability'
 
 /**
  * OrderController
@@ -95,6 +96,8 @@ export default class OrderController extends BaseController {
                 await OrderMilestone.query().where({ orderId: order.id, stage: REVIEW_STAGE }).update({ reachedAt: now })
                 await order.fill({ currentStage: REVIEW_STAGE, status: 'completed' }).save()
             })
+            // Completion changes the creator's on-time record.
+            if (order.creatorId) await recomputeCreatorReliability(order.creatorId)
         }
 
         return this.respond(await this.loadOrder(order), 'Delivery confirmed')
@@ -114,6 +117,7 @@ export default class OrderController extends BaseController {
     private async loadOrder (order: Job): Promise<Job> {
         await order.load('fashionId')
         await order.load({ milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }) } as never)
+        await order.load('extensions')
 
         return order
     }

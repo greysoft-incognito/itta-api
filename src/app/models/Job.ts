@@ -4,6 +4,7 @@ import { callTraitMethods, use } from '@arkstack/common/utils'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { JobFactory } from 'src/database/factories/JobFactory'
 import { MoneyCast } from './Casts/MoneyCast'
+import { OrderExtension } from './OrderExtension'
 import { OrderMilestone } from './OrderMilestone'
 
 export type OrderStatus = 'active' | 'completed' | 'disputed' | 'cancelled'
@@ -55,5 +56,9 @@ export class Job extends use(HasFashionId, Model) {
 
     milestones () {
         return this.hasMany(OrderMilestone, 'orderId', 'id')
+    }
+
+    extensions () {
+        return this.hasMany(OrderExtension, 'orderId', 'id')
     }
 }

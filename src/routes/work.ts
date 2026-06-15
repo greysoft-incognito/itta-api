@@ -1,4 +1,5 @@
 import BidController from 'src/app/http/controllers/BidController'
+import ExtensionController from 'src/app/http/controllers/ExtensionController'
 import OrderController from 'src/app/http/controllers/OrderController'
 import { Router } from '@arkstack/driver-express'
 import SewRequestController from 'src/app/http/controllers/SewRequestController'
@@ -31,10 +32,14 @@ Router.middleware([auth], () => {
   Router.post('/bids/:bid/accept', [BidController, 'accept'])
 })
 
-// Orders: participant-scoped read, plus lifecycle commands.
+// Orders: participant-scoped read, plus lifecycle and extension commands.
 Router.middleware([auth], () => {
   Router.get('/orders', [OrderController, 'index'])
   Router.patch('/orders/:job/milestones', [OrderController, 'advance'])
   Router.patch('/orders/:job/received', [OrderController, 'markReceived'])
+  Router.post('/orders/:job/extensions', [ExtensionController, 'request'])
+  Router.patch('/orders/:job/extensions/:extension/approve', [ExtensionController, 'approve'])
+  Router.patch('/orders/:job/extensions/:extension/deny', [ExtensionController, 'deny'])
+  Router.patch('/orders/:job/extensions/:extension/withdraw', [ExtensionController, 'withdraw'])
   Router.get('/orders/:job', [OrderController, 'show'])
 })

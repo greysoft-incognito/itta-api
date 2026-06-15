@@ -91,3 +91,8 @@ export function reliabilityDelta (promisedDate: string, hardStopDate: string, de
 export function clampScore (score: number): number {
     return Math.max(0, Math.min(100, Math.round(score)))
 }
+
+/** Creator reliability = 100 baseline plus the sum of per-order deltas, clamped. */
+export function reliabilityFromDeltas (deltas: number[]): number {
+    return clampScore(100 + deltas.reduce((total, delta) => total + delta, 0))
+}

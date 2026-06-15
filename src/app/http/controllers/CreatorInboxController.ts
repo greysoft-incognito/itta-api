@@ -1,11 +1,17 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { CreatorProfile } from '@app/models/CreatorProfile'
 import CreatorInboxCollection from 'src/app/http/resources/CreatorInboxCollection'
 import CreatorInboxResource from 'src/app/http/resources/CreatorInboxResource'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { RequestException } from '@arkstack/common'
+import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
+import { createOrder } from 'src/app/support/create-order'
 import { perPage } from '@arkstack/common'
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * CreatorInboxController
@@ -46,7 +52,49 @@ export default class CreatorInboxController extends BaseController {
      */
     @Bind()
     async accept (directSewRequest: DirectSewRequest) {
-        return this.transition(directSewRequest, { status: 'accepted' }, 'accept')
+        assertOwner(directSewRequest.creatorId, this.userId())
+        if (directSewRequest.status !== 'pending') {
+            throw new RequestException(`Cannot accept a ${directSewRequest.status} request`, 422)
+        }
+
+        await DirectSewRequest.transaction(async () => {
+            await directSewRequest.fill({ status: 'accepted' }).save()
+            await this.createOrderFromRequest(directSewRequest)
+        })
+        await directSewRequest.load(['client', 'fashionId'])
+
+        return this.respond(directSewRequest)
+    }
+
+    /** Turn an accepted direct request into a canonical order. */
+    private async createOrderFromRequest (request: DirectSewRequest): Promise<void> {
+        const creatorProfile = await CreatorProfile.query().where({ userId: request.creatorId }).first()
+        if (!creatorProfile) return
+
+        const clientProfile = await ClientProfile.query().where({ userId: request.clientId }).first()
+        const client = await User.query().find(request.clientId)
+        const creator = await User.query().find(request.creatorId)
+        const description = request.designReference?.description
+
+        await createOrder({
+            title: (description?.slice(0, 40)) || 'Custom sew order',
+            price: request.budgetKind === 'fixed' ? (request.budgetAmount ?? null) : null,
+            clientProfileId: clientProfile?.id ?? null,
+            creatorProfileId: creatorProfile.id,
+            clientName: (client?.getAttribute('name') as string) ?? null,
+            creatorName: (creator?.getAttribute('name') as string) ?? null,
+            promisedDays: this.promisedDays(request),
+            hardStopDate: request.desiredDeliveryDate ? new Date(request.desiredDeliveryDate).toISOString() : null,
+        })
+    }
+
+    private promisedDays (request: DirectSewRequest): number {
+        if (request.desiredDeliveryDate) {
+            const days = Math.ceil((new Date(request.desiredDeliveryDate).getTime() - Date.now()) / DAY_MS)
+            if (days > 0) return days
+        }
+
+        return 14
     }
 
     /**

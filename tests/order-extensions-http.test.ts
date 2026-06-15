@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { ClientProfile } from 'src/app/models/ClientProfile'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { Hash } from '@arkstack/common'
+import { Job } from 'src/app/models/Job'
+import { User } from 'src/app/models/User'
+import apiRequest from 'parasito'
+import { app } from 'src/core/bootstrap'
+import { auth } from 'src/core/auth-instance'
+import { createOrder } from 'src/app/support/create-order'
+import { randomUUID } from 'node:crypto'
+
+const userIds: string[] = []
+const orderIds: string[] = []
+
+async function participant (role: 'client' | 'creator') {
+    const user = await new User().fill({
+        firstName: role === 'creator' ? 'Ext' : 'Cli', lastName: 'Party',
+        email: `ext-${randomUUID()}@example.com`,
+        password: await Hash.make('password123'), role,
+    }).save()
+    userIds.push(user.id)
+
+    const profile = role === 'creator'
+        ? await new CreatorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()
+        : await new ClientProfile().fill({ userId: user.id }).save()
+
+    return { user, profileId: profile.id, token: (await auth.create(user)).token }
+}
+
+function inDays (days: number): string {
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
+}
+
+describe('Order extensions HTTP', () => {
+    afterEach(async () => {
+        for (const id of orderIds) await Job.query().where({ id }).delete()
+        for (const id of userIds) {
+            await CreatorProfile.query().where({ userId: id }).delete()
+            await ClientProfile.query().where({ userId: id }).delete()
+            await User.query().where({ id }).delete()
+        }
+        orderIds.length = userIds.length = 0
+    })
+
+    async function order (clientProfileId: string, creatorProfileId: string) {
+        const created = await createOrder({
+            title: 'Extension order', price: 50000,
+            clientProfileId, creatorProfileId, clientName: 'Cli Party', creatorName: 'Ext Party',
+            promisedDays: 10,
+        })
+        orderIds.push(created.id)
+
+        return created
+    }
+
+    it('runs the request → approve flow and shifts the promised date', async () => {
+        const client = await participant('client')
+        const creator = await participant('creator')
+        const job = await order(client.profileId, creator.profileId)
+
+        // creator requests an extension
+        const toPromisedDate = inDays(25)
+        const requested = await apiRequest(app).post(`/api/orders/${job.id}/extensions`).auth(creator.token)
+            .send({ toPromisedDate, reason: 'Sourcing delay on the aso-oke.' })
+        expect([200, 201]).toContain(requested.status)
+        expect(requested.body.data.extensions).toHaveLength(1)
+        expect(requested.body.data.extensions[0].status).toBe('pending')
+        const extensionId = requested.body.data.extensions[0].id
+
+        // only one pending extension at a time
+        const second = await apiRequest(app).post(`/api/orders/${job.id}/extensions`).auth(creator.token)
+            .send({ toPromisedDate: inDays(30) })
+        expect(second.status).toBe(409)
+
+        // a creator cannot approve their own request
+        const creatorApprove = await apiRequest(app).patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`).auth(creator.token).send({})
+        expect(creatorApprove.status).toBe(403)
+
+        // client approves, shifting the promised date and hard stop
+        const approved = await apiRequest(app).patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`).auth(client.token)
+            .send({ newHardStopDate: inDays(32), sewerNote: 'Okay, take the time.' })
+        expect(approved.status, approved.text).toBe(200)
+        expect(approved.body.data.extensions[0].status).toBe('approved')
+        expect(approved.body.data.promisedDate).toBe(toPromisedDate) // shifted to the requested date
+        // original promise stays immutable
+        expect(approved.body.data.originalPromisedDate).not.toBe(approved.body.data.promisedDate)
+
+        // approving again is rejected (already decided)
+        const again = await apiRequest(app).patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`).auth(client.token).send({})
+        expect(again.status).toBe(422)
+    })
+
+    it('supports deny and withdraw', async () => {
+        const client = await participant('client')
+        const creator = await participant('creator')
+        const job = await order(client.profileId, creator.profileId)
+        const originalPromised = job.promisedDate
+
+        // request then client denies — promised date unchanged
+        const req1 = await apiRequest(app).post(`/api/orders/${job.id}/extensions`).auth(creator.token).send({ toPromisedDate: inDays(20) })
+        const denied = await apiRequest(app).patch(`/api/orders/${job.id}/extensions/${req1.body.data.extensions[0].id}/deny`).auth(client.token)
+            .send({ sewerNote: 'Need it on time.' })
+        expect(denied.status, denied.text).toBe(200)
+        expect(denied.body.data.extensions[0].status).toBe('denied')
+        expect(denied.body.data.promisedDate).toBe(originalPromised)
+
+        // a new request can be made after the prior was resolved; creator withdraws it
+        const req2 = await apiRequest(app).post(`/api/orders/${job.id}/extensions`).auth(creator.token).send({ toPromisedDate: inDays(22) })
+        expect([200, 201]).toContain(req2.status)
+        const withdrawn = await apiRequest(app).patch(`/api/orders/${job.id}/extensions/${req2.body.data.extensions.find((e: { status: string }) => e.status === 'pending').id}/withdraw`).auth(creator.token)
+        expect(withdrawn.status, withdrawn.text).toBe(200)
+        expect(withdrawn.body.data.extensions.some((e: { status: string }) => e.status === 'withdrawn')).toBe(true)
+    })
+})
