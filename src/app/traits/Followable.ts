@@ -26,7 +26,13 @@ export const Followable = trait((Base: typeof Model) => class Followable extends
         return this.morphMany(Follow, 'followable', 'followableId', 'followableType')
     }
 
-    /** Attach `followersCount`, plus `following` when a viewer is given. */
+    /**
+     * Attach `followersCount`, plus `following` when a viewer is given.
+     * 
+     * @param query 
+     * @param viewerId 
+     * @returns 
+     */
     public scopeWithFollowStats (query: QueryBuilder<this>, viewerId?: string) {
         query.withCount({ followers: true })
         if (viewerId) query.withExists({ 'followers as following': (q) => q.where({ followerId: viewerId }) })
