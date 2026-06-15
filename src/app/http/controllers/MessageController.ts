@@ -1,4 +1,4 @@
-import { ParticipantRole, bidConversation, orderConversation, participantRole, unreadMessageCount } from 'src/app/support/conversations'
+import { ParticipantRole, bidConversation, orderConversation, participantRole } from 'src/app/support/conversations'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bid } from '@app/models/Bid'
@@ -44,7 +44,7 @@ export default class MessageController extends BaseController {
     async unreadTotal () {
         return {
             status: 'success', message: 'OK', code: 200,
-            data: { unread: await unreadMessageCount(this.userId()) },
+            data: { unread: await Message.unreadMessageCount(this.userId()) },
         }
     }
 

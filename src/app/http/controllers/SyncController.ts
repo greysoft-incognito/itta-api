@@ -1,6 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
+import { Message } from 'src/app/models/Message'
 import { UserNotification } from '@app/models/UserNotification'
-import { unreadMessageCount } from 'src/app/support/conversations'
 
 /**
  * SyncController
@@ -16,7 +16,7 @@ export default class SyncController extends BaseController {
         const userId = this.ctx.req.user!.id
 
         const notifications = Number(await UserNotification.query().where({ userId, readAt: null }).count())
-        const messages = await unreadMessageCount(userId)
+        const messages = await Message.unreadMessageCount(userId)
 
         return {
             status: 'success',

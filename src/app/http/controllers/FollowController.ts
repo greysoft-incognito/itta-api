@@ -3,9 +3,12 @@ import { Follow, FollowableType } from '@app/models/Follow'
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
+import PublicClientProfileCollection from 'src/app/http/resources/PublicClientProfileCollection'
+import PublicCreatorProfileCollection from 'src/app/http/resources/PublicCreatorProfileCollection'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { notify, recordActivity } from 'src/app/support/events'
+import { perPage } from '@arkstack/common'
 
 interface FollowTarget {
     id: string
@@ -35,19 +38,35 @@ export default class FollowController extends BaseController {
         return this.unfollow('ClientProfile', await this.clientTarget())
     }
 
-    /** The viewer's followed creator/client profile ids. */
+    /**
+     * Profiles the viewer follows, paginated. `?type=clients` switches to followed
+     * clients (default: creators). The follow filter runs in the database via
+     * `whereHas`, never by loading every follow row.
+     */
     async following () {
-        const follows = (await Follow.query().where({ followerId: this.userId() }).get()).all()
+        const me = this.userId()
 
-        return {
-            status: 'success',
-            message: 'OK',
-            code: 200,
-            data: {
-                creators: follows.filter(follow => follow.followableType === 'CreatorProfile').map(follow => follow.followableId),
-                clients: follows.filter(follow => follow.followableType === 'ClientProfile').map(follow => follow.followableId),
-            },
+        if (String(this.query.type ?? 'creators') === 'clients') {
+            const clients = await ClientProfile.query()
+                .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+                .whereHas('followers', q => q.where({ followerId: me }))
+                .withCount({ followers: true })
+                .withExists({ 'followers as following': q => q.where({ followerId: me }) })
+                .orderBy([{ createdAt: 'desc' }, { id: 'asc' }])
+                .paginate(perPage(this.query))
+
+            return new PublicClientProfileCollection(clients).additional({ status: 'success', message: 'OK', code: 200 })
         }
+
+        const creators = await CreatorProfile.query()
+            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+            .whereHas('followers', q => q.where({ followerId: me }))
+            .withCount({ followers: true })
+            .withExists({ 'followers as following': q => q.where({ followerId: me }) })
+            .orderBy([{ createdAt: 'desc' }, { id: 'asc' }])
+            .paginate(perPage(this.query))
+
+        return new PublicCreatorProfileCollection(creators).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     private async follow (type: FollowableType, target: FollowTarget) {

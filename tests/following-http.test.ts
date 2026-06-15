@@ -51,9 +51,12 @@ describe('Following HTTP', () => {
         expect(after.body.data.following).toBe(true)
         expect(after.body.data.followerCount).toBe(baseCount + 1)
 
-        // listed under my following
+        // listed (paginated) under my followed creators, with stats
         const following = await apiRequest(app).get('/api/me/following').auth(clientToken)
-        expect(following.body.data.creators).toContain(creatorProfileId)
+        expect(following.status, following.text).toBe(200)
+        const followed = following.body.data.find((c: { id: string }) => c.id === creatorProfileId)
+        expect(followed).toBeTruthy()
+        expect(followed.following).toBe(true)
 
         // unfollow
         const unfollow = await apiRequest(app).delete(`/api/creators/${creatorProfileId}/follow`).auth(clientToken)
