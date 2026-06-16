@@ -106,6 +106,30 @@ describe('Gamification HTTP', () => {
         expect(res.status).toBe(422)
     })
 
+    it('serializes concurrent spends so coins never overspend', async () => {
+        const { model } = await user('client')
+        const { ensureProfile, mutateProfile } = await import('src/app/support/gamification/store')
+        const { spendCoins, addStreakFreeze } = await import('src/app/support/gamification/engine')
+        await ensureProfile(model.id, 'client') // seed: 140 coins, 1 freeze
+
+        // Four simultaneous 60-coin buys hitting the same row; only two fit in 140.
+        const results = await Promise.allSettled(Array.from({ length: 4 }, () =>
+            mutateProfile(model.id, 'client', (current) => {
+                const result = spendCoins(current, 'util:freeze', 60)
+                if (!result.ok) throw new Error('insufficient')
+
+                return addStreakFreeze(result.profile, 1)
+            })))
+
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(2)
+        expect(results.filter(r => r.status === 'rejected')).toHaveLength(2)
+
+        const final = await GamificationProfile.query().where({ userId: model.id }).firstOrFail()
+        const data = final.getAttribute('profile') as { coins: number, streak: { freezes: number } }
+        expect(data.coins).toBe(20) // 140 − 2×60, never negative
+        expect(data.streak.freezes).toBe(3) // seed 1 + 2 bought
+    })
+
     it('awards the referrer server-side when a signup is attributed (authoritative)', async () => {
         const referrer = await user('client')
         const referee = await user('client')

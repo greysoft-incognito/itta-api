@@ -1,7 +1,7 @@
 import { COIN_RULES, QUEST_DEFS, STORE_CATALOG, TIER_DEFS, TIER_UP_COINS, XP_RULES, storeItem, tierDefsFor } from '@app/support/gamification/config'
 import { GamificationEvent, GamificationEventType, GamificationProfile, StoreItem } from '@app/support/gamification/types'
 import { activateBoost, addStreakFreeze, applyEvent, claimReward, dismissMoment, enqueueMoment, grantCosmetic, spendCoins } from '@app/support/gamification/engine'
-import { ensureProfile, gamificationRole, persistProfile } from '@app/support/gamification/store'
+import { ensureProfile, gamificationRole, mutateProfile } from '@app/support/gamification/store'
 
 import { BaseController } from '@controllers/BaseController'
 import { RequestException } from '@arkstack/common'
@@ -55,19 +55,18 @@ export default class GamificationController extends BaseController {
             throw new RequestException('That event is awarded by the server, not the client', 422)
         }
 
-        const { model, profile } = await this.load()
         const event: GamificationEvent = { type, key: (data.key as string) ?? undefined, meta: this.safeMeta(data.meta) }
-        const next = this.withDerivedMoments(profile, applyEvent(profile, event))
-        await persistProfile(model, next)
+        const { userId, role } = this.identity()
+        const next = await mutateProfile(userId, role, current => this.withDerivedMoments(current, applyEvent(current, event)))
 
         return this.ok(next)
     }
 
     /** POST /me/gamification/claim/:quest — claim a completed quest's reward. */
     async claim () {
-        const { model, profile } = await this.load()
-        const next = claimReward(profile, String(this.params.quest))
-        await persistProfile(model, next)
+        const quest = String(this.params.quest)
+        const { userId, role } = this.identity()
+        const next = await mutateProfile(userId, role, current => claimReward(current, quest))
 
         return this.ok(next)
     }
@@ -78,21 +77,23 @@ export default class GamificationController extends BaseController {
         const item = storeItem(String(data.itemId))
         if (!item || item.available === false) throw new RequestException('That item is unavailable', 422)
 
-        const { model, profile } = await this.load()
-        const result = spendCoins(profile, item.id, item.price)
-        if (!result.ok) throw new RequestException('You do not have enough coins', 422)
+        const targetId = data.targetId as string | undefined
+        const { userId, role } = this.identity()
+        const next = await mutateProfile(userId, role, (current) => {
+            const result = spendCoins(current, item.id, item.price)
+            if (!result.ok) throw new RequestException('You do not have enough coins', 422)
 
-        const next = this.applyPurchaseEffect(result.profile, item, data.targetId as string | undefined)
-        await persistProfile(model, next)
+            return this.applyPurchaseEffect(result.profile, item, targetId)
+        })
 
         return this.ok(next)
     }
 
     /** POST /me/gamification/moments/:moment/dismiss — suppress a prompt. */
     async dismiss () {
-        const { model, profile } = await this.load()
-        const next = dismissMoment(profile, String(this.params.moment))
-        await persistProfile(model, next)
+        const moment = String(this.params.moment)
+        const { userId, role } = this.identity()
+        const next = await mutateProfile(userId, role, current => dismissMoment(current, moment))
 
         return this.ok(next)
     }
@@ -144,9 +145,15 @@ export default class GamificationController extends BaseController {
     }
 
     private load () {
+        const { userId, role } = this.identity()
+
+        return ensureProfile(userId, role)
+    }
+
+    private identity (): { userId: string, role: ReturnType<typeof gamificationRole> } {
         const user = this.ctx.req.user!
 
-        return ensureProfile(user.id, gamificationRole(user.role))
+        return { userId: user.id, role: gamificationRole(user.role) }
     }
 
     private ok (profile: GamificationProfile) {
