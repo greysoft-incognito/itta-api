@@ -1,6 +1,7 @@
 import AccountController from 'src/app/http/controllers/users/AccountController'
 import ActivityController from 'src/app/http/controllers/users/ActivityController'
 import AvatarController from 'src/app/http/controllers/users/AvatarController'
+import GamificationController from 'src/app/http/controllers/users/GamificationController'
 import EntitlementController from 'src/app/http/controllers/users/EntitlementController'
 import NotificationController from 'src/app/http/controllers/users/NotificationController'
 import PreferenceController from 'src/app/http/controllers/users/PreferenceController'
@@ -47,6 +48,14 @@ Router.middleware([auth], () => {
   Router.get('/me/referrals/stats', [ReferralController, 'stats'])
   Router.get('/me/referrals/code', [ReferralController, 'code'])
   Router.get('/me/referrals', [ReferralController, 'index'])
+
+  // Gamification — server-owned profile; the engine applies the canonical rules.
+  Router.get('/me/gamification/config', [GamificationController, 'config'])
+  Router.get('/me/gamification', [GamificationController, 'show'])
+  Router.post('/me/gamification/events', [GamificationController, 'track'])
+  Router.post('/me/gamification/claim/:quest', [GamificationController, 'claim'])
+  Router.post('/me/gamification/spend', [GamificationController, 'spend'])
+  Router.post('/me/gamification/moments/:moment/dismiss', [GamificationController, 'dismiss'])
 })
 Router.post('/me/avatar', [AvatarController, 'create'], [auth])
 Router.delete('/me/avatar', [AvatarController, 'destroy'], [auth])
