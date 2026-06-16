@@ -1,13 +1,9 @@
 import { ProfileVisibility, UserPreference } from '@app/models/UserPreference'
 
 import { BaseController } from '@controllers/BaseController'
+import UserPreferenceResource from '../resources/UserPreferenceResource'
 
 const VISIBILITIES: ProfileVisibility[] = ['public', 'followers']
-
-interface PreferenceView {
-    region: { country: string, currency: string, language: string }
-    privacy: { visibility: ProfileVisibility, showMeasurements: boolean, allowMessages: boolean }
-}
 
 /**
  * PreferenceController
@@ -21,7 +17,8 @@ export default class PreferenceController extends BaseController {
     async show () {
         const record = await UserPreference.query().where({ userId: this.userId() }).first()
 
-        return { status: 'success', message: 'OK', code: 200, data: this.view(record) }
+        return new UserPreferenceResource(record ?? {})
+            .additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** PUT /me/preferences — partial upsert of region and/or privacy fields. */
@@ -48,22 +45,8 @@ export default class PreferenceController extends BaseController {
 
         await record.fill(patch).save()
 
-        return { status: 'success', message: 'Preferences updated', code: 200, data: this.view(record) }
-    }
-
-    private view (record: UserPreference | null): PreferenceView {
-        return {
-            region: {
-                country: record?.country ?? 'Nigeria',
-                currency: record?.currency ?? 'NGN',
-                language: record?.language ?? 'English',
-            },
-            privacy: {
-                visibility: record?.profileVisibility ?? 'public',
-                showMeasurements: record?.showMeasurements ?? false,
-                allowMessages: record?.allowMessages ?? true,
-            },
-        }
+        return new UserPreferenceResource(record ?? {})
+            .additional({ status: 'success', message: 'Preferences updated', code: 202 })
     }
 
     private userId (): string {

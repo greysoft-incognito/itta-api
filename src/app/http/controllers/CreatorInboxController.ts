@@ -1,9 +1,9 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
 import CreatorInboxCollection from 'src/app/http/resources/CreatorInboxCollection'
 import CreatorInboxResource from 'src/app/http/resources/CreatorInboxResource'
+import { CreatorProfile } from '@app/models/CreatorProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
@@ -28,7 +28,7 @@ export default class CreatorInboxController extends BaseController {
             .with(['client', 'fashionId'])
             .whereKey('creatorId', this.userId())
             .whereKeyNot('status', 'cancelled')
-            .when(this.query.status, q => q.whereKey('status', String(this.query.status)))
+            .when(this.query.status, q => q.whereKey('status', String(this.query.status) as never))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
         return new CreatorInboxCollection(await query.paginate(perPage(this.query))).additional({

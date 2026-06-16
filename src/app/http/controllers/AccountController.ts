@@ -1,5 +1,6 @@
 import { AccountRequest, AccountRequestType } from '@app/models/AccountRequest'
 
+import AccountRequestResource from '../resources/AccountRequestResource'
 import { BaseController } from '@controllers/BaseController'
 import { Hash } from '@arkstack/common'
 import { QuickActions } from 'src/core/notifications/actions'
@@ -28,7 +29,11 @@ export default class AccountController extends BaseController {
 
         await user.fill({ password: await Hash.make(data.password) }).save()
 
-        return { status: 'success', message: 'Password updated', code: 200 }
+
+        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+            .additional({ status: 'success', message: 'Password updated', code: 202 })
+            .response()
+            .setStatusCode(202)
     }
 
     /** PUT /me/email — change email (marks it unverified and sends a code). */
@@ -44,7 +49,10 @@ export default class AccountController extends BaseController {
         await user.fill({ email: data.email, emailVerifiedAt: null }).save()
         await QuickActions.initVerify(user, 'email')
 
-        return { status: 'success', message: 'Email updated — check your inbox to verify it', code: 200 }
+        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+            .additional({ status: 'success', message: 'Email updated — check your inbox to verify it', code: 202 })
+            .response()
+            .setStatusCode(202)
     }
 
     /** PUT /me/phone — change phone (marks it unverified and sends an SMS code). */
@@ -60,7 +68,10 @@ export default class AccountController extends BaseController {
         await user.fill({ phone: data.phone, phoneVerifiedAt: null }).save()
         await QuickActions.initVerify(user, 'sms')
 
-        return { status: 'success', message: 'Phone updated — check your messages to verify it', code: 200 }
+        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+            .additional({ status: 'success', message: 'Phone updated — check your messages to verify it', code: 202 })
+            .response()
+            .setStatusCode(202)
     }
 
     /** POST /me/data-export — request a data export (idempotent while one is open). */
@@ -68,12 +79,18 @@ export default class AccountController extends BaseController {
         const record = await this.openRequest('data-export')
             ?? await new AccountRequest().fill({ userId: this.user().id, type: 'data-export', status: 'pending' }).save()
 
-        return this.ctx.res.status(202).json({ status: 'success', message: 'Data export requested', data: this.view(record) })
+        return new AccountRequestResource(record)
+            .additional({ status: 'success', message: 'Data export requested', code: 202 })
+            .response()
+            .setStatusCode(202)
     }
 
     /** GET /me/data-export — latest data export request, if any. */
     async exportStatus () {
-        return { status: 'success', message: 'OK', code: 200, data: this.view(await this.latest('data-export')) }
+        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+            .additional({ status: 'success', message: 'OK', code: 200 })
+            .response()
+            .setStatusCode(200)
     }
 
     /** POST /me/deletion — schedule account deletion after confirming the password. */
@@ -83,13 +100,19 @@ export default class AccountController extends BaseController {
         await this.assertPassword(user, data.currentPassword)
 
         const open = await this.openRequest('account-deletion')
-        if (open) return { status: 'success', message: 'Deletion already scheduled', code: 200, data: this.view(open) }
+        if (open) new AccountRequestResource(open ?? {})
+            .additional({ status: 'success', message: 'Deletion already scheduled', code: 200 })
+            .response()
+            .setStatusCode(202)
 
         const scheduledFor = new Date(Date.now() + DELETION_GRACE_DAYS * 86_400_000).toISOString()
         const record = await new AccountRequest()
             .fill({ userId: user.id, type: 'account-deletion', status: 'pending', scheduledFor }).save()
 
-        return this.ctx.res.status(202).json({ status: 'success', message: 'Account deletion scheduled', data: this.view(record) })
+        return new AccountRequestResource(record)
+            .additional({ status: 'success', message: 'Account deletion scheduled', code: 202 })
+            .response()
+            .setStatusCode(202)
     }
 
     /** DELETE /me/deletion — revoke a scheduled deletion within the grace window. */
@@ -99,12 +122,18 @@ export default class AccountController extends BaseController {
 
         await open.fill({ status: 'cancelled' }).save()
 
-        return { status: 'success', message: 'Account deletion cancelled', code: 200, data: this.view(open) }
+        return new AccountRequestResource(open ?? {})
+            .additional({ status: 'success', message: 'Account deletion cancelled', code: 200 })
+            .response()
+            .setStatusCode(200)
     }
 
     /** GET /me/deletion — latest deletion request, if any. */
     async deletionStatus () {
-        return { status: 'success', message: 'OK', code: 200, data: this.view(await this.latest('account-deletion')) }
+        return new AccountRequestResource((await this.latest('account-deletion')) ?? {})
+            .additional({ status: 'success', message: 'OK m.bjlgc', code: 200 })
+            .response()
+            .setStatusCode(200)
     }
 
     private async assertPassword (user: User, password: unknown): Promise<void> {
