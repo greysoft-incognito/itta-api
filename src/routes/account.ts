@@ -2,6 +2,7 @@ import AccountController from 'src/app/http/controllers/users/AccountController'
 import ActivityController from 'src/app/http/controllers/users/ActivityController'
 import AvatarController from 'src/app/http/controllers/users/AvatarController'
 import GamificationController from 'src/app/http/controllers/users/GamificationController'
+import KycController from 'src/app/http/controllers/users/KycController'
 import EntitlementController from 'src/app/http/controllers/users/EntitlementController'
 import NotificationController from 'src/app/http/controllers/users/NotificationController'
 import PreferenceController from 'src/app/http/controllers/users/PreferenceController'
@@ -48,6 +49,11 @@ Router.middleware([auth], () => {
   Router.get('/me/referrals/stats', [ReferralController, 'stats'])
   Router.get('/me/referrals/code', [ReferralController, 'code'])
   Router.get('/me/referrals', [ReferralController, 'index'])
+
+  // Identity verification (KYC). Tier 2 is gated on Tier 1 in the controller.
+  Router.get('/me/kyc', [KycController, 'show'])
+  Router.post('/me/kyc/tier-1', [KycController, 'submitTier1'])
+  Router.post('/me/kyc/tier-2', [KycController, 'submitTier2'])
 
   // Gamification — server-owned profile; the engine applies the canonical rules.
   Router.get('/me/gamification/config', [GamificationController, 'config'])

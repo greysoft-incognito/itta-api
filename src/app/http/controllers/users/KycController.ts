@@ -1,0 +1,143 @@
+import { KycProfile, KycStatus, KycTier } from '@app/models/KycProfile'
+
+import { BaseController } from '@controllers/BaseController'
+import { RequestException } from '@arkstack/common'
+import { User } from '@app/models/User'
+
+const NIN_RE = /^\d{11}$/
+const BVN_RE = /^2\d{10}$/
+const PHONE_RE = /^(234\d{10}|0\d{10})$/
+
+const NIN_REJECTION = 'Identity could not be matched against NIMC records. Double-check your NIN.'
+const BVN_REJECTION = 'Bank could not verify this BVN. Confirm it with your bank and try again.'
+
+interface AccountKyc {
+    tier: KycTier
+    status: KycStatus
+    submittedAt: string | null
+    verifiedAt: string | null
+    rejectionReason: string | null
+    bvn: string | null
+    businessAddress: string | null
+}
+
+/**
+ * KycController
+ *
+ * Identity verification (KYC). Tier 1 verifies a NIN + selfie; Tier 2 (gated on
+ * Tier 1) adds BVN + address. Validation and the demo accept/reject triggers are
+ * ported from the frontend `kyc.ts`; the synchronous verify here stands in for a
+ * real provider (Smile ID/Dojah/VerifyMe) and can be swapped for an async webhook.
+ */
+export default class KycController extends BaseController {
+    /** GET /me/kyc — current verification state. */
+    async show () {
+        const kyc = await KycProfile.query().where({ userId: this.user().id }).first()
+
+        return { status: 'success', message: 'OK', code: 200, data: this.view(kyc) }
+    }
+
+    /** POST /me/kyc/tier-1 — submit basic identity (NIN, selfie, phone). */
+    async submitTier1 () {
+        const data = await this.validate({
+            legalName: ['required', 'string'],
+            dateOfBirth: ['required', 'string'],
+            nin: ['required', 'string'],
+            phone: ['required', 'string'],
+            selfieUrl: ['required', 'string'],
+        })
+        if (!NIN_RE.test(String(data.nin).trim())) throw new RequestException('NIN must be exactly 11 digits.', 422)
+        if (!PHONE_RE.test(String(data.phone).replace(/\D+/g, ''))) {
+            throw new RequestException('Phone number looks wrong, try +2348… or 080…', 422)
+        }
+
+        const user = this.user()
+        const kyc = await KycProfile.query().firstOrNew({ userId: user.id })
+        const rejected = String(data.nin).startsWith('0000')
+        const now = new Date().toISOString()
+
+        await kyc.fill({
+            legalName: String(data.legalName).trim(),
+            dateOfBirth: data.dateOfBirth,
+            nin: data.nin,
+            selfieUrl: data.selfieUrl,
+            phone: data.phone,
+            submittedAt: now,
+            ...(rejected
+                ? { tier: 0, status: 'unverified', ninStatus: 'rejected', verifiedAt: null, rejectionReason: NIN_REJECTION }
+                : { tier: 1, status: 'verified', ninStatus: 'verified', verifiedAt: now, rejectionReason: null }),
+        }).save()
+
+        // KYC validated the phone; reflect it on the account.
+        await user.fill({ phone: data.phone, phoneVerifiedAt: now as never }).save()
+
+        return this.respond(kyc, rejected, 'Basic verification complete')
+    }
+
+    /** POST /me/kyc/tier-2 — submit pro verification (BVN, address). Requires Tier 1. */
+    async submitTier2 () {
+        const user = this.user()
+        const kyc = await KycProfile.query().where({ userId: user.id }).first()
+        if (!kyc || kyc.tier < 1 || kyc.status !== 'verified') {
+            throw new RequestException('Complete Basic verification before applying for Pro.', 422)
+        }
+
+        const data = await this.validate({
+            bvn: ['required', 'string'],
+            businessAddress: ['nullable', 'string'],
+            addressLine1: ['nullable', 'string'],
+            city: ['nullable', 'string'],
+            state: ['nullable', 'string'],
+        })
+        if (!BVN_RE.test(String(data.bvn).trim())) throw new RequestException('BVN must be 11 digits, starting with 2.', 422)
+        if (user.role === 'creator' && !String(data.businessAddress ?? '').trim()) {
+            throw new RequestException('Business address is required for Creator Pro.', 422)
+        }
+
+        const rejected = String(data.bvn).startsWith('20000')
+        const now = new Date().toISOString()
+
+        await kyc.fill({
+            bvn: data.bvn,
+            businessAddress: (data.businessAddress as string) ?? null,
+            addressLine1: (data.addressLine1 as string) ?? kyc.addressLine1 ?? null,
+            city: (data.city as string) ?? kyc.city ?? null,
+            state: (data.state as string) ?? kyc.state ?? null,
+            submittedAt: now,
+            ...(rejected
+                ? { tier: 1, status: 'verified', rejectionReason: BVN_REJECTION }
+                : { tier: 2, status: 'verified', verifiedAt: now, rejectionReason: null }),
+        }).save()
+
+        return this.respond(kyc, rejected, 'Pro verification complete')
+    }
+
+    private respond (kyc: KycProfile, rejected: boolean, successMessage: string) {
+        return {
+            status: 'success',
+            message: rejected ? 'Verification could not be completed' : successMessage,
+            code: 200,
+            data: this.view(kyc),
+        }
+    }
+
+    private view (kyc: KycProfile | null): AccountKyc {
+        if (!kyc) {
+            return { tier: 0, status: 'unverified', submittedAt: null, verifiedAt: null, rejectionReason: null, bvn: null, businessAddress: null }
+        }
+
+        return {
+            tier: kyc.tier,
+            status: kyc.status,
+            submittedAt: kyc.submittedAt ?? null,
+            verifiedAt: kyc.verifiedAt ?? null,
+            rejectionReason: kyc.rejectionReason ?? null,
+            bvn: kyc.bvn ?? null,
+            businessAddress: kyc.businessAddress ?? null,
+        }
+    }
+
+    private user (): User {
+        return this.ctx.req.user!
+    }
+}
