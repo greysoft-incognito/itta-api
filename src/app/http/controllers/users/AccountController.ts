@@ -2,10 +2,12 @@ import { AccountRequest, AccountRequestType } from '@app/models/AccountRequest'
 
 import AccountRequestResource from '../../resources/AccountRequestResource'
 import { BaseController } from '@controllers/BaseController'
+import { EXPORT_DISK } from 'src/app/support/account-maintenance'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { Hash } from '@arkstack/common'
 import { QuickActions } from 'src/core/notifications/actions'
 import { RequestException } from '@arkstack/common'
+import { Storage } from '@arkstack/filesystem'
 import { User } from '@app/models/User'
 
 const DELETION_GRACE_DAYS = 30
@@ -92,6 +94,22 @@ export default class AccountController extends BaseController {
             .additional({ status: 'success', message: 'OK', code: 200 })
             .response()
             .setStatusCode(200)
+    }
+
+    /** GET /me/data-export/download — stream the owner's generated export file. */
+    async downloadExport () {
+        const latest = await this.latest('data-export')
+        if (!latest || latest.status !== 'ready' || !latest.downloadUrl) {
+            throw new RequestException('No export is ready to download', 404)
+        }
+
+        const contents = await Storage.disk(EXPORT_DISK).get(latest.downloadUrl)
+
+        return this.ctx.res
+            .status(200)
+            .setHeader('Content-Type', 'application/json')
+            .setHeader('Content-Disposition', 'attachment; filename="itta-data-export.json"')
+            .send(contents)
     }
 
     /** POST /me/deletion — schedule account deletion after confirming the password. */

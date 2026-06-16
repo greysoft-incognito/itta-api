@@ -8,8 +8,11 @@ export const REFERRAL_SIGNUP_COINS = 50
 export const REFERRAL_CONVERT_COINS = 200
 /** Max attributions a single referrer can accrue in a rolling week (anti-fraud). */
 export const WEEKLY_REFERRAL_CAP = 20
+/** A pending referral that never converts within this window lapses to `expired`. */
+export const REFERRAL_EXPIRY_DAYS = 30
 
 const WEEK_MS = 7 * 86_400_000
+const DAY_MS = 86_400_000
 
 /**
  * Attribute a new signup to a referrer's code, best-effort. Returns the created
@@ -56,4 +59,20 @@ export async function convertReferral (refereeId: string): Promise<void> {
         convertedAt: new Date().toISOString(),
         coinsAwarded: Number(referral.coinsAwarded ?? 0) + REFERRAL_CONVERT_COINS,
     }).save()
+}
+
+/**
+ * Lapse pending referrals that never converted within {@link REFERRAL_EXPIRY_DAYS}
+ * to `expired`. Filtered and updated at the database level; returns how many
+ * lapsed. Idempotent — a second run finds nothing new.
+ */
+export async function expirePendingReferrals (now: number = Date.now()): Promise<number> {
+    const cutoff = new Date(now - REFERRAL_EXPIRY_DAYS * DAY_MS).toISOString()
+    const epoch = new Date(0).toISOString()
+    const stale = () => Referral.query().where({ status: 'pending' }).whereBetween('createdAt', [epoch, cutoff])
+
+    const count = Number(await stale().count())
+    if (count > 0) await stale().update({ status: 'expired' })
+
+    return count
 }

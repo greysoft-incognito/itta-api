@@ -37,6 +37,7 @@ Router.middleware([auth], () => {
   Router.put('/me/email', [AccountController, 'changeEmail'])
   Router.put('/me/phone', [AccountController, 'changePhone'])
   Router.post('/me/data-export', [AccountController, 'requestExport'])
+  Router.get('/me/data-export/download', [AccountController, 'downloadExport'])
   Router.get('/me/data-export', [AccountController, 'exportStatus'])
   Router.post('/me/deletion', [AccountController, 'requestDeletion'])
   Router.delete('/me/deletion', [AccountController, 'cancelDeletion'])

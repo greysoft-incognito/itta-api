@@ -1,12 +1,15 @@
+import { executeScheduledDeletions, expireOldExports, processDataExports } from 'src/app/support/account-maintenance'
+
 import { BaseController } from '@controllers/BaseController'
+import { expirePendingReferrals } from 'src/app/support/referrals'
 import { sweepOrders } from 'src/app/support/order-sweep'
 
 /**
  * MaintenanceController
  *
- * Admin-triggered maintenance. The order sweep is idempotent and meant to be
- * called on a schedule (e.g. an external cron POSTing to this endpoint) to keep
- * creator reliability fresh and surface overdue orders.
+ * Admin-triggered maintenance. Each sweep is idempotent and meant to be called
+ * on a schedule (e.g. an external cron POSTing to these endpoints) to keep
+ * derived state fresh and run deferred account/referral lifecycle work.
  */
 export default class MaintenanceController extends BaseController {
     async sweepOrders () {
@@ -17,6 +20,21 @@ export default class MaintenanceController extends BaseController {
             message: 'Order sweep complete',
             code: 200,
             data: summary,
+        }
+    }
+
+    /** Generate exports, purge due deletions, apply export retention and referral expiry. */
+    async sweepAccounts () {
+        const exportsGenerated = await processDataExports()
+        const deletionsExecuted = await executeScheduledDeletions()
+        const exportsExpired = await expireOldExports()
+        const referralsExpired = await expirePendingReferrals()
+
+        return {
+            status: 'success',
+            message: 'Account maintenance complete',
+            code: 200,
+            data: { exportsGenerated, deletionsExecuted, exportsExpired, referralsExpired },
         }
     }
 }

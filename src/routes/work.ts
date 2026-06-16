@@ -56,6 +56,7 @@ Router.middleware([auth], () => {
 // Admin-mediated dispute resolution and scheduled order maintenance.
 Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth, requireRole('admin')])
 Router.post('/admin/orders/sweep', [MaintenanceController, 'sweepOrders'], [auth, requireRole('admin')])
+Router.post('/admin/accounts/sweep', [MaintenanceController, 'sweepAccounts'], [auth, requireRole('admin')])
 
 // Order reviews + dashboard.
 Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])
