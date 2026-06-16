@@ -13,6 +13,7 @@ import { RequestException } from '@arkstack/common'
  */
 const AUTHORITATIVE_EVENTS = new Set<GamificationEventType>([
     'order-placed', 'order-completed', 'five-star-received', 'referral-signup', 'referral-converted',
+    'review-left', 'creator-followed',
 ])
 
 /**

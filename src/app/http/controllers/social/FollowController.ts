@@ -5,6 +5,7 @@ import PublicClientProfileCollection from 'src/app/http/resources/PublicClientPr
 import PublicCreatorProfileCollection from 'src/app/http/resources/PublicCreatorProfileCollection'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
+import { awardGamification } from '@app/support/gamification/award'
 import { notify, recordActivity } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
@@ -19,7 +20,7 @@ type FollowTarget = CreatorProfile | ClientProfile
  */
 export default class FollowController extends BaseController {
     async followCreator () {
-        return this.follow(await this.creatorTarget())
+        return this.follow(await this.creatorTarget(), true)
     }
 
     async unfollowCreator () {
@@ -63,11 +64,18 @@ export default class FollowController extends BaseController {
         return new PublicCreatorProfileCollection(creators).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
-    private async follow (target: FollowTarget) {
+    private async follow (target: FollowTarget, isCreator = false) {
         const followerId = this.userId()
         if (target.userId === followerId) throw new RequestException('You cannot follow yourself', 422)
 
-        if (await target.follow(followerId)) await this.emitFollowEvents(target, followerId)
+        if (await target.follow(followerId)) {
+            await this.emitFollowEvents(target, followerId)
+            // Only following a creator advances the "follow 3 creators" quest; keyed per
+            // target so a follow/unfollow/refollow counts that creator just once.
+            if (isCreator) {
+                await awardGamification(followerId, { type: 'creator-followed', key: `creator-followed:${followerId}:${target.id}` })
+            }
+        }
 
         return this.state(target, true)
     }

@@ -3,6 +3,7 @@ import { notify, recordActivity } from './events'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
+import { awardGamification } from './gamification/award'
 import { convertReferral } from './referrals'
 import { recordSale } from './checkout'
 
@@ -52,6 +53,7 @@ export async function applyPaymentSuccess (
     })
 
     await emitPaymentEvents(order)
+    await awardGamification(order.buyerId, { type: 'order-placed', key: `order-placed:${order.id}` })
     // A buyer's first paid order converts any pending referral that brought them in.
     await convertReferral(order.buyerId)
 

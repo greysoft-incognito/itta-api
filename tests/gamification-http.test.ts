@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { GamificationProfile } from 'src/app/models/GamificationProfile'
 import { Hash } from '@arkstack/common'
+import { Referral } from 'src/app/models/Referral'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
+import { attributeReferral } from 'src/app/support/referrals'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
@@ -23,6 +25,7 @@ async function user (role: 'client' | 'creator') {
 describe('Gamification HTTP', () => {
     afterEach(async () => {
         for (const id of userIds) {
+            await Referral.query().where({ referrerId: id }).delete()
             await GamificationProfile.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
         }
@@ -101,5 +104,18 @@ describe('Gamification HTTP', () => {
         const res = await apiRequest(app).post('/api/me/gamification/events').auth(token)
             .send({ type: 'order-completed', key: 'forge-1' })
         expect(res.status).toBe(422)
+    })
+
+    it('awards the referrer server-side when a signup is attributed (authoritative)', async () => {
+        const referrer = await user('client')
+        const referee = await user('client')
+        const code = (await referrer.model.fashionId().first())!.getAttribute('value') as string
+
+        await attributeReferral(referee.model, code)
+
+        const profile = (await GamificationProfile.query().where({ userId: referrer.model.id }).firstOrFail())
+            .getAttribute('profile') as { coins: number, coinLedger: Array<{ reason: string }> }
+        expect(profile.coins).toBe(190) // 140 client seed + 50 referral-signup
+        expect(profile.coinLedger.some(e => e.reason === 'referral-signup')).toBe(true)
     })
 })

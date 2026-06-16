@@ -7,6 +7,7 @@ import { RequestException } from '@arkstack/common'
 import ReviewCollection from 'src/app/http/resources/ReviewCollection'
 import ReviewResource from 'src/app/http/resources/ReviewResource'
 import { User } from '@app/models/User'
+import { awardGamification } from '@app/support/gamification/award'
 import { notify, recordActivity } from 'src/app/support/events'
 import { recomputeCreatorRating } from 'src/app/support/reliability'
 
@@ -70,9 +71,18 @@ export default class ReviewController extends BaseController {
             garmentTag: data.garmentTag ?? null,
         }).save()
 
+        await awardGamification(this.ctx.req.user!.id, { type: 'review-left', key: `review-left:${review.id}` })
+
         if (order.creatorId) {
             await recomputeCreatorRating(order.creatorId)
             await this.emitReviewEvents(order, review)
+
+            if (Number(data.rating) === 5) {
+                const creatorProfile = await CreatorProfile.query().find(order.creatorId)
+                if (creatorProfile?.userId) {
+                    await awardGamification(creatorProfile.userId, { type: 'five-star-received', key: `five-star:${review.id}` })
+                }
+            }
         }
 
         return new ReviewResource(review).additional({

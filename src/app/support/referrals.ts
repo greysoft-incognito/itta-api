@@ -1,6 +1,7 @@
 import { FashionId } from '@app/models/FashionId'
 import { Referral } from '@app/models/Referral'
 import { User } from '@app/models/User'
+import { awardGamification } from './gamification/award'
 import { morphToResourceType } from 'src/core/utils'
 
 /** Coins recorded on the referral at each stage (credited to a balance once gamification lands). */
@@ -35,7 +36,7 @@ export async function attributeReferral (referee: User, code: string): Promise<R
     const recent = await Referral.query().where({ referrerId }).whereBetween('createdAt', [since, now]).count()
     if (Number(recent) >= WEEKLY_REFERRAL_CAP) return null
 
-    return new Referral().fill({
+    const referral = await new Referral().fill({
         referrerId,
         refereeId: referee.id,
         refereeName: `${referee.firstName} ${referee.lastName}`.trim() || null,
@@ -44,6 +45,10 @@ export async function attributeReferral (referee: User, code: string): Promise<R
         signupAt: new Date().toISOString(),
         coinsAwarded: REFERRAL_SIGNUP_COINS,
     }).save()
+
+    await awardGamification(referrerId, { type: 'referral-signup', key: `referral-signup:${referral.id}` })
+
+    return referral
 }
 
 /**
@@ -59,6 +64,8 @@ export async function convertReferral (refereeId: string): Promise<void> {
         convertedAt: new Date().toISOString(),
         coinsAwarded: Number(referral.coinsAwarded ?? 0) + REFERRAL_CONVERT_COINS,
     }).save()
+
+    await awardGamification(referral.referrerId, { type: 'referral-converted', key: `referral-converted:${referral.id}` })
 }
 
 /**

@@ -3,6 +3,7 @@ import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import MarketplaceOrderCollection from '../../resources/MarketplaceOrderCollection'
 import MarketplaceOrderResource from '../../resources/MarketplaceOrderResource'
 import { RequestException } from '@arkstack/common'
+import { awardGamification } from '@app/support/gamification/award'
 import { notify } from '@app/support/events'
 import { perPage } from '@arkstack/common'
 
@@ -65,6 +66,7 @@ export default class MarketplaceOrderController extends BaseController {
 
         await order.fill({ status: 'delivered', fulfilmentStatus: 'delivered', deliveredAt: new Date().toISOString() }).save()
         await this.notifyBuyer(order, 'order-delivered', 'Order delivered', 'Your order has been delivered.')
+        await awardGamification(order.sellerId, { type: 'order-completed', key: `order-completed:${order.id}`, meta: { onTime: true } })
 
         return this.respond(order, 'Order marked as delivered')
     }
