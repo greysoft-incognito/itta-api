@@ -46,12 +46,13 @@ export class CreatorProfile extends use(Followable, Model) {
         callTraitMethods(CreatorProfile, 'boot')
 
         this.creating(async (profile: CreatorProfile) => {
+            // A user may own both a client and a creator profile; the active `role`
+            // (not the profile's existence) decides which one is acting. So the only
+            // invariant is that the owning user exists.
             const user = (profile.getAttribute('user') as User | null)
                 ?? await User.query().find(profile.userId)
 
-            if (!user || user.role !== 'creator') {
-                throw new Error('Creator profiles can only belong to creator users')
-            }
+            if (!user) throw new Error('A creator profile must belong to a user')
         })
     }
 

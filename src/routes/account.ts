@@ -3,6 +3,7 @@ import ActivityController from 'src/app/http/controllers/users/ActivityControlle
 import AvatarController from 'src/app/http/controllers/users/AvatarController'
 import GamificationController from 'src/app/http/controllers/users/GamificationController'
 import KycController from 'src/app/http/controllers/users/KycController'
+import ProfilesController from 'src/app/http/controllers/users/ProfilesController'
 import TwoFactorController from 'src/app/http/controllers/users/TwoFactorController'
 import EntitlementController from 'src/app/http/controllers/users/EntitlementController'
 import NotificationController from 'src/app/http/controllers/users/NotificationController'
@@ -31,6 +32,11 @@ Router.middleware([auth], () => {
 
 Router.get('/me/profile', [ProfileController, 'show'], [auth])
 Router.put('/me/profile', [ProfileController, 'update'], [auth])
+
+// The user's role-profiles (the frontend's "accounts"): list, link the other, switch active.
+Router.get('/me/profiles', [ProfilesController, 'index'], [auth])
+Router.post('/me/profiles', [ProfilesController, 'create'], [auth])
+Router.post('/me/profiles/switch', [ProfilesController, 'switch'], [auth])
 Router.get('/me/preferences', [PreferenceController, 'show'], [auth])
 Router.put('/me/preferences', [PreferenceController, 'update'], [auth])
 

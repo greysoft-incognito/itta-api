@@ -138,34 +138,38 @@ describe('Phase 1 identity contracts', () => {
         const password = await Hash.make('password123')
 
         // Registration creates the user and its role profile in one transaction.
-        // Drive a real in-transaction profile failure (a creator user cannot own
-        // a ClientProfile) and assert the user record is rolled back with it.
+        // Drive a real in-transaction failure (a second profile of the same role
+        // violates the unique user_id) and assert the user is rolled back with it.
         await expect(User.transaction(async () => {
             const user = await new User().fill({
                 firstName: 'Rollback',
                 lastName: 'User',
                 email,
-                role: 'creator',
+                role: 'client',
                 password,
             }).save()
 
             await new ClientProfile().fill({ userId: user.id }).save()
+            await new ClientProfile().fill({ userId: user.id }).save() // duplicate → throws
 
             return user
-        })).rejects.toThrow('Client profiles can only belong to client users')
+        })).rejects.toThrow()
 
         expect(await User.query().where({ email }).first()).toBeNull()
     })
 
-    it('enforces one role-appropriate profile per user', async () => {
+    it('allows a user to own both profiles but only one per role', async () => {
         const { user: client } = await createAccount('client')
-        const { user: creator } = await createAccount('creator')
 
+        // A second profile of the same role is rejected (unique user_id per profile table).
         await expect(new ClientProfile().fill({ userId: client.id }).save()).rejects.toThrow()
-        await expect(new CreatorProfile().fill({ userId: client.id }).save())
-            .rejects.toThrow('Creator profiles can only belong to creator users')
-        await expect(new ClientProfile().fill({ userId: creator.id }).save())
-            .rejects.toThrow('Client profiles can only belong to client users')
+
+        // The other-role profile is allowed — a User can own both (multi-account).
+        await new CreatorProfile().fill({ userId: client.id }).save()
+        expect(await CreatorProfile.query().where({ userId: client.id }).first()).toBeTruthy()
+
+        // ...but only one of that role, too.
+        await expect(new CreatorProfile().fill({ userId: client.id }).save()).rejects.toThrow()
     })
 
     it('persists onboarding and ignores cross-account ownership fields', async () => {
