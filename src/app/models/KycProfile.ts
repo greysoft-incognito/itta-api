@@ -1,5 +1,4 @@
 import { Model } from 'arkormx'
-import { User } from './User'
 
 export type KycTier = 0 | 1 | 2
 export type KycStatus = 'unverified' | 'pending' | 'verified' | 'rejected'
@@ -7,15 +6,17 @@ export type KycStatus = 'unverified' | 'pending' | 'verified' | 'rejected'
 /**
  * KycProfile
  *
- * A user's identity verification state. `tier` is the highest verified level;
- * `status`/`rejectionReason` reflect the latest attempt. Tier 1 holds identity
- * (NIN, selfie); Tier 2 adds bank (BVN) and address.
+ * Identity verification state owned by a runtime profile (ClientProfile or
+ * CreatorProfile) via a polymorphic `owner`. `tier` is the highest verified
+ * level; `status`/`rejectionReason` reflect the latest attempt. Tier 1 holds
+ * identity (NIN, selfie); Tier 2 adds bank (BVN) and address.
  */
 export class KycProfile extends Model {
     protected static table = 'kyc_profiles'
 
     declare id: string
-    declare userId: string
+    declare ownerType: string
+    declare ownerId: string
     declare tier: KycTier
     declare status: KycStatus
     declare legalName?: string | null
@@ -36,7 +37,8 @@ export class KycProfile extends Model {
     declare updatedAt: Date
 
     protected static columns = {
-        userId: 'user_id',
+        ownerType: 'owner_type',
+        ownerId: 'owner_id',
         legalName: 'legal_name',
         dateOfBirth: 'date_of_birth',
         ninStatus: 'nin_status',
@@ -48,7 +50,7 @@ export class KycProfile extends Model {
         rejectionReason: 'rejection_reason',
     }
 
-    user () {
-        return this.belongsTo(User, 'userId', 'id')
+    owner () {
+        return this.morphTo('owner', 'ownerType', 'ownerId')
     }
 }

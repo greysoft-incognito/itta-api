@@ -4,6 +4,7 @@ import { callTraitMethods, use } from '@arkstack/common/utils'
 import { User } from './User'
 import { ClientProfileFactory } from 'src/database/factories/ClientProfileFactory'
 import { Followable } from '@app/traits/Followable'
+import { KycProfile } from './KycProfile'
 import { Media } from './Media'
 import { BelongsToRelation } from 'arkormx/relationship'
 
@@ -48,6 +49,10 @@ export class ClientProfile extends use(Followable, Model) {
 
     avatarMedia (): BelongsToRelation<this, Media> {
         return this.belongsTo(Media, 'avatarMediaId', 'id')
+    }
+
+    kyc () {
+        return this.morphOne(KycProfile, 'owner', 'ownerId', 'ownerType')
     }
 
     async name (): Promise<Attribute<string, string>> {

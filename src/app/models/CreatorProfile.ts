@@ -5,6 +5,7 @@ import { Job } from './Job'
 import { User } from './User'
 import { CreatorProfileFactory } from 'src/database/factories/CreatorProfileFactory'
 import { Followable } from '@app/traits/Followable'
+import { KycProfile } from './KycProfile'
 import { Media } from './Media'
 import { MoneyCast } from './Casts/MoneyCast'
 import { BelongsToRelation } from 'arkormx/relationship'
@@ -56,6 +57,10 @@ export class CreatorProfile extends use(Followable, Model) {
 
     jobs () {
         return this.hasMany(Job, 'creatorId')
+    }
+
+    kyc () {
+        return this.morphOne(KycProfile, 'owner', 'ownerId', 'ownerType')
     }
 
     user () {

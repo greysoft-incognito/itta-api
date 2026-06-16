@@ -1,8 +1,12 @@
 import { KycProfile, KycStatus, KycTier } from '@app/models/KycProfile'
 
 import { BaseController } from '@controllers/BaseController'
+import { ClientProfile } from '@app/models/ClientProfile'
+import { CreatorProfile } from '@app/models/CreatorProfile'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
+
+type Profile = ClientProfile | CreatorProfile
 
 const NIN_RE = /^\d{11}$/
 const BVN_RE = /^2\d{10}$/
@@ -30,9 +34,10 @@ interface AccountKyc {
  * real provider (Smile ID/Dojah/VerifyMe) and can be swapped for an async webhook.
  */
 export default class KycController extends BaseController {
-    /** GET /me/kyc — current verification state. */
+    /** GET /me/kyc — current verification state for the active profile. */
     async show () {
-        const kyc = await KycProfile.query().where({ userId: this.user().id }).first()
+        const profile = await this.profile()
+        const kyc = await profile.kyc().first()
 
         return { status: 'success', message: 'OK', code: 200, data: this.view(kyc) }
     }
@@ -52,7 +57,8 @@ export default class KycController extends BaseController {
         }
 
         const user = this.user()
-        const kyc = await KycProfile.query().firstOrNew({ userId: user.id })
+        const profile = await this.profile()
+        const kyc = (await profile.kyc().first()) ?? profile.kyc().make()
         const rejected = String(data.nin).startsWith('0000')
         const now = new Date().toISOString()
 
@@ -77,7 +83,8 @@ export default class KycController extends BaseController {
     /** POST /me/kyc/tier-2 — submit pro verification (BVN, address). Requires Tier 1. */
     async submitTier2 () {
         const user = this.user()
-        const kyc = await KycProfile.query().where({ userId: user.id }).first()
+        const profile = await this.profile()
+        const kyc = await profile.kyc().first()
         if (!kyc || kyc.tier < 1 || kyc.status !== 'verified') {
             throw new RequestException('Complete Basic verification before applying for Pro.', 422)
         }
@@ -135,6 +142,14 @@ export default class KycController extends BaseController {
             bvn: kyc.bvn ?? null,
             businessAddress: kyc.businessAddress ?? null,
         }
+    }
+
+    /** The authenticated user's active runtime profile, which owns the KYC. */
+    private async profile (): Promise<Profile> {
+        const profile = await this.user().profile().first() as Profile | null
+        if (!profile) throw new RequestException('Set up your profile before verifying your identity.', 422)
+
+        return profile
     }
 
     private user (): User {

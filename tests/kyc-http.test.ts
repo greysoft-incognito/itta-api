@@ -8,14 +8,21 @@ import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
-const userIds: string[] = []
+const cleanups: Array<() => Promise<void>> = []
 
 async function user (role: 'client' | 'creator') {
     const model = await new User().fill({
         firstName: 'Kyc', lastName: role, email: `kyc-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
     }).save()
-    userIds.push(model.id)
+    // The runtime profile owns the KYC, so every user needs one (as register creates).
+    const profile = await model.profile().with('user').make().save()
+
+    cleanups.push(async () => {
+        await KycProfile.query().where({ ownerType: profile.constructor.name, ownerId: profile.id }).delete()
+        await profile.delete()
+        await User.query().where({ id: model.id }).delete()
+    })
 
     return { token: (await auth.create(model)).token, model }
 }
@@ -24,11 +31,8 @@ const TIER1 = { legalName: 'Ada Obi', dateOfBirth: '1995-04-02', nin: '123456789
 
 describe('KYC HTTP', () => {
     afterEach(async () => {
-        for (const id of userIds) {
-            await KycProfile.query().where({ userId: id }).delete()
-            await User.query().where({ id }).delete()
-        }
-        userIds.length = 0
+        for (const fn of cleanups) await fn()
+        cleanups.length = 0
     })
 
     it('defaults to unverified', async () => {
