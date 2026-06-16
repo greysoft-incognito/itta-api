@@ -34,15 +34,14 @@ export default class PreferenceController extends BaseController {
 
         const record = await UserPreference.query().firstOrNew({ userId: this.userId() })
 
-        const patch: Record<string, unknown> = {}
-        if (data.country != null) patch.country = String(data.country)
-        if (data.currency != null) patch.currency = String(data.currency)
-        if (data.language != null) patch.language = String(data.language)
-        if (VISIBILITIES.includes(data.visibility as ProfileVisibility)) patch.profileVisibility = data.visibility
-        if (typeof data.showMeasurements === 'boolean') patch.showMeasurements = data.showMeasurements
-        if (typeof data.allowMessages === 'boolean') patch.allowMessages = data.allowMessages
+        if (data.country != null) record.country = String(data.country)
+        if (data.currency != null) record.currency = String(data.currency)
+        if (data.language != null) record.language = String(data.language)
+        if (VISIBILITIES.includes(data.visibility as ProfileVisibility)) record.profileVisibility = data.visibility
+        if (typeof data.showMeasurements === 'boolean') record.showMeasurements = data.showMeasurements
+        if (typeof data.allowMessages === 'boolean') record.allowMessages = data.allowMessages
 
-        await record.fill(patch).save()
+        await record.save()
 
         return new UserPreferenceResource(record ?? {})
             .additional({ status: 'success', message: 'Preferences updated', code: 202 })

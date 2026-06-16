@@ -28,7 +28,8 @@ export default class AccountController extends BaseController {
         })
         await this.assertPassword(user, data.currentPassword)
 
-        await user.fill({ password: await Hash.make(data.password) }).save()
+        user.password = await Hash.make(data.password)
+        await user.save()
 
         return new EmptyResource({})
             .additional({ status: 'success', message: 'Password updated', code: 202 })
