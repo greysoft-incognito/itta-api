@@ -1,6 +1,6 @@
-import MessageController from 'src/app/http/controllers/MessageController'
+import MessageController from 'src/app/http/controllers/messaging/MessageController'
 import { Router } from '@arkstack/driver-express'
-import SyncController from 'src/app/http/controllers/SyncController'
+import SyncController from 'src/app/http/controllers/system/SyncController'
 import { auth } from '@arkstack/driver-express/middlewares'
 
 // Conversation threads. Static routes precede the context-addressed ones.

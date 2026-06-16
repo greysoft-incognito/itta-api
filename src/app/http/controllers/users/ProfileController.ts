@@ -1,5 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
-import ProfileResource from '../resources/ProfileResource'
+import ProfileResource from '../../resources/ProfileResource'
 import { User } from 'src/app/models/User'
 
 export default class ProfileController extends BaseController {

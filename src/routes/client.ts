@@ -1,5 +1,5 @@
-import ClientProfileController from 'src/app/http/controllers/ClientProfileController'
-import MeasurementController from 'src/app/http/controllers/MeasurementController'
+import ClientProfileController from 'src/app/http/controllers/social/ClientProfileController'
+import MeasurementController from 'src/app/http/controllers/users/MeasurementController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'

@@ -1,6 +1,6 @@
 import { AccountRequest, AccountRequestType } from '@app/models/AccountRequest'
 
-import AccountRequestResource from '../resources/AccountRequestResource'
+import AccountRequestResource from '../../resources/AccountRequestResource'
 import { BaseController } from '@controllers/BaseController'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { Hash } from '@arkstack/common'

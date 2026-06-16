@@ -1,4 +1,4 @@
-import FollowController from 'src/app/http/controllers/FollowController'
+import FollowController from 'src/app/http/controllers/social/FollowController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
 

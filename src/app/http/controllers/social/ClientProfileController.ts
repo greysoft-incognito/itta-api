@@ -1,6 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import PublicClientProfileCollection from '../resources/PublicClientProfileCollection'
+import PublicClientProfileCollection from '../../resources/PublicClientProfileCollection'
 import PublicClientProfileResource from 'src/app/http/resources/PublicClientProfileResource'
 import { perPage } from '@arkstack/common'
 

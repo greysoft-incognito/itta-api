@@ -1,4 +1,4 @@
-import PortfolioController from 'src/app/http/controllers/PortfolioController'
+import PortfolioController from 'src/app/http/controllers/social/PortfolioController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'

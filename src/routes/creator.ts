@@ -1,4 +1,4 @@
-import CreatorProfileController from 'src/app/http/controllers/CreatorProfileController'
+import CreatorProfileController from 'src/app/http/controllers/social/CreatorProfileController'
 import { Router } from '@arkstack/driver-express'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 

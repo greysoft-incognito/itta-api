@@ -1,7 +1,7 @@
 import { ProfileVisibility, UserPreference } from '@app/models/UserPreference'
 
 import { BaseController } from '@controllers/BaseController'
-import UserPreferenceResource from '../resources/UserPreferenceResource'
+import UserPreferenceResource from '../../resources/UserPreferenceResource'
 
 const VISIBILITIES: ProfileVisibility[] = ['public', 'followers']
 

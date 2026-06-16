@@ -1,6 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { Referral } from '@app/models/Referral'
-import ReferralCollection from '../resources/ReferralCollection'
+import ReferralCollection from '../../resources/ReferralCollection'
 import { perPage } from '@arkstack/common'
 
 /**

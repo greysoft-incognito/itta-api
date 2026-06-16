@@ -1,7 +1,7 @@
-import AddressController from 'src/app/http/controllers/AddressController'
-import CheckoutController from 'src/app/http/controllers/CheckoutController'
-import MarketplaceOrderController from 'src/app/http/controllers/MarketplaceOrderController'
-import PaymentController from 'src/app/http/controllers/PaymentController'
+import AddressController from 'src/app/http/controllers/commerce/AddressController'
+import CheckoutController from 'src/app/http/controllers/commerce/CheckoutController'
+import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
+import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
 

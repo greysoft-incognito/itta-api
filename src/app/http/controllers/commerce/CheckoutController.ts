@@ -5,7 +5,7 @@ import { BaseController } from '@controllers/BaseController'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
-import MarketplaceOrderCollection from '../resources/MarketplaceOrderCollection'
+import MarketplaceOrderCollection from '../../resources/MarketplaceOrderCollection'
 import { OrderLine } from '@app/models/OrderLine'
 import { RequestException } from '@arkstack/common'
 
