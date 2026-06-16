@@ -182,7 +182,7 @@ describe('Phase 1 identity contracts', () => {
                 onboardingCompleted: true,
             })
 
-        expect(updateResponse.status, updateResponse.text).toBe(200)
+        expect(updateResponse.status, updateResponse.text).toBe(202)
 
         const profile = await ClientProfile.query().where({ userId: user.id }).firstOrFail()
         const untouchedOtherProfile = await ClientProfile.query().findOrFail(otherProfile.id)
@@ -219,7 +219,7 @@ describe('Phase 1 identity contracts', () => {
                 verified: true,
             })
 
-        expect(updateResponse.status, updateResponse.text).toBe(200)
+        expect(updateResponse.status, updateResponse.text).toBe(202)
 
         const after = await CreatorProfile.query().findOrFail(before.id)
 

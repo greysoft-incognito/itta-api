@@ -41,7 +41,7 @@ describe('User preferences HTTP', () => {
 
         const updated = await apiRequest(app).put('/api/me/preferences').auth(token)
             .send({ language: 'Yorùbá', visibility: 'followers', showMeasurements: true })
-        expect(updated.status).toBe(200)
+        expect(updated.status).toBe(202)
         expect(updated.body.data.region.language).toBe('Yorùbá')
         expect(updated.body.data.region.currency).toBe('NGN') // untouched
         expect(updated.body.data.privacy).toMatchObject({ visibility: 'followers', showMeasurements: true, allowMessages: true })
@@ -57,7 +57,7 @@ describe('User preferences HTTP', () => {
 
         const res = await apiRequest(app).put('/api/me/preferences').auth(token)
             .send({ visibility: 'everyone' })
-        expect(res.status).toBe(200)
+        expect(res.status).toBe(202)
         expect(res.body.data.privacy.visibility).toBe('public') // unchanged default
     })
 })

@@ -58,7 +58,7 @@ export default class ProfileController extends BaseController {
         return new ProfileResource(user.getAttribute('profile')!).additional({
             status: 'success',
             message: 'Profile updated successfully',
-            code: 200,
-        })
+            code: 202,
+        }).response().setStatusCode(202)
     }
 }

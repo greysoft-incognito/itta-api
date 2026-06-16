@@ -46,6 +46,8 @@ export default class PreferenceController extends BaseController {
 
         return new UserPreferenceResource(record ?? {})
             .additional({ status: 'success', message: 'Preferences updated', code: 202 })
+            .response()
+            .setStatusCode(202)
     }
 
     private userId (): string {
