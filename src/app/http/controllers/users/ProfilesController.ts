@@ -1,3 +1,5 @@
+import AccountProfileCollection from '../../resources/AccountProfileCollection'
+import AccountProfileResource from '../../resources/AccountProfileResource'
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
@@ -22,18 +24,22 @@ export default class ProfilesController extends BaseController {
         const user = await this.user().load(['clientProfile', 'creatorProfile'])
         const [client, creator] = [user.getAttribute('clientProfile'), user.getAttribute('creatorProfile')]
 
-        return {
+        for (const [role, profile] of [['client', client], ['creator', creator]] as const) {
+            if (profile) {
+                profile.setAttribute('user', user)
+                profile.setAttribute('role', role)
+            }
+        }
+
+        return new AccountProfileCollection([
+            client!,
+            creator!
+        ].filter(Boolean)).additional({
+            activeRole: user.role,
             status: 'success',
             message: 'OK',
             code: 200,
-            data: {
-                activeRole: user.role,
-                profiles: [
-                    ...(client ? [this.view(client, 'client', user)] : []),
-                    ...(creator ? [this.view(creator, 'creator', user)] : []),
-                ],
-            },
-        }
+        })
     }
 
     /** POST /me/profiles — create the other-role profile for this user. */
@@ -60,7 +66,14 @@ export default class ProfilesController extends BaseController {
         } as never)
         await profile.save()
 
-        return { status: 'success', message: `${role} profile created`, code: 201, data: this.view(profile, role, user) }
+        profile.setAttribute('user', user)
+        profile.setAttribute('role', role)
+
+        return new AccountProfileResource(profile).additional({
+            status: 'success',
+            message: `${role} profile created`,
+            code: 201
+        }).response().setStatusCode(201)
     }
 
     /** POST /me/profiles/switch — make an owned profile the active one. */
@@ -75,28 +88,6 @@ export default class ProfilesController extends BaseController {
         await user.fill({ role }).save()
 
         return { status: 'success', message: `Switched to ${role}`, code: 200, data: { activeRole: role } }
-    }
-
-    private view (profile: Profile, role: Role, user: User) {
-        const base = {
-            role,
-            id: profile.id,
-            name: `${user.firstName} ${user.lastName}`.trim(),
-            location: profile.getAttribute('location') ?? null,
-            onboardingCompleted: !!profile.getAttribute('onboardingCompletedAt'),
-        }
-        if (role === 'creator') {
-            return {
-                ...base,
-                specialisms: profile.getAttribute('specialisms') ?? [],
-                bio: profile.getAttribute('bio') ?? null,
-                startingPrice: profile.getAttribute('startingPrice') ?? null,
-                rating: Number(profile.getAttribute('rating') ?? 0),
-                verified: !!profile.getAttribute('verified'),
-            }
-        }
-
-        return base
     }
 
     private user (): User {

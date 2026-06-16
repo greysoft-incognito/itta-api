@@ -37,8 +37,8 @@ describe('User profiles (multi-account) HTTP', () => {
 
         const before = await apiRequest(app).get('/api/me/profiles').auth(token)
         expect(before.status).toBe(200)
-        expect(before.body.data.activeRole).toBe('client')
-        expect(before.body.data.profiles).toHaveLength(1)
+        expect(before.body.activeRole).toBe('client')
+        expect(before.body.data).toHaveLength(1)
 
         // Link a creator profile.
         const created = await apiRequest(app).post('/api/me/profiles').auth(token)
@@ -47,13 +47,13 @@ describe('User profiles (multi-account) HTTP', () => {
         expect(created.body.data).toMatchObject({ role: 'creator', specialisms: ['agbada'] })
 
         const both = await apiRequest(app).get('/api/me/profiles').auth(token)
-        expect(both.body.data.profiles.map((p: { role: string }) => p.role).sort()).toEqual(['client', 'creator'])
+        expect(both.body.data.map((p: { role: string }) => p.role).sort()).toEqual(['client', 'creator'])
 
         // Switch active role; a fresh request sees it (role is read per request).
         const switched = await apiRequest(app).post('/api/me/profiles/switch').auth(token).send({ role: 'creator' })
         expect(switched.body.data.activeRole).toBe('creator')
         const after = await apiRequest(app).get('/api/me/profiles').auth(token)
-        expect(after.body.data.activeRole).toBe('creator')
+        expect(after.body.activeRole).toBe('creator')
     })
 
     it('rejects duplicate profiles and switching to one you do not have', async () => {

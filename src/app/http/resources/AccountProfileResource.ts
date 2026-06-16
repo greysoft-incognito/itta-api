@@ -10,6 +10,27 @@ export default class AccountProfileResource extends Resource {
      * @memberof AccountProfileResource
      */
     data () {
-        return this.toObject()
+        // The owning controller stamps `role` on the profile (profiles have no role column).
+        const role = this.role
+        const base = {
+            role,
+            id: this.id,
+            name: `${this.user.firstName} ${this.user.lastName}`.trim(),
+            location: this.location ?? null,
+            onboardingCompleted: !!this.onboardingCompletedAt,
+        }
+
+        if (role === 'creator') {
+            return {
+                ...base,
+                specialisms: this.specialisms ?? [],
+                bio: this.bio ?? null,
+                startingPrice: this.startingPrice ?? null,
+                rating: Number(this.rating ?? 0),
+                verified: !!this.verified,
+            }
+        }
+
+        return base
     }
 }
