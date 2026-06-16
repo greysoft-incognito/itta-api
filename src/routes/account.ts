@@ -3,6 +3,7 @@ import ActivityController from 'src/app/http/controllers/users/ActivityControlle
 import AvatarController from 'src/app/http/controllers/users/AvatarController'
 import GamificationController from 'src/app/http/controllers/users/GamificationController'
 import KycController from 'src/app/http/controllers/users/KycController'
+import TwoFactorController from 'src/app/http/controllers/users/TwoFactorController'
 import EntitlementController from 'src/app/http/controllers/users/EntitlementController'
 import NotificationController from 'src/app/http/controllers/users/NotificationController'
 import PreferenceController from 'src/app/http/controllers/users/PreferenceController'
@@ -54,6 +55,12 @@ Router.middleware([auth], () => {
   Router.get('/me/kyc', [KycController, 'show'])
   Router.post('/me/kyc/tier-1', [KycController, 'submitTier1'])
   Router.post('/me/kyc/tier-2', [KycController, 'submitTier2'])
+
+  // 2FA enrollment from settings (login-time challenge already lives on /auth).
+  Router.get('/me/2fa', [TwoFactorController, 'status'])
+  Router.post('/me/2fa/setup', [TwoFactorController, 'setup'])
+  Router.post('/me/2fa/enable', [TwoFactorController, 'enable'])
+  Router.delete('/me/2fa', [TwoFactorController, 'disable'])
 
   // Gamification — server-owned profile; the engine applies the canonical rules.
   Router.get('/me/gamification/config', [GamificationController, 'config'])
