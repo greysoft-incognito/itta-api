@@ -18,14 +18,7 @@ interface NotifyInput {
  * creating a duplicate (and so never inflates unread counts).
  */
 export async function notify (input: NotifyInput): Promise<UserNotification> {
-    if (input.dedupeKey) {
-        const existing = await UserNotification.query()
-            .where({ userId: input.userId, dedupeKey: input.dedupeKey })
-            .first()
-        if (existing) return existing
-    }
-
-    return new UserNotification().fill({
+    const values = {
         userId: input.userId,
         type: input.type,
         title: input.title,
@@ -33,7 +26,14 @@ export async function notify (input: NotifyInput): Promise<UserNotification> {
         actionLink: input.actionLink ?? null,
         meta: input.meta ?? null,
         dedupeKey: input.dedupeKey ?? null,
-    }).save()
+    }
+
+    // With a dedupeKey, a repeat emission returns the existing row instead of a duplicate.
+    if (input.dedupeKey) {
+        return UserNotification.query().firstOrCreate({ userId: input.userId, dedupeKey: input.dedupeKey }, values)
+    }
+
+    return new UserNotification().fill(values).save()
 }
 
 interface ActivityInput {
@@ -48,14 +48,7 @@ interface ActivityInput {
 
 /** Record an activity event idempotently (see {@link notify}). */
 export async function recordActivity (input: ActivityInput): Promise<Activity> {
-    if (input.dedupeKey) {
-        const existing = await Activity.query()
-            .where({ userId: input.userId, dedupeKey: input.dedupeKey })
-            .first()
-        if (existing) return existing
-    }
-
-    return new Activity().fill({
+    const values = {
         userId: input.userId,
         type: input.type,
         title: input.title,
@@ -63,5 +56,11 @@ export async function recordActivity (input: ActivityInput): Promise<Activity> {
         icon: input.icon ?? null,
         meta: input.meta ?? null,
         dedupeKey: input.dedupeKey ?? null,
-    }).save()
+    }
+
+    if (input.dedupeKey) {
+        return Activity.query().firstOrCreate({ userId: input.userId, dedupeKey: input.dedupeKey }, values)
+    }
+
+    return new Activity().fill(values).save()
 }

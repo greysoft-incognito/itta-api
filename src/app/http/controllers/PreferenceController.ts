@@ -32,8 +32,7 @@ export default class PreferenceController extends BaseController {
             allowMessages: ['nullable', 'boolean'],
         })
 
-        const record = await UserPreference.query().where({ userId: this.userId() }).first()
-            ?? new UserPreference().fill({ userId: this.userId() })
+        const record = await UserPreference.query().firstOrNew({ userId: this.userId() })
 
         const patch: Record<string, unknown> = {}
         if (data.country != null) patch.country = String(data.country)

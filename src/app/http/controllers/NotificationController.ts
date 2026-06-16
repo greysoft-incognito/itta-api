@@ -73,9 +73,7 @@ export default class NotificationController extends BaseController {
         const data = await this.validate({ preferences: ['required', 'object'] })
         const sanitized = this.sanitize(data.preferences as NotificationPreferences)
 
-        const existing = await NotificationPreference.query().where({ userId: this.userId() }).first()
-        if (existing) await existing.fill({ preferences: sanitized }).save()
-        else await new NotificationPreference().fill({ userId: this.userId(), preferences: sanitized }).save()
+        await NotificationPreference.query().updateOrCreate({ userId: this.userId() }, { preferences: sanitized })
 
         return { status: 'success', message: 'Preferences updated', code: 200, data: sanitized }
     }

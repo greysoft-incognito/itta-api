@@ -2,6 +2,7 @@ import { AccountRequest, AccountRequestType } from '@app/models/AccountRequest'
 
 import AccountRequestResource from '../resources/AccountRequestResource'
 import { BaseController } from '@controllers/BaseController'
+import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { Hash } from '@arkstack/common'
 import { QuickActions } from 'src/core/notifications/actions'
 import { RequestException } from '@arkstack/common'
@@ -29,8 +30,7 @@ export default class AccountController extends BaseController {
 
         await user.fill({ password: await Hash.make(data.password) }).save()
 
-
-        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+        return new EmptyResource({})
             .additional({ status: 'success', message: 'Password updated', code: 202 })
             .response()
             .setStatusCode(202)
@@ -49,7 +49,7 @@ export default class AccountController extends BaseController {
         await user.fill({ email: data.email, emailVerifiedAt: null }).save()
         await QuickActions.initVerify(user, 'email')
 
-        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+        return new EmptyResource({})
             .additional({ status: 'success', message: 'Email updated — check your inbox to verify it', code: 202 })
             .response()
             .setStatusCode(202)
@@ -68,7 +68,7 @@ export default class AccountController extends BaseController {
         await user.fill({ phone: data.phone, phoneVerifiedAt: null }).save()
         await QuickActions.initVerify(user, 'sms')
 
-        return new AccountRequestResource((await this.latest('data-export')) ?? {})
+        return new EmptyResource({})
             .additional({ status: 'success', message: 'Phone updated — check your messages to verify it', code: 202 })
             .response()
             .setStatusCode(202)
@@ -100,10 +100,12 @@ export default class AccountController extends BaseController {
         await this.assertPassword(user, data.currentPassword)
 
         const open = await this.openRequest('account-deletion')
-        if (open) new AccountRequestResource(open ?? {})
-            .additional({ status: 'success', message: 'Deletion already scheduled', code: 200 })
-            .response()
-            .setStatusCode(202)
+        if (open) {
+            return new AccountRequestResource(open)
+                .additional({ status: 'success', message: 'Deletion already scheduled', code: 202 })
+                .response()
+                .setStatusCode(202)
+        }
 
         const scheduledFor = new Date(Date.now() + DELETION_GRACE_DAYS * 86_400_000).toISOString()
         const record = await new AccountRequest()
@@ -122,16 +124,16 @@ export default class AccountController extends BaseController {
 
         await open.fill({ status: 'cancelled' }).save()
 
-        return new AccountRequestResource(open ?? {})
-            .additional({ status: 'success', message: 'Account deletion cancelled', code: 200 })
+        return new AccountRequestResource(open)
+            .additional({ status: 'success', message: 'Account deletion cancelled', code: 202 })
             .response()
-            .setStatusCode(200)
+            .setStatusCode(202)
     }
 
     /** GET /me/deletion — latest deletion request, if any. */
     async deletionStatus () {
         return new AccountRequestResource((await this.latest('account-deletion')) ?? {})
-            .additional({ status: 'success', message: 'OK m.bjlgc', code: 200 })
+            .additional({ status: 'success', message: 'OK', code: 200 })
             .response()
             .setStatusCode(200)
     }
@@ -159,20 +161,6 @@ export default class AccountController extends BaseController {
             .where({ userId: this.user().id, type })
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .first()
-    }
-
-    private view (record: AccountRequest | null) {
-        if (!record) return null
-
-        return {
-            id: record.id,
-            type: record.type,
-            status: record.status,
-            scheduledFor: record.scheduledFor ?? null,
-            completedAt: record.completedAt ?? null,
-            downloadUrl: record.downloadUrl ?? null,
-            createdAt: record.createdAt,
-        }
     }
 
     private user (): User {

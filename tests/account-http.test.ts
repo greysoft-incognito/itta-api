@@ -40,7 +40,7 @@ describe('Account security + lifecycle HTTP', () => {
 
         const ok = await apiRequest(app).put('/api/me/password').auth(token)
             .send({ currentPassword: 'password123', password: 'newpassword456' })
-        expect(ok.status).toBe(200)
+        expect(ok.status).toBe(202)
 
         const fresh = await User.query().findOrFail(u.id)
         expect(await Hash.verify('newpassword456', fresh.password)).toBe(true)
@@ -53,7 +53,7 @@ describe('Account security + lifecycle HTTP', () => {
 
         const res = await apiRequest(app).put('/api/me/email').auth(token)
             .send({ email: newEmail, currentPassword: 'password123' })
-        expect(res.status).toBe(200)
+        expect(res.status).toBe(202)
 
         const fresh = await User.query().findOrFail(u.id)
         expect(fresh.email).toBe(newEmail)
@@ -86,7 +86,7 @@ describe('Account security + lifecycle HTTP', () => {
         expect(scheduled.body.data.scheduledFor).toBeTruthy()
 
         const cancelled = await apiRequest(app).delete('/api/me/deletion').auth(token)
-        expect(cancelled.status).toBe(200)
+        expect(cancelled.status).toBe(202)
         expect(cancelled.body.data.status).toBe('cancelled')
 
         const status = await apiRequest(app).get('/api/me/deletion').auth(token)
