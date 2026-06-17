@@ -36,8 +36,12 @@ export default class CreatorProfileController extends BaseController {
     async show () {
         const viewerId = this.ctx.req.user?.id
 
+        // Resolve by creator-profile id OR owning user id: content resources
+        // (designs/catalogs/fabrics) reference their creator by USER id, while the
+        // browse/follow surfaces use the profile id. Accept either.
+        const key = String(this.params.creator)
         const profile = await CreatorProfile.query()
-            .where({ id: String(this.params.creator) })
+            .whereRaw('"id" = ? or "user_id" = ?', [key, key])
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
             .with({
                 jobs: q => q.where({ status: 'completed' }),
