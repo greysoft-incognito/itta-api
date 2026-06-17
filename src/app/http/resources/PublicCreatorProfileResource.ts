@@ -11,6 +11,7 @@ export default class PublicCreatorProfileResource extends Resource {
 
         return {
             id: this.id,
+            username: this.username ?? null,
             role: 'creator',
             fashionId: user?.getAttribute('fashionId')?.value ?? null,
             name: user?.getAttribute('name') ?? null,

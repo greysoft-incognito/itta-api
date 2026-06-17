@@ -111,7 +111,7 @@ export default class DesignController extends BaseController {
      */
     @Bind()
     async show (design: Design) {
-        await design.load('fashionId')
+        await design.load(['fashionId', 'user.creatorProfile'])
 
         const viewerId = this.ctx.req.user?.id
         const locked = Boolean(design.isPremium)

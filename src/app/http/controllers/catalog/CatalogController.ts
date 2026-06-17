@@ -49,7 +49,7 @@ export default class CatalogController extends BaseController {
     @Bind()
     async show (catalog: Catalog) {
         await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
-        await catalog.load('fashionId')
+        await catalog.load(['fashionId', 'user.creatorProfile'])
 
         const locked = await this.isLocked(catalog)
         catalog.setAttribute('locked', locked)

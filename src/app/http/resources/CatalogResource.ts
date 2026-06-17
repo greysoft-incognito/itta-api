@@ -18,10 +18,16 @@ export default class CatalogResource extends Resource {
         const relation = this.designs
         const designs = relation?.all?.() ?? relation ?? null
 
+        // Owning creator's public handle, when `user.creatorProfile` is loaded.
+        const owner = this.resource.getAttribute?.('user') as { getAttribute?: (k: string) => any } | undefined
+        const creatorProfile = owner?.getAttribute?.('creatorProfile') as { getAttribute?: (k: string) => any, username?: string } | undefined
+        const creatorUsername = (creatorProfile?.getAttribute?.('username') ?? creatorProfile?.username ?? null) as string | null
+
         return {
             id: this.id,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             creatorId: this.userId,
+            creatorUsername,
             name: this.name,
             visibility: this.visibility ?? 'public',
             // `locked` is true for a premium catalog the viewer can't access;

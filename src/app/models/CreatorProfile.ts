@@ -13,6 +13,7 @@ import { BelongsToRelation } from 'arkormx/relationship'
 export class CreatorProfile extends use(Followable, Model) {
     declare id: string
     declare userId: string
+    declare username: string | null
     declare location: string | null
     declare avatarMediaId: string | null
     declare specialisms: string[]
@@ -53,7 +54,31 @@ export class CreatorProfile extends use(Followable, Model) {
                 ?? await User.query().find(profile.userId)
 
             if (!user) throw new Error('A creator profile must belong to a user')
+
+            // Assign a unique public handle if one wasn't provided.
+            if (!profile.getAttribute('username')) {
+                const name = String(user.getAttribute('name') ?? '')
+                profile.setAttribute('username', await CreatorProfile.generateUsername(name))
+            }
         })
+    }
+
+    /** Slug a display name into a handle base (lowercase alphanumeric). */
+    private static slugifyHandle (name: string): string {
+        return (name || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'creator'
+    }
+
+    /** A unique handle derived from a name, suffixing a number on collision. */
+    static async generateUsername (name: string): Promise<string> {
+        const base = this.slugifyHandle(name)
+        let candidate = base
+        let n = 2
+
+        while (await CreatorProfile.query().where({ username: candidate }).first()) {
+            candidate = `${base}${n++}`
+        }
+
+        return candidate
     }
 
     jobs () {
