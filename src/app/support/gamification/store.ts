@@ -19,15 +19,31 @@ function rowFrom (profile: GamificationProfile) {
     }
 }
 
+/**
+ * Find the user's profile row, seeding one on first access. Resilient to a
+ * concurrent insert: if the create races another request (unique violation on
+ * `user_id`), the existing row is re-fetched instead of surfacing the error.
+ * Callers run this inside {@link withUserLock} so same-node concurrency is
+ * already serialized; the re-fetch additionally covers cross-node/restart races.
+ */
+async function loadOrCreateModel (userId: string, role: GamificationRole): Promise<ProfileModel> {
+    const existing = await ProfileModel.query().where({ userId }).first()
+    if (existing) return existing
+
+    try {
+        return await new ProfileModel().fill(rowFrom(seedProfile(userId, role))).save()
+    } catch (error) {
+        const raced = await ProfileModel.query().where({ userId }).first()
+        if (raced) return raced
+        throw error
+    }
+}
+
 /** Load a user's profile, seeding (and persisting) a fresh one on first access. */
 export async function ensureProfile (userId: string, role: GamificationRole): Promise<{ model: ProfileModel, profile: GamificationProfile }> {
-    const existing = await ProfileModel.query().where({ userId }).first()
-    if (existing) return { model: existing, profile: existing.getAttribute('profile') as GamificationProfile }
+    const model = await withUserLock(userId, () => loadOrCreateModel(userId, role))
 
-    const profile = seedProfile(userId, role)
-    const model = await new ProfileModel().fill(rowFrom(profile)).save()
-
-    return { model, profile }
+    return { model, profile: model.getAttribute('profile') as GamificationProfile }
 }
 
 /** Persist an engine-produced profile back onto its row, syncing the headline columns. */
@@ -74,8 +90,7 @@ export async function mutateProfile (
     mutate: (current: GamificationProfile) => GamificationProfile,
 ): Promise<GamificationProfile> {
     return withUserLock(userId, async () => {
-        const existing = await ProfileModel.query().where({ userId }).first()
-        const model = existing ?? await new ProfileModel().fill(rowFrom(seedProfile(userId, role))).save()
+        const model = await loadOrCreateModel(userId, role)
         const next = mutate(model.getAttribute('profile') as GamificationProfile)
         await model.fill(rowFrom(next)).save()
 
