@@ -43,6 +43,20 @@ export default class BidController extends BaseController {
     }
 
     /**
+     * Shortlisted bids across all of the authenticated client's own posts —
+     * the client's "shortlist" surface (no per-post scoping).
+     */
+    async shortlisted () {
+        const user = this.ctx.req.user!
+        const postIds = (await SewRequest.query().where({ userId: user.id }).get()).all().map(p => p.id)
+        const bids = postIds.length
+            ? await Bid.query().whereIn('postId', postIds).where({ status: 'shortlisted' }).orderBy({ id: 'desc' }).get()
+            : []
+
+        return new BidCollection(bids).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
+    /**
      * Place a bid on an open post. Enforces the post's eligibility gates and one
      * active bid per creator; the creator identity is snapshotted onto the bid.
      *

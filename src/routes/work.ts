@@ -27,6 +27,7 @@ Router.middleware(client, () => {
 Router.get('/sew-posts/:sewRequest', [SewRequestController, 'show'], [optionalAuth])
 
 // Bids: post-scoped listing/placing, plus owner/creator commands.
+Router.get('/me/shortlisted-bids', [BidController, 'shortlisted'], client)
 Router.get('/sew-posts/:sewRequest/bids', [BidController, 'index'], [auth])
 Router.post('/sew-posts/:sewRequest/bids', [BidController, 'create'], creator)
 Router.middleware([auth], () => {
