@@ -14,10 +14,6 @@ import { json } from './IttaDemoSeederSupport'
 
 const POST_COUNT = 5
 
-function isoDate (offsetDays: number): string {
-    return new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10)
-}
-
 /**
  * Public sew posts, bids, and the orders that come from accepting them — between
  * the faker population (queried by role). All content is faker-generated; only
@@ -86,36 +82,25 @@ export class IttaDemoWorkSeeder extends Seeder {
         client: User,
     ): Promise<void> {
         const creator = creatorProfile.getAttribute('user') as User
-        const completed = faker.datatype.boolean()
-        const durationDays = Number(bid.getAttribute('estimatedDays') ?? 14)
-        const startDate = isoDate(-faker.number.int({ min: 10, max: 40 }))
-        const dueDate = isoDate(completed ? -faker.number.int({ min: 1, max: 5 }) : faker.number.int({ min: 5, max: 20 }))
-        const currentStage = completed ? 'review-rating' : 'sewing-in-progress'
 
+        // The factory generates the whole order state (status, dates, stage,
+        // progress, delivery). We only wire the relationships + party names.
         const order = await Job.factory<JobFactory>().create({
-            status: completed ? 'completed' : 'active',
-            price: Number(bid.getAttribute('amount') ?? 0),
             postId: post.id,
-            startDate,
-            dueDate,
-            hardStopDate: dueDate,
-            progress: completed ? 100 : faker.number.int({ min: 20, max: 80 }),
-            currentStage,
-            promisedDate: dueDate,
-            originalPromisedDate: dueDate,
-            etaDays: durationDays,
-            deliveredDate: completed ? dueDate : null,
-            clientName: String(client.getAttribute('name') ?? ''),
-            creatorName: String(creator.getAttribute('name') ?? ''),
-            durationDays,
             selectedBidId: bid.id,
             clientId: clientProfile.id,
             creatorId: creatorProfile.id,
-            progressUpdates: json(completed ? [{ preset: 'Delivered and completed', createdAt: dueDate }] : []),
+            clientName: String(client.getAttribute('name') ?? ''),
+            creatorName: String(creator.getAttribute('name') ?? ''),
         } as never)
 
         await bid.fill({ status: 'accepted' }).save()
-        await this.seedMilestones(order.id, stageIndex(currentStage), startDate, dueDate)
+        await this.seedMilestones(
+            order.id,
+            stageIndex(String(order.getAttribute('currentStage'))),
+            String(order.getAttribute('startDate')),
+            String(order.getAttribute('dueDate')),
+        )
     }
 
     /** Create the ordered milestone set, marking those up to `reachedThrough` reached. */
