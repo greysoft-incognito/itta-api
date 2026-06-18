@@ -56,6 +56,7 @@ export default class ReviewController extends BaseController {
             rating: ['required', 'integer', 'min:1', 'max:5'],
             body: ['required', 'string', 'min:10'],
             garmentTag: ['nullable', 'string'],
+            photos: ['nullable', 'array'],
         })
 
         const client = await User.query().find(this.ctx.req.user!.id)
@@ -69,6 +70,7 @@ export default class ReviewController extends BaseController {
             rating: data.rating,
             body: data.body,
             garmentTag: data.garmentTag ?? null,
+            photos: Array.isArray(data.photos) ? data.photos.map(String) : [],
         }).save()
 
         await awardGamification(this.ctx.req.user!.id, { type: 'review-left', key: `review-left:${review.id}` })

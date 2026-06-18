@@ -125,6 +125,7 @@ export default class OrderController extends BaseController {
     private withRelations<T> (query: QueryBuilder<T>) {
         return query
             .with('fashionId' as never)
+            .with('review' as never)
             .with({ milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }) } as never)
     }
 
@@ -132,6 +133,7 @@ export default class OrderController extends BaseController {
         await order.load('fashionId')
         await order.load({ milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }) } as never)
         await order.load('extensions')
+        await order.load('review')
 
         return order
     }

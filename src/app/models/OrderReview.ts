@@ -1,4 +1,4 @@
-import { Model } from 'arkormx'
+import { CastMap, Model } from 'arkormx'
 
 /**
  * OrderReview
@@ -18,8 +18,13 @@ export class OrderReview extends Model {
     declare body: string
     declare garmentTag?: string | null
     declare creatorReply?: string | null
+    declare photos?: string[]
     declare createdAt: Date
     declare updatedAt: Date
+
+    protected override casts: CastMap = {
+        photos: 'json',
+    }
 
     protected static columns = {
         orderId: 'order_id',

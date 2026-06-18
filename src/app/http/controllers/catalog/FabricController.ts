@@ -17,7 +17,7 @@ export default class FabricController extends BaseController {
     async index ({ req }: HttpContext) {
         const userId = req.user?.id
         const query = Fabric.query()
-            .with(['user', 'fashionId'])
+            .with(['user', 'fashionId', 'listing'])
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
@@ -40,7 +40,7 @@ export default class FabricController extends BaseController {
      */
     @Bind()
     async show (fabric: Fabric) {
-        await fabric.load(['fashionId', 'user'])
+        await fabric.load(['fashionId', 'user', 'listing'])
 
         return new FabricResource(fabric).additional({
             status: 'success',
@@ -77,7 +77,7 @@ export default class FabricController extends BaseController {
             }).save()
         })
 
-        await fabric.load(['fashionId', 'user'])
+        await fabric.load(['fashionId', 'user', 'listing'])
 
         return new FabricResource(fabric).additional({
             status: 'success',
@@ -111,7 +111,7 @@ export default class FabricController extends BaseController {
             description: ['nullable', 'string'],
         })
         await fabric.fill(data).save()
-        await fabric.load(['fashionId', 'user'])
+        await fabric.load(['fashionId', 'user', 'listing'])
 
         return new FabricResource(fabric).additional({
             status: 'success',

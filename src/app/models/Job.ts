@@ -6,6 +6,7 @@ import { JobFactory } from 'src/database/factories/JobFactory'
 import { MoneyCast } from './Casts/MoneyCast'
 import { OrderExtension } from './OrderExtension'
 import { OrderMilestone } from './OrderMilestone'
+import { OrderReview } from './OrderReview'
 
 export type OrderStatus = 'active' | 'completed' | 'disputed' | 'cancelled'
 
@@ -60,5 +61,9 @@ export class Job extends use(HasFashionId, Model) {
 
     extensions () {
         return this.hasMany(OrderExtension, 'orderId', 'id')
+    }
+
+    review () {
+        return this.hasOne(OrderReview, 'orderId', 'id')
     }
 }

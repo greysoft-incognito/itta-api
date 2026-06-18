@@ -28,6 +28,8 @@ export default class OrderResource extends Resource {
             price: this.price ?? null,
             status: this.status,
             currentStage: this.currentStage ?? 'request-accepted',
+            // Whether the client has already left a review (drives the review CTA).
+            reviewed: Boolean(this.resource.getAttribute?.('review')),
             milestones: milestones.map(milestone => this.milestoneData(milestone)),
             startedAt: this.startDate ?? null,
             etaDays: this.etaDays ?? null,

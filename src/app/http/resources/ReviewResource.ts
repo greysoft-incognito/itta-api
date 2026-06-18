@@ -14,8 +14,10 @@ export default class ReviewResource extends Resource {
             clientName: this.clientName ?? null,
             clientInitials: this.clientInitials ?? null,
             rating: Number(this.rating ?? 0),
-            body: this.body,
+            // `body` is a private member on resora's Resource base — read via the model.
+            body: this.resource.getAttribute('body'),
             garmentTag: this.garmentTag ?? null,
+            photos: this.photos ?? [],
             creatorReply: this.creatorReply ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
