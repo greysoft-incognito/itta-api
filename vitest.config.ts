@@ -34,6 +34,11 @@ export default defineConfig({
     test: {
         environment: 'node',
         include: ['tests/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
+        // Seed the demo population once, in isolation, before any worker starts.
+        globalSetup: ['./tests/setup/global-seed.ts'],
+        // Tests share one Postgres DB; run files serially so concurrent creates/
+        // deletes in different files can't interfere (the suite was flaky otherwise).
+        fileParallelism: false,
         env: {
             NODE_ENV: 'test',
             VERBOSITY: '0'

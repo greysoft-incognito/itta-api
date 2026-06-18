@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Bid } from 'src/app/models/Bid'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { SewRequest } from 'src/app/models/SewRequest'
@@ -11,30 +12,29 @@ import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
 const postIds: string[] = []
-const clientIds: string[] = []
+const userIds: string[] = []
 
 async function freshClient () {
     const user = await new User().fill({
-        firstName: 'Posty', lastName: 'Client',
+        firstName: 'Posty', lastName: `Client ${randomUUID().slice(0, 8)}`,
         email: `post-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role: 'client',
     }).save()
-    clientIds.push(user.id)
+    userIds.push(user.id)
 
     return (await auth.create(user)).token
 }
 
-// auth.create issues a JWT keyed on (sub, iat-seconds); re-creating for the same
-// seeded user within a second yields an identical token (unique-violation). Cache
-// one token per creator for the whole file.
-const tokenCache = new Map<string, string>()
-async function seededCreatorToken (email: string) {
-    if (tokenCache.has(email)) return tokenCache.get(email)!
-    const user = await User.query().where({ email }).firstOrFail()
-    const token = (await auth.create(user)).token
-    tokenCache.set(email, token)
+async function freshCreator () {
+    const user = await new User().fill({
+        firstName: 'Bid', lastName: `Maker ${randomUUID().slice(0, 8)}`,
+        email: `bid-${randomUUID()}@example.com`,
+        password: await Hash.make('password123'), role: 'creator',
+    }).save()
+    userIds.push(user.id)
+    await new CreatorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
 
-    return token
+    return (await auth.create(user)).token
 }
 
 describe('Public sew posts + bidding HTTP', () => {
@@ -44,14 +44,14 @@ describe('Public sew posts + bidding HTTP', () => {
             await Bid.query().where({ postId: id }).delete()
             await SewRequest.query().where({ id }).delete()
         }
-        for (const id of clientIds) await User.query().where({ id }).delete()
-        postIds.length = clientIds.length = 0
+        for (const id of userIds) await User.query().where({ id }).delete()
+        postIds.length = userIds.length = 0
     })
 
     it('runs the post → bid → accept lifecycle transactionally', async () => {
         const client = await freshClient()
-        const esther = await seededCreatorToken('esther@example.com')
-        const kelechi = await seededCreatorToken('kelechi@example.com')
+        const esther = await freshCreator()
+        const kelechi = await freshCreator()
 
         // create a public post
         const created = await apiRequest(app).post('/api/sew-posts').auth(client).send({
@@ -129,7 +129,7 @@ describe('Public sew posts + bidding HTTP', () => {
 
     it('enforces bid gates and authorization', async () => {
         const client = await freshClient()
-        const esther = await seededCreatorToken('esther@example.com')
+        const esther = await freshCreator()
 
         // a gate no creator can satisfy
         const gated = await apiRequest(app).post('/api/sew-posts').auth(client).send({

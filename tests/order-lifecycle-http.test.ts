@@ -1,33 +1,57 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
+import { ClientProfile } from 'src/app/models/ClientProfile'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { Hash } from '@arkstack/common'
 import { SewRequest } from 'src/app/models/SewRequest'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { randomUUID } from 'node:crypto'
 
 const postIds: string[] = []
+const userIds: string[] = []
 let clientToken = ''
 let creatorToken = ''
 
-async function tokenFor (email: string) {
-    const user = await User.query().where({ email }).firstOrFail()
+async function makeUser (role: 'client' | 'creator'): Promise<User> {
+    const user = await new User().fill({
+        firstName: role === 'creator' ? 'Zainab' : 'Amina',
+        lastName: `${role} ${randomUUID().slice(0, 8)}`,
+        email: `ol-${randomUUID()}@example.com`,
+        password: await Hash.make('password123'), role,
+    }).save()
+    userIds.push(user.id)
 
-    return (await auth.create(user)).token
+    return user
+}
+
+async function creatorToken_ (): Promise<string> {
+    const creator = await makeUser('creator')
+    await new CreatorProfile().fill({ userId: creator.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
+
+    return (await auth.create(creator)).token
 }
 
 describe('Order lifecycle HTTP', () => {
     beforeAll(async () => {
-        // Use seeded users not auth'd by other test files, to avoid the
-        // same-second JWT collision when vitest runs files concurrently.
-        clientToken = await tokenFor('amina@example.com')
-        creatorToken = await tokenFor('zainab@example.com')
+        const client = await makeUser('client')
+        await new ClientProfile().fill({ userId: client.id }).save()
+        clientToken = (await auth.create(client)).token
+
+        creatorToken = await creatorToken_()
     })
 
     afterEach(async () => {
         // Deleting the post cascades bid → order → milestones.
         for (const id of postIds) await SewRequest.query().where({ id }).delete()
         postIds.length = 0
+    })
+
+    afterAll(async () => {
+        for (const id of userIds) await User.query().where({ id }).delete()
+        userIds.length = 0
     })
 
     async function acceptedOrder () {
@@ -91,7 +115,7 @@ describe('Order lifecycle HTTP', () => {
         expect(early.status).toBe(422)
 
         // an unrelated creator cannot view the order
-        const stranger = await tokenFor('adekunle@example.com')
+        const stranger = await creatorToken_()
         const forbidden = await apiRequest(app).get(`/api/orders/${order.id}`).auth(stranger)
         expect(forbidden.status).toBe(403)
     })

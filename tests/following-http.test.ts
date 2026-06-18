@@ -1,33 +1,55 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
+import { ClientProfile } from 'src/app/models/ClientProfile'
 import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Follow } from 'src/app/models/Follow'
+import { Hash } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { randomUUID } from 'node:crypto'
 
 let clientToken = ''
 let clientId = ''
+let creatorToken = ''
 let creatorProfileId = ''
+const userIds: string[] = []
 
-async function tokenFor (email: string) {
-    const user = await User.query().where({ email }).firstOrFail()
+async function makeUser (role: 'client' | 'creator', last: string): Promise<User> {
+    const user = await new User().fill({
+        firstName: role === 'creator' ? 'Esther' : 'Amina',
+        lastName: `${last} ${randomUUID().slice(0, 8)}`,
+        email: `fl-${randomUUID()}@example.com`,
+        password: await Hash.make('password123'), role,
+    }).save()
+    userIds.push(user.id)
 
-    return { user, token: (await auth.create(user)).token }
+    return user
 }
 
 describe('Following HTTP', () => {
     beforeAll(async () => {
-        const client = await tokenFor('amina@example.com')
-        clientToken = client.token
-        clientId = client.user.id
-        const esther = await User.query().where({ email: 'esther@example.com' }).firstOrFail()
-        creatorProfileId = (await CreatorProfile.query().where({ userId: esther.id }).firstOrFail()).id
+        const client = await makeUser('client', 'Client')
+        await new ClientProfile().fill({ userId: client.id }).save()
+        clientId = client.id
+        clientToken = (await auth.create(client)).token
+
+        const creator = await makeUser('creator', 'Maker')
+        const profile = await new CreatorProfile().fill({
+            userId: creator.id, specialisms: [], rating: 0, reviewCount: 0,
+        }).save()
+        creatorProfileId = profile.id
+        creatorToken = (await auth.create(creator)).token
     })
 
     afterEach(async () => {
         await Follow.query().where({ followerId: clientId }).delete()
+    })
+
+    afterAll(async () => {
+        for (const id of userIds) await User.query().where({ id }).delete()
+        userIds.length = 0
     })
 
     it('follows and unfollows a creator with DB-derived counts and viewer state', async () => {
@@ -65,9 +87,7 @@ describe('Following HTTP', () => {
     })
 
     it('rejects following yourself', async () => {
-        const ownProfile = creatorProfileId
-        const esther = await tokenFor('esther@example.com')
-        const selfFollow = await apiRequest(app).post(`/api/creators/${ownProfile}/follow`).auth(esther.token)
+        const selfFollow = await apiRequest(app).post(`/api/creators/${creatorProfileId}/follow`).auth(creatorToken)
         expect(selfFollow.status).toBe(422)
     })
 })
