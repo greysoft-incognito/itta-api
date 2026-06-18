@@ -28,9 +28,23 @@ export function iconToneFor (kind: NotificationKind): IconTone {
 /** Derive a deep link from a notification's meta payload. */
 export function notificationHref (meta: Record<string, unknown> | null | undefined): string | null {
     if (!meta) return null
-    if (meta.orderId) return `/orders/${meta.orderId}`
-    if (meta.contextType === 'order' && meta.contextId) return `/orders/${meta.contextId}`
-    if (meta.postId) return `/sew-posts/${meta.postId}`
+
+    // `side` ('client' | 'creator') is the recipient's role for this entity, set at
+    // record time. It picks the role-specific route; without it we emit the legacy
+    // role-agnostic form and let the client map it (back-compat with old rows).
+    const side = meta.side === 'creator' ? 'creator' : meta.side === 'client' ? 'client' : null
+
+    const orderId = (meta.orderId ?? (meta.contextType === 'order' ? meta.contextId : null)) as string | null
+    if (orderId) {
+        if (side === 'creator') return `/creator/jobs/${orderId}`
+        if (side === 'client') return `/client/orders/${orderId}`
+        return `/orders/${orderId}`
+    }
+    if (meta.postId) {
+        if (side === 'creator') return `/creator/sew-posts/${meta.postId}`
+        if (side === 'client') return `/client/posts/${meta.postId}`
+        return `/sew-posts/${meta.postId}`
+    }
     if (meta.requestId) return `/requests/${meta.requestId}`
 
     return null

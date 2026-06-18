@@ -137,7 +137,7 @@ export default class ReviewController extends BaseController {
             title: 'Review left',
             description: `You reviewed ${order.title}`,
             icon: 'star',
-            meta: { orderId: order.id, reviewId: review.id },
+            meta: { orderId: order.id, reviewId: review.id, side: 'client' },
             dedupeKey: `review-left:${review.id}`,
         })
         if (creatorProfile?.userId) {
@@ -146,7 +146,7 @@ export default class ReviewController extends BaseController {
                 type: 'REVIEW_RECEIVED',
                 title: 'New review',
                 description: `You received a ${review.rating}-star review.`,
-                meta: { orderId: order.id, reviewId: review.id },
+                meta: { orderId: order.id, reviewId: review.id, side: 'creator' },
                 dedupeKey: `review-received:${review.id}`,
             })
         }

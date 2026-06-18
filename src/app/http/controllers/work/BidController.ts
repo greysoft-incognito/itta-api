@@ -262,7 +262,7 @@ export default class BidController extends BaseController {
             title: 'Bid accepted',
             description: `You accepted ${bid.creatorName}'s bid`,
             icon: 'handshake',
-            meta: { bidId: bid.id, postId: post.id },
+            meta: { bidId: bid.id, postId: post.id, side: 'client' },
             dedupeKey: `bid-accepted:${bid.id}`,
         })
         if (creatorUserId) {
@@ -271,7 +271,7 @@ export default class BidController extends BaseController {
                 type: 'BID_ACCEPTED',
                 title: 'Your bid was accepted',
                 description: 'A client accepted your bid. The order has been created.',
-                meta: { bidId: bid.id, postId: post.id },
+                meta: { bidId: bid.id, postId: post.id, side: 'creator' },
                 dedupeKey: `bid-accepted:${bid.id}`,
             })
         }
