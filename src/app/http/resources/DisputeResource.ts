@@ -7,13 +7,16 @@ function read (model: unknown, key: string): unknown {
 }
 
 function messageData (message: unknown) {
+    // Hydrated attached-photo URLs, falling back to the legacy/seed column.
+    const hydrated = read(message, 'photoUrls') as string[] | undefined
+
     return {
         id: read(message, 'id'),
         party: read(message, 'party'),
         authorId: read(message, 'authorId'),
         authorName: read(message, 'authorName'),
         body: read(message, 'body'),
-        photos: read(message, 'photos') ?? [],
+        photos: hydrated && hydrated.length ? hydrated : (read(message, 'photos') ?? []),
         at: read(message, 'createdAt') ?? null,
         statusChange: read(message, 'statusChange') ?? null,
     }

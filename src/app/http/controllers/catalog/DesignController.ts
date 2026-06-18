@@ -10,6 +10,7 @@ import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
 import { hasPlus } from 'src/app/support/entitlements'
+import { hydrateMedia, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
 /** Clamp a client-supplied rail size to a sane range. */
@@ -118,6 +119,7 @@ export default class DesignController extends BaseController {
             && viewerId !== design.userId
             && !(await hasPlus(viewerId))
         design.setAttribute('locked', locked)
+        await hydrateMedia([design], 'Design', 'images', 'imageUrls')
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -151,14 +153,21 @@ export default class DesignController extends BaseController {
             images: ['nullable', 'array'],
         })
         const user = req.user!
+        // `images` are uploaded-media ids, attached separately (not a column).
+        const { images, ...attrs } = data
 
         await this.assertCatalogOwnership(data.catalogId, user.id)
 
         const design = await Design.transaction(async () => {
-            return await user.designs().make(data).save()
+            return await user.designs().make(attrs).save()
         })
 
+        await syncMedia({
+            attachableType: 'Design', attachableId: design.id, collection: 'images',
+            mediaIds: Array.isArray(images) ? images.map(String) : [], ownerId: user.id,
+        })
         await design.load('fashionId')
+        await hydrateMedia([design], 'Design', 'images', 'imageUrls')
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -195,10 +204,20 @@ export default class DesignController extends BaseController {
             images: ['nullable', 'array'],
         })
 
+        const { images, ...attrs } = data
+
         await this.assertCatalogOwnership(data.catalogId, req.user!.id)
 
-        await design.fill(data).save()
+        await design.fill(attrs).save()
+        // Only reconcile attachments when `images` was supplied (partial updates skip it).
+        if (Array.isArray(images)) {
+            await syncMedia({
+                attachableType: 'Design', attachableId: design.id, collection: 'images',
+                mediaIds: images.map(String), ownerId: req.user!.id,
+            })
+        }
         await design.load('fashionId')
+        await hydrateMedia([design], 'Design', 'images', 'imageUrls')
 
         return new DesignResource(design).additional({
             status: 'success',

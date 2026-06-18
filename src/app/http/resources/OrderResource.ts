@@ -60,8 +60,16 @@ export default class OrderResource extends Resource {
             label: this.read(milestone, 'label'),
             reachedAt: this.read(milestone, 'reachedAt') ?? null,
             note: this.read(milestone, 'note') ?? null,
-            photos: this.read(milestone, 'photos') ?? [],
+            // Hydrated attached-photo URLs (loaded on detail), falling back to the column.
+            photos: this.milestonePhotos(milestone),
         }
+    }
+
+    /** Hydrated milestone photo URLs, falling back to the legacy/seed column. */
+    private milestonePhotos (milestone: unknown): string[] {
+        const hydrated = this.read(milestone, 'photoUrls') as string[] | undefined
+
+        return hydrated && hydrated.length ? hydrated : ((this.read(milestone, 'photos') as string[]) ?? [])
     }
 
     extensionData (extension: unknown) {

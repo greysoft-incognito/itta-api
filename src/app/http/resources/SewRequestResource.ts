@@ -22,7 +22,9 @@ export default class SewRequestResource extends Resource {
             budget: { kind: this.budgetKind ?? 'open', amount: this.budgetAmount ?? null },
             desiredDeliveryDays: this.desiredDeliveryDays ?? null,
             location: this.location ?? null,
-            images: this.images ?? [],
+            // From media attachments (hydrated by the controller), falling back to
+            // the legacy/seed `images` column when none are attached.
+            images: this.attachedImages() ?? (this.images ?? []),
             taggedStyleIds: this.taggedStyleIds ?? [],
             bidGates: this.bidGates ?? null,
             visuals: this.resource.getAttribute?.('visuals') ?? [],
@@ -31,5 +33,12 @@ export default class SewRequestResource extends Resource {
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }
+    }
+
+    /** Hydrated attached-image URLs, or null to fall back to the legacy column. */
+    private attachedImages (): string[] | null {
+        const urls = this.resource.getAttribute?.('imageUrls') as string[] | undefined
+
+        return urls && urls.length ? urls : null
     }
 }

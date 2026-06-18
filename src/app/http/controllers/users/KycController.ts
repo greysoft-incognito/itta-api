@@ -5,6 +5,7 @@ import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
+import { syncMedia } from 'src/app/support/media'
 
 type Profile = ClientProfile | CreatorProfile
 
@@ -50,6 +51,7 @@ export default class KycController extends BaseController {
             nin: ['required', 'string'],
             phone: ['required', 'string'],
             selfieUrl: ['required', 'string'],
+            selfieMediaId: ['nullable', 'string'],
         })
         if (!NIN_RE.test(String(data.nin).trim())) throw new RequestException('NIN must be exactly 11 digits.', 422)
         if (!PHONE_RE.test(String(data.phone).replace(/\D+/g, ''))) {
@@ -73,6 +75,15 @@ export default class KycController extends BaseController {
                 ? { tier: 0, status: 'unverified', ninStatus: 'rejected', verifiedAt: null, rejectionReason: NIN_REJECTION }
                 : { tier: 1, status: 'verified', ninStatus: 'verified', verifiedAt: now, rejectionReason: null }),
         }).save()
+
+        // Attach the uploaded selfie (keeps it alive past the media sweep). Only when
+        // a new media id is supplied — a re-submit with the same selfie keeps it.
+        if (data.selfieMediaId) {
+            await syncMedia({
+                attachableType: 'KycProfile', attachableId: kyc.id, collection: 'selfie',
+                mediaIds: [String(data.selfieMediaId)], ownerId: user.id,
+            })
+        }
 
         // KYC validated the phone; reflect it on the account.
         await user.fill({ phone: data.phone, phoneVerifiedAt: now as never }).save()

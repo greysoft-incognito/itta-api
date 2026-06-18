@@ -34,6 +34,49 @@ export async function attachedMediaUrls (
     return Promise.all(media.map(resolveMediaUrl))
 }
 
+type Attachable = { getAttribute (key: string): unknown; setAttribute (key: string, value: unknown): void }
+
+/** Resolved attached-media URLs for many resources at once (one query). */
+export async function attachedMediaUrlsForMany (
+    attachableType: string, attachableIds: string[], collection: string,
+): Promise<Map<string, string[]>> {
+    const grouped = new Map<string, string[]>()
+    if (!attachableIds.length) return grouped
+
+    const rows = (await MediaAttachment.query()
+        .where({ attachableType, collection })
+        .whereIn('attachableId', attachableIds)
+        .with('media')
+        .orderBy({ position: 'asc' })
+        .get()).all()
+
+    for (const row of rows) {
+        const media = row.getAttribute('media') as Media | null
+        if (!media) continue
+        const key = String(row.getAttribute('attachableId'))
+        const list = grouped.get(key) ?? []
+        list.push(await resolveMediaUrl(media))
+        grouped.set(key, list)
+    }
+
+    return grouped
+}
+
+/**
+ * Set `attr` on each model to its attached-media URLs (batched). Resources read
+ * that attribute, falling back to any legacy URL column for seeded data.
+ */
+export async function hydrateMedia (
+    models: Attachable[], attachableType: string, collection: string, attr: string,
+): Promise<void> {
+    const ids = models.map(model => String(model.getAttribute('id')))
+    const grouped = await attachedMediaUrlsForMany(attachableType, ids, collection)
+
+    for (const model of models) {
+        model.setAttribute(attr, grouped.get(String(model.getAttribute('id'))) ?? [])
+    }
+}
+
 interface SyncMediaOptions {
     attachableType: string
     attachableId: string

@@ -11,6 +11,7 @@ import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { hasPlus } from 'src/app/support/entitlements'
+import { hydrateMedia, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -33,6 +34,7 @@ export default class CatalogController extends BaseController {
         // Suppress Design's review-stats aggregate scope: it can't be compiled
         // inside a count of the `designs` relation, and the count doesn't need it.
         const paginator = await Design.withoutGlobalScopes(() => query.paginate(perPage(this.query)))
+        await hydrateMedia(paginator.data.all(), 'Catalog', 'previewSwatches', 'previewUrls')
 
         return new CatalogCollection(paginator).additional({
             status: 'success',
@@ -53,6 +55,7 @@ export default class CatalogController extends BaseController {
 
         const locked = await this.isLocked(catalog)
         catalog.setAttribute('locked', locked)
+        await hydrateMedia([catalog], 'Catalog', 'previewSwatches', 'previewUrls')
 
         // Premium catalogs reveal name, preview swatches and design count, but
         // withhold the actual designs from viewers without Itta Plus.
@@ -118,15 +121,21 @@ export default class CatalogController extends BaseController {
             previewSwatches: ['nullable', 'array'],
         })
         const user = req.user!
+        const { previewSwatches, ...attrs } = data
 
         const catalog = await Catalog.transaction(async () => {
             return await user.catalogs().make({
-                ...data,
+                ...attrs,
                 visibility: data.visibility ?? 'public',
             }).save()
         })
 
+        await syncMedia({
+            attachableType: 'Catalog', attachableId: catalog.id, collection: 'previewSwatches',
+            mediaIds: Array.isArray(previewSwatches) ? previewSwatches.map(String) : [], ownerId: user.id,
+        })
         await catalog.load('fashionId')
+        await hydrateMedia([catalog], 'Catalog', 'previewSwatches', 'previewUrls')
 
         return new CatalogResource(catalog).additional({
             status: 'success',
@@ -150,9 +159,17 @@ export default class CatalogController extends BaseController {
             visibility: ['nullable', 'in:public,premium'],
             previewSwatches: ['nullable', 'array'],
         })
-        await catalog.fill(data).save()
+        const { previewSwatches, ...attrs } = data
+        await catalog.fill(attrs).save()
+        if (Array.isArray(previewSwatches)) {
+            await syncMedia({
+                attachableType: 'Catalog', attachableId: catalog.id, collection: 'previewSwatches',
+                mediaIds: previewSwatches.map(String), ownerId: req.user!.id,
+            })
+        }
         await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
         await catalog.load('fashionId')
+        await hydrateMedia([catalog], 'Catalog', 'previewSwatches', 'previewUrls')
 
         return new CatalogResource(catalog).additional({
             status: 'success',

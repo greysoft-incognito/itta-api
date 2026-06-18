@@ -7,6 +7,7 @@ import DisputeResource from 'src/app/http/resources/DisputeResource'
 import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
+import { hydrateMedia, syncMedia } from 'src/app/support/media'
 
 const CATEGORIES = ['late-delivery', 'wrong-size-or-fit', 'quality-issue', 'damaged-or-defective', 'no-show', 'refund-request', 'other']
 const CLOSED_STATUSES = ['resolved-refund', 'resolved-no-action', 'closed']
@@ -44,18 +45,23 @@ export default class DisputeController extends BaseController {
         })
         const user = await User.query().find(this.userId())
 
+        let messageId = ''
         const dispute = await Dispute.transaction(async () => {
             const created = await new Dispute().fill({
                 orderId: order.id, openedBy: role, openedById: this.userId(), category: data.category, status: 'open',
             }).save()
-            await new DisputeMessage().fill({
+            const message = await new DisputeMessage().fill({
                 disputeId: created.id, party: role, authorId: this.userId(),
-                authorName: String(user?.getAttribute('name') ?? ''), body: data.body, photos: data.photos ?? [],
+                authorName: String(user?.getAttribute('name') ?? ''), body: data.body,
             }).save()
+            messageId = message.id
             await order.fill({ status: 'disputed' }).save()
 
             return created
         })
+
+        // `photos` are uploaded-media ids, attached to the opening message.
+        await this.attachPhotos(messageId, data.photos)
 
         return this.respond(dispute, 'Dispute opened', 201)
     }
@@ -70,10 +76,11 @@ export default class DisputeController extends BaseController {
         const data = await this.validate({ body: ['required', 'string'], photos: ['nullable', 'array'] })
         const user = await User.query().find(this.userId())
 
-        await new DisputeMessage().fill({
+        const message = await new DisputeMessage().fill({
             disputeId: dispute.id, party: role, authorId: this.userId(),
-            authorName: String(user?.getAttribute('name') ?? ''), body: data.body, photos: data.photos ?? [],
+            authorName: String(user?.getAttribute('name') ?? ''), body: data.body,
         }).save()
+        await this.attachPhotos(message.id, data.photos)
 
         return this.respond(dispute, 'Message posted', 201)
     }
@@ -130,8 +137,18 @@ export default class DisputeController extends BaseController {
         throw new RequestException('You are not a participant in this order', 403)
     }
 
+    /** Attach uploaded-media ids (photos) to a dispute message. */
+    private async attachPhotos (messageId: string, photos: unknown): Promise<void> {
+        await syncMedia({
+            attachableType: 'DisputeMessage', attachableId: messageId, collection: 'photos',
+            mediaIds: Array.isArray(photos) ? photos.map(String) : [], ownerId: this.userId(),
+        })
+    }
+
     private async respond (dispute: Dispute, message = 'OK', code = 200) {
         await dispute.load({ messages: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ createdAt: 'asc' }) } as never)
+        const messages = ((dispute.getAttribute('messages') as { all?: () => unknown[] })?.all?.() ?? []) as never[]
+        await hydrateMedia(messages, 'DisputeMessage', 'photos', 'photoUrls')
         const resource = new DisputeResource(dispute).additional({ status: 'success', message, code })
 
         return code === 200 ? resource : resource.response().setStatusCode(code)

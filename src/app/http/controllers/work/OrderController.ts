@@ -9,6 +9,7 @@ import { OrderMilestone } from '@app/models/OrderMilestone'
 import OrderResource from 'src/app/http/resources/OrderResource'
 import { QueryBuilder } from 'arkormx'
 import { RequestException } from '@arkstack/common'
+import { hydrateMedia, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 import { recomputeCreatorReliability } from 'src/app/support/reliability'
 
@@ -69,10 +70,15 @@ export default class OrderController extends BaseController {
 
             const now = new Date().toISOString()
             await Job.transaction(async () => {
-                await milestone.fill({ reachedAt: now, note: data.note ?? null, photos: data.photos ?? [] }).save()
+                await milestone.fill({ reachedAt: now, note: data.note ?? null }).save()
                 const changes: Record<string, unknown> = { currentStage: data.stage }
                 if (data.stage === DELIVERED_STAGE) changes.deliveredDate = now
                 await order.fill(changes).save()
+            })
+            // `photos` are uploaded-media ids, attached to the milestone.
+            await syncMedia({
+                attachableType: 'OrderMilestone', attachableId: milestone.id, collection: 'photos',
+                mediaIds: Array.isArray(data.photos) ? data.photos.map(String) : [], ownerId: this.ctx.req.user!.id,
             })
         }
 
@@ -134,6 +140,9 @@ export default class OrderController extends BaseController {
         await order.load({ milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }) } as never)
         await order.load('extensions')
         await order.load('review')
+
+        const milestones = ((order.getAttribute('milestones') as { all?: () => unknown[] })?.all?.() ?? []) as never[]
+        await hydrateMedia(milestones, 'OrderMilestone', 'photos', 'photoUrls')
 
         return order
     }

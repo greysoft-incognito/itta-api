@@ -5,6 +5,7 @@ import { SewRequest } from '@app/models/SewRequest'
 import SewRequestCollection from 'src/app/http/resources/SewRequestCollection'
 import SewRequestResource from 'src/app/http/resources/SewRequestResource'
 import { assertOwner } from 'src/app/http/authorization'
+import { hydrateMedia, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 import { resolvePostVisuals } from 'src/app/support/sew-posts'
 
@@ -30,7 +31,10 @@ export default class SewRequestController extends BaseController {
             .when(this.query.tag, q => q.whereRaw('"tags"::jsonb @> ?::jsonb', [JSON.stringify([this.query.tag])]))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new SewRequestCollection(await query.paginate(perPage(this.query))).additional({
+        const paginator = await query.paginate(perPage(this.query))
+        await hydrateMedia(paginator.data.all(), 'SewRequest', 'images', 'imageUrls')
+
+        return new SewRequestCollection(paginator).additional({
             status: 'success', message: 'OK', code: 200,
         })
     }
@@ -45,6 +49,7 @@ export default class SewRequestController extends BaseController {
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .limit(limit)
             .get()
+        await hydrateMedia(posts.all(), 'SewRequest', 'images', 'imageUrls')
 
         return new SewRequestCollection(posts).additional({ status: 'success', message: 'OK', code: 200 })
     }
@@ -57,6 +62,7 @@ export default class SewRequestController extends BaseController {
             .where({ userId: this.userId() })
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .get()
+        await hydrateMedia(posts.all(), 'SewRequest', 'images', 'imageUrls')
 
         return new SewRequestCollection(posts).additional({ status: 'success', message: 'OK', code: 200 })
     }
@@ -85,12 +91,16 @@ export default class SewRequestController extends BaseController {
             budgetAmount: budget.amount,
             desiredDeliveryDays: data.desiredDeliveryDays ?? null,
             location: data.location ?? null,
-            images: data.images ?? [],
             taggedStyleIds: data.taggedStyleIds ?? [],
             bidGates: data.bidGates ?? null,
             status: 'open',
         }).save()
 
+        // `images` are uploaded-media ids, attached separately.
+        await syncMedia({
+            attachableType: 'SewRequest', attachableId: post.id, collection: 'images',
+            mediaIds: Array.isArray(data.images) ? data.images.map(String) : [], ownerId: this.userId(),
+        })
         await post.load(['user', 'fashionId'])
 
         return this.respond(await this.withVisuals(post), 'Your sew post is live', 201)
@@ -108,6 +118,9 @@ export default class SewRequestController extends BaseController {
 
         const data = await this.validatePost(false)
         const changes: Record<string, unknown> = { ...data }
+        // `images` are media ids, reconciled via attachments (not a column).
+        const { images } = data
+        delete changes.images
         if (data.budget) {
             const budget = this.parseBudget(data.budget as Record<string, unknown>)
             changes.budgetKind = budget.kind
@@ -116,6 +129,12 @@ export default class SewRequestController extends BaseController {
         }
 
         await sewRequest.fill(changes).save()
+        if (Array.isArray(images)) {
+            await syncMedia({
+                attachableType: 'SewRequest', attachableId: sewRequest.id, collection: 'images',
+                mediaIds: images.map(String), ownerId: this.userId(),
+            })
+        }
         await sewRequest.load(['user', 'fashionId'])
         await sewRequest.loadCount('bids')
 
@@ -168,7 +187,10 @@ export default class SewRequestController extends BaseController {
     }
 
     private async withVisuals (post: SewRequest): Promise<SewRequest> {
-        post.setAttribute('visuals', await resolvePostVisuals(post.images, post.taggedStyleIds))
+        await hydrateMedia([post], 'SewRequest', 'images', 'imageUrls')
+        const hydrated = post.getAttribute('imageUrls') as string[] | undefined
+        const images = hydrated && hydrated.length ? hydrated : post.images
+        post.setAttribute('visuals', await resolvePostVisuals(images, post.taggedStyleIds))
 
         return post
     }

@@ -42,7 +42,9 @@ export default class DesignResource extends Resource {
             swatch: this.swatch ?? null,
             imageUrl: this.imageUrl ?? null,
             imageRatio: this.imageRatio ?? null,
-            images: locked ? [] : (this.images ?? []),
+            // Gallery from media attachments (hydrated by detail endpoints), falling
+            // back to the legacy/seed `images` column when none are attached.
+            images: locked ? [] : (this.attachedImages() ?? (this.images ?? [])),
             variants: locked ? [] : (this.variants ?? []),
             isPremium: Boolean(this.isPremium),
             locked,
@@ -57,5 +59,12 @@ export default class DesignResource extends Resource {
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }
+    }
+
+    /** Hydrated attached-image URLs, or null to fall back to the legacy column. */
+    private attachedImages (): string[] | null {
+        const urls = this.resource.getAttribute?.('imageUrls') as string[] | undefined
+
+        return urls && urls.length ? urls : null
     }
 }

@@ -34,12 +34,21 @@ export default class CatalogResource extends Resource {
             // its designs are omitted in that case.
             locked: Boolean(this.locked),
             designCount: Number(this.designsCount ?? (Array.isArray(designs) ? designs.length : 0)),
-            previewSwatches: this.previewSwatches ?? [],
+            // Cover from media attachments (hydrated by the controller), falling back
+            // to the legacy/seed `previewSwatches` column when none are attached.
+            previewSwatches: this.attachedPreviews() ?? (this.previewSwatches ?? []),
             ...(Array.isArray(designs)
                 ? { designs: designs.map((design: any) => new DesignResource(design).data()) }
                 : {}),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }
+    }
+
+    /** Hydrated attached cover URLs, or null to fall back to the legacy column. */
+    private attachedPreviews (): string[] | null {
+        const urls = this.resource.getAttribute?.('previewUrls') as string[] | undefined
+
+        return urls && urls.length ? urls : null
     }
 }
