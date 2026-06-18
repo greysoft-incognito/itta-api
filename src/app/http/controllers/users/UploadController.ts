@@ -1,0 +1,58 @@
+import { BaseController } from '@controllers/BaseController'
+import { HttpContext } from 'clear-router/types/express'
+import { Media } from 'src/app/models/Media'
+import MediaResource from 'src/app/http/resources/MediaResource'
+import { Storage } from '@arkstack/filesystem'
+import type { User } from 'src/app/models/User'
+import { createHash } from 'node:crypto'
+
+interface UploadedFile {
+    originalname: string
+    buffer: Buffer
+    mimetype: string
+    size: number
+}
+
+/**
+ * UploadController
+ *
+ * Generic image upload: store a single image file on disk and return its URL,
+ * so the rest of the app references images by URL (never base64/data URLs).
+ * Avatars keep their dedicated endpoint because they also set `avatarMediaId`.
+ */
+export default class UploadController extends BaseController {
+    /** Upload one image → persisted to disk → returns the stored Media (with `url`). */
+    async image ({ req }: HttpContext) {
+        const { file }: { file: UploadedFile } = await this.validate({
+            file: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+        })
+        const user = req.user as User
+
+        const disk = Storage.disk('public')
+        const [url, objectKey] = await disk.saveFile(file, `uploads/${user.id}`)
+        const checksum = createHash('sha256').update(file.buffer).digest('hex')
+
+        try {
+            const media = await user.media().create({
+                disk: disk.diskName,
+                objectKey,
+                url,
+                mimeType: file.mimetype,
+                byteSize: file.size,
+                checksum,
+                purpose: 'attachment',
+                status: 'ready',
+                variants: {},
+            })
+
+            return new MediaResource(media as Media).additional({
+                status: 'success',
+                message: 'Uploaded successfully',
+                code: 201,
+            }).response().setStatusCode(201)
+        } catch (error) {
+            await disk.delete(objectKey)
+            throw error
+        }
+    }
+}

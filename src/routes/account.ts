@@ -1,6 +1,7 @@
 import AccountController from 'src/app/http/controllers/users/AccountController'
 import ActivityController from 'src/app/http/controllers/users/ActivityController'
 import AvatarController from 'src/app/http/controllers/users/AvatarController'
+import UploadController from 'src/app/http/controllers/users/UploadController'
 import GamificationController from 'src/app/http/controllers/users/GamificationController'
 import KycController from 'src/app/http/controllers/users/KycController'
 import ProfilesController from 'src/app/http/controllers/users/ProfilesController'
@@ -78,6 +79,7 @@ Router.middleware([auth], () => {
 })
 Router.post('/me/avatar', [AvatarController, 'create'], [auth])
 Router.delete('/me/avatar', [AvatarController, 'destroy'], [auth])
+Router.post('/me/uploads', [UploadController, 'image'], [auth])
 Router.get('/me/entitlements', [EntitlementController, 'index'], [auth])
 Router.get('/me/saved/designs', [SavedItemController, 'designs'], [auth])
 Router.get('/me/saved/fabrics', [SavedItemController, 'fabrics'], [auth])
