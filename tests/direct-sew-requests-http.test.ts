@@ -90,10 +90,12 @@ describe('Direct sew requests HTTP', () => {
         expect(item.budget).toBe(65000)
         expect(item.measurementCompletion).toBe(67)
 
-        // reply keeps it pending but marks it "replied"
+        // reply (with questions) keeps it pending but marks it "replied"
         const replied = await apiRequest(app).patch(`/api/creator/inbox/${requestId}/reply`).auth(creator.token)
+            .send({ message: 'Do you have the fabric or should I source it?' })
         expect(replied.status, replied.text).toBe(200)
         expect(replied.body.data.status).toBe('replied')
+        expect(replied.body.data.replyMessage).toBe('Do you have the fabric or should I source it?')
 
         // accept transitions to accepted
         const accepted = await apiRequest(app).patch(`/api/creator/inbox/${requestId}/accept`).auth(creator.token)

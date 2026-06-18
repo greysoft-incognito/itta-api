@@ -44,6 +44,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
     declare notes?: string | null
     declare status: DirectSewRequestStatus
     declare creatorRepliedAt?: Date | null
+    declare creatorReplyMessage?: string | null
     declare createdAt: Date
     declare updatedAt: Date
 
@@ -60,6 +61,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
         budgetAmount: 'budget_amount',
         desiredDeliveryDate: 'desired_delivery_date',
         creatorRepliedAt: 'creator_replied_at',
+        creatorReplyMessage: 'creator_reply_message',
     }
 
     protected override casts: CastMap = {

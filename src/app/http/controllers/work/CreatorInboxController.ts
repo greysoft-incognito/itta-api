@@ -9,6 +9,7 @@ import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { createOrder } from 'src/app/support/create-order'
+import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -113,7 +114,24 @@ export default class CreatorInboxController extends BaseController {
      */
     @Bind()
     async reply (directSewRequest: DirectSewRequest) {
-        return this.transition(directSewRequest, { creatorRepliedAt: new Date() }, 'reply')
+        const data = await this.validate({ message: ['required', 'string', 'min:1'] })
+
+        const result = await this.transition(
+            directSewRequest,
+            { creatorRepliedAt: new Date(), creatorReplyMessage: String(data.message) },
+            'reply',
+        )
+
+        // Let the client know there are questions to answer.
+        await notify({
+            userId: directSewRequest.clientId,
+            type: 'REQUEST_REPLY',
+            title: 'Creator replied to your request',
+            description: String(data.message).slice(0, 140),
+            meta: { requestId: directSewRequest.id },
+        })
+
+        return result
     }
 
     /**

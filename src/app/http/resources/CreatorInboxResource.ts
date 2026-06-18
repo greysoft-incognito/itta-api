@@ -31,6 +31,7 @@ export default class CreatorInboxResource extends Resource {
             measurementCompletion: Number(this.snapshotCompleteness ?? 0),
             notes: this.notes ?? null,
             status: this.inboxStatus(String(this.status), this.creatorRepliedAt),
+            replyMessage: this.creatorReplyMessage ?? null,
             createdAt: this.createdAt,
         }
     }
