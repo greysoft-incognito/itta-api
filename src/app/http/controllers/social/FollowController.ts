@@ -125,7 +125,8 @@ export default class FollowController extends BaseController {
     }
 
     private async clientTarget (): Promise<ClientProfile> {
-        return ClientProfile.query().findOrFail(String(this.params.client))
+        // `:client` is the client's user id (see ClientProfileController.show).
+        return ClientProfile.query().where({ userId: String(this.params.client) }).firstOrFail()
     }
 
     private userId (): string {

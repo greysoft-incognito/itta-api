@@ -6,7 +6,9 @@ export default class PublicClientProfileResource extends Resource {
         const entitlements = user?.getAttribute('entitlements')?.all?.() ?? []
 
         return {
-            id: this.id,
+            // The client's user id — the canonical id content references (clientId)
+            // and what /clients/:id + follow resolve by.
+            id: this.userId,
             role: 'client',
             fashionId: user?.getAttribute('fashionId')?.value ?? null,
             name: user?.getAttribute('name') ?? null,

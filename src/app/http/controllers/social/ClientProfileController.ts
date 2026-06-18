@@ -23,8 +23,10 @@ export default class ClientProfileController extends BaseController {
     async show () {
         const viewerId = this.ctx.req.user?.id
 
+        // Clients are addressed by their user id (what content carries as
+        // `clientId`, and what the public profile resource exposes as `id`).
         const profile = await ClientProfile.query()
-            .where({ id: String(this.params.client) })
+            .where({ userId: String(this.params.client) })
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
             .scope('withFollowStats', viewerId)
             .firstOrFail()
