@@ -8,6 +8,7 @@ import ReviewCollection from 'src/app/http/resources/ReviewCollection'
 import ReviewResource from 'src/app/http/resources/ReviewResource'
 import { User } from '@app/models/User'
 import { awardGamification } from '@app/support/gamification/award'
+import { attachedMediaUrls, syncMedia } from 'src/app/support/media'
 import { notify, recordActivity } from 'src/app/support/events'
 import { recomputeCreatorRating } from 'src/app/support/reliability'
 
@@ -36,6 +37,8 @@ export default class ReviewController extends BaseController {
             .when(replied === 'false', q => q.where({ creatorReply: null }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .get()
+
+        await this.hydratePhotos(reviews.all())
 
         return new ReviewCollection(reviews).additional({ status: 'success', message: 'OK', code: 200 })
     }
@@ -70,8 +73,16 @@ export default class ReviewController extends BaseController {
             rating: data.rating,
             body: data.body,
             garmentTag: data.garmentTag ?? null,
-            photos: Array.isArray(data.photos) ? data.photos.map(String) : [],
         }).save()
+
+        // `photos` are uploaded-media ids; attach them to the review.
+        await syncMedia({
+            attachableType: 'OrderReview',
+            attachableId: review.id,
+            collection: 'photos',
+            mediaIds: Array.isArray(data.photos) ? data.photos.map(String) : [],
+            ownerId: this.ctx.req.user!.id,
+        })
 
         await awardGamification(this.ctx.req.user!.id, { type: 'review-left', key: `review-left:${review.id}` })
 
@@ -87,9 +98,18 @@ export default class ReviewController extends BaseController {
             }
         }
 
+        await this.hydratePhotos([review])
+
         return new ReviewResource(review).additional({
             status: 'success', message: 'Review submitted', code: 201,
         }).response().setStatusCode(201)
+    }
+
+    /** Resolve each review's attached photo URLs onto a `photoUrls` attribute. */
+    private async hydratePhotos (reviews: OrderReview[]): Promise<void> {
+        for (const review of reviews) {
+            review.setAttribute('photoUrls', await attachedMediaUrls('OrderReview', review.id, 'photos'))
+        }
     }
 
     /** Creator replies to a review of their order. */
@@ -103,6 +123,7 @@ export default class ReviewController extends BaseController {
         const data = await this.validate({ reply: ['required', 'string'] })
         await review.fill({ creatorReply: data.reply }).save()
         await this.notifyClientOfReply(review)
+        await this.hydratePhotos([review])
 
         return new ReviewResource(review).additional({ status: 'success', message: 'Reply posted', code: 200 })
     }

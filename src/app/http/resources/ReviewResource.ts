@@ -17,7 +17,8 @@ export default class ReviewResource extends Resource {
             // `body` is a private member on resora's Resource base — read via the model.
             body: this.resource.getAttribute('body'),
             garmentTag: this.garmentTag ?? null,
-            photos: this.photos ?? [],
+            // Resolved by the controller from the review's media attachments.
+            photos: this.resource.getAttribute('photoUrls') ?? [],
             creatorReply: this.creatorReply ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,

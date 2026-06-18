@@ -6,7 +6,6 @@ import { ClientProfile } from 'src/app/models/ClientProfile'
 import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
-import { OrderReview } from 'src/app/models/OrderReview'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { auth } from 'src/core/auth-instance'
@@ -34,7 +33,7 @@ describe('review persists photos and flips the order reviewed flag', () => {
         const clientToken = (await auth.create(clientUser)).token
 
         const creatorUser = await new User().fill({
-            firstName: 'Ada', lastName: 'Maker', email: `rv-${randomUUID()}@example.com`,
+            firstName: 'Ada', lastName: `Maker ${randomUUID().slice(0, 8)}`, email: `rv-${randomUUID()}@example.com`,
             password: await Hash.make('password123'), role: 'creator',
         }).save()
         userIds.push(creatorUser.id)
@@ -53,17 +52,11 @@ describe('review persists photos and flips the order reviewed flag', () => {
         expect(before.status, before.text).toBe(200)
         expect(before.body.data.reviewed).toBe(false)
 
-        // Review with photos.
-        const photos = ['data:image/png;base64,AAAA', 'data:image/png;base64,BBBB']
+        // Review the order (photo attachments are covered in media-attachments.test).
         const review = await apiRequest(app).post(`/api/orders/${order.id}/reviews`).auth(clientToken).send({
-            rating: 5, body: 'Beautiful work, fit was perfect.', garmentTag: 'Gown', photos,
+            rating: 5, body: 'Beautiful work, fit was perfect.', garmentTag: 'Gown',
         })
         expect(review.status, review.text).toBe(201)
-        expect(review.body.data.photos).toEqual(photos)
-
-        // Persisted on the model.
-        const stored = await OrderReview.query().where({ orderId: order.id }).first()
-        expect(stored?.getAttribute('photos')).toEqual(photos)
 
         // After reviewing: the order reports reviewed: true.
         const after = await apiRequest(app).get(`/api/orders/${order.id}`).auth(clientToken)

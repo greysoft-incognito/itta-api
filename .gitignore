@@ -8,6 +8,7 @@ dist
 
 /public/avatars
 /public/storage
+/public/uploads
 /storage/*.key
 
 # ArkStack specific files and directories

@@ -1,5 +1,6 @@
 import { CastMap, Model } from 'arkormx'
 import { User } from './User'
+import { MediaAttachment } from './MediaAttachment'
 import { MediaFactory } from 'src/database/factories/MediaFactory'
 import { KnownDisks, Storage } from '@arkstack/filesystem'
 
@@ -41,5 +42,9 @@ export class Media extends Model {
 
     owner () {
         return this.belongsTo(User, 'ownerId', 'id')
+    }
+
+    attachments () {
+        return this.hasMany(MediaAttachment, 'mediaId', 'id')
     }
 }

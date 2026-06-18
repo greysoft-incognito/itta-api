@@ -41,7 +41,9 @@ export default class UploadController extends BaseController {
                 byteSize: file.size,
                 checksum,
                 purpose: 'attachment',
-                status: 'ready',
+                // Stays 'pending' until attached to a resource; the media sweep
+                // GCs uploads that are never linked.
+                status: 'pending',
                 variants: {},
             })
 

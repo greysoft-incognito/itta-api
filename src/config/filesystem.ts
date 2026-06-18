@@ -65,6 +65,7 @@ export default (): FilesystemConfig => {
         links: {
             [path.join(Arkstack.rootDir(), './public/storage')]: path.join(Arkstack.rootDir(), './storage/app/public'),
             [path.join(Arkstack.rootDir(), './public/avatars')]: path.join(Arkstack.rootDir(), './storage/app/public/avatars'),
+            [path.join(Arkstack.rootDir(), './public/uploads')]: path.join(Arkstack.rootDir(), './storage/app/public/uploads'),
         },
 
         /**

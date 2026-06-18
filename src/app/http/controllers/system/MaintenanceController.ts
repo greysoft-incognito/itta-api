@@ -2,6 +2,7 @@ import { executeScheduledDeletions, expireOldExports, processDataExports } from 
 
 import { BaseController } from '@controllers/BaseController'
 import { expirePendingReferrals } from 'src/app/support/referrals'
+import { sweepMedia } from 'src/app/support/media'
 import { sweepOrders } from 'src/app/support/order-sweep'
 
 /**
@@ -35,6 +36,18 @@ export default class MaintenanceController extends BaseController {
             message: 'Account maintenance complete',
             code: 200,
             data: { exportsGenerated, deletionsExecuted, exportsExpired, referralsExpired },
+        }
+    }
+
+    /** GC uploaded media that was never attached to a resource. */
+    async sweepMedia () {
+        const summary = await sweepMedia()
+
+        return {
+            status: 'success',
+            message: 'Media sweep complete',
+            code: 200,
+            data: summary,
         }
     }
 }
