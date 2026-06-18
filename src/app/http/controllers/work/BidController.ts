@@ -67,6 +67,10 @@ export default class BidController extends BaseController {
         if (sewRequest.status !== 'open') throw new RequestException('This post is no longer accepting bids', 422)
 
         const user = await User.query().findOrFail(this.ctx.req.user!.id)
+        // Can't bid on your own post (same person's client + creator accounts).
+        if (sewRequest.userId === user.id) {
+            throw new RequestException('You cannot bid on your own post', 422)
+        }
         const profile = await user.creatorProfile().firstOrFail()
         const pro = await hasPro(user.id)
 

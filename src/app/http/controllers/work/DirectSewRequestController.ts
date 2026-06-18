@@ -65,6 +65,10 @@ export default class DirectSewRequestController extends BaseController {
         // request is stored against — and the inbox queries by — the creator's
         // user id, so resolve it here.
         const creatorUserId = await this.resolveCreatorUserId(data.creatorId)
+        // Can't request from your own creator account (same person's two profiles).
+        if (creatorUserId === clientId) {
+            throw new RequestException('You cannot send a request to your own creator account', 422)
+        }
         const designReference = this.parseDesignReference(data.designReference as Record<string, unknown>)
         await this.assertDesignVisible(designReference)
         const budget = this.parseBudget(data.budget as Record<string, unknown>)
