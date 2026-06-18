@@ -14,7 +14,7 @@ export default class MessageResource extends Resource {
             conversationId: this.conversationId,
             senderId: this.senderId,
             fromRole: this.fromRole,
-            body: this.resource.getAttribute?.('body') ?? this.body,
+            body: this.resource.getAttribute('body'),
             photoUrls: this.photoUrls ?? [],
             status: 'delivered',
             createdAt: this.createdAt,
