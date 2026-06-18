@@ -32,6 +32,7 @@ export default class CreatorInboxResource extends Resource {
             notes: this.notes ?? null,
             status: this.inboxStatus(String(this.status), this.creatorRepliedAt),
             replyMessage: this.creatorReplyMessage ?? null,
+            orderId: this.orderId ?? null,
             createdAt: this.createdAt,
         }
     }

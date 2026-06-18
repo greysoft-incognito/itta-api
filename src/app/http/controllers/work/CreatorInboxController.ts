@@ -5,6 +5,7 @@ import CreatorInboxCollection from 'src/app/http/resources/CreatorInboxCollectio
 import CreatorInboxResource from 'src/app/http/resources/CreatorInboxResource'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
+import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
@@ -60,7 +61,8 @@ export default class CreatorInboxController extends BaseController {
 
         await DirectSewRequest.transaction(async () => {
             await directSewRequest.fill({ status: 'accepted' }).save()
-            await this.createOrderFromRequest(directSewRequest)
+            const order = await this.createOrderFromRequest(directSewRequest)
+            if (order) await directSewRequest.fill({ orderId: order.id }).save()
         })
         await directSewRequest.load(['client', 'fashionId'])
 
@@ -68,16 +70,16 @@ export default class CreatorInboxController extends BaseController {
     }
 
     /** Turn an accepted direct request into a canonical order. */
-    private async createOrderFromRequest (request: DirectSewRequest): Promise<void> {
+    private async createOrderFromRequest (request: DirectSewRequest): Promise<Job | null> {
         const creatorProfile = await CreatorProfile.query().where({ userId: request.creatorId }).first()
-        if (!creatorProfile) return
+        if (!creatorProfile) return null
 
         const clientProfile = await ClientProfile.query().where({ userId: request.clientId }).first()
         const client = await User.query().find(request.clientId)
         const creator = await User.query().find(request.creatorId)
         const description = request.designReference?.description
 
-        await createOrder({
+        return createOrder({
             title: (description?.slice(0, 40)) || 'Custom sew order',
             price: request.budgetKind === 'fixed' ? (request.budgetAmount ?? null) : null,
             clientProfileId: clientProfile?.id ?? null,
