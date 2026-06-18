@@ -20,6 +20,7 @@ export default class CreatorProfileResource extends Resource {
             avatarUrl: this.avatarMedia?.url ?? null,
             location: this.location ?? null,
             specialisms: this.specialisms ?? [],
+            creatorType: this.creatorType ?? null,
             bio: this.bio ?? null,
             startingPrice: this.startingPrice ?? null,
             rating: Number(this.rating ?? 0),

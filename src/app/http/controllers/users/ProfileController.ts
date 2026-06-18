@@ -24,6 +24,7 @@ export default class ProfileController extends BaseController {
                 'specialisms.*': ['string'],
                 bio: ['nullable', 'string'],
                 startingPrice: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+                creatorType: ['nullable', 'in:tailor,designer,seller,stylist,fabric-vendor'],
                 onboardingCompleted: ['nullable', 'boolean'],
             })
             : await this.validate({

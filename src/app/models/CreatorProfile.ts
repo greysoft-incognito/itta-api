@@ -17,6 +17,7 @@ export class CreatorProfile extends use(Followable, Model) {
     declare location: string | null
     declare avatarMediaId: string | null
     declare specialisms: string[]
+    declare creatorType: string | null
     declare bio: string | null
     declare startingPrice: number | null
     declare rating: number
