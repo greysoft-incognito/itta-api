@@ -1,16 +1,21 @@
-import { ModelFactory } from '@arkstack/database'
 import { Design } from './../../app/models/Design'
-import { fakerEN_NG as faker } from '@faker-js/faker'
+import { ModelFactory } from '@arkstack/database'
+import { fakerEN_NG } from '@faker-js/faker'
+import { pictwoImage } from '@pictwo/faker'
+
+export const faker = { ...fakerEN_NG, image: pictwoImage() }
 
 export class DesignFactory extends ModelFactory<Design> {
     protected model = Design
 
     protected definition (_sequence: number) {
+        const title = faker.commerce.productName()
+
         return {
-            title: faker.commerce.productName(),
+            title,
             price: faker.number.int({ min: 10000, max: 150000 }),
             swatch: 'linear-gradient(135deg,#1f2937,#4b5563)',
-            imageUrl: faker.image.urlPicsumPhotos(),
+            imageUrl: faker.image.africanFashion({ seed: title.replace(' ', '-').toLowerCase() }),
             imageRatio: faker.number.float({ min: 0.6, max: 1 }),
             soldCount: faker.number.int({ min: 0, max: 300 }),
             isPremium: faker.datatype.boolean(),
@@ -21,7 +26,7 @@ export class DesignFactory extends ModelFactory<Design> {
             variants: JSON.stringify([]) as any,
             tag: `DES-${faker.string.numeric(6)}`,
             description: faker.commerce.productDescription(),
-            images: JSON.stringify([faker.image.urlPicsumPhotos()]) as any,
+            images: JSON.stringify([faker.image.africanFashion({ seed: title.replace(' ', '-').toLowerCase() })]) as any,
         }
     }
 }
