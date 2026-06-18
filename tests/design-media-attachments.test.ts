@@ -55,6 +55,9 @@ describe('design images via media attachments', () => {
         expect(res.status, res.text).toBe(201)
         expect(res.body.data.images, 'gallery served as resolved URLs').toHaveLength(2)
         expect(String(res.body.data.images[0])).toContain(m1.objectKey)
+        // imageMedia carries { id, url } refs for the edit screen.
+        expect(res.body.data.imageMedia).toHaveLength(2)
+        expect(res.body.data.imageMedia[0].id).toBe(m1.id)
 
         // Media flipped to attached.
         expect((await Media.query().where({ id: m1.id }).first())?.getAttribute('status')).toBe('attached')

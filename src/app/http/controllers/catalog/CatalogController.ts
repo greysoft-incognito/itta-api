@@ -11,7 +11,7 @@ import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { hasPlus } from 'src/app/support/entitlements'
-import { hydrateMedia, syncMedia } from 'src/app/support/media'
+import { hydrateMedia, hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -55,7 +55,7 @@ export default class CatalogController extends BaseController {
 
         const locked = await this.isLocked(catalog)
         catalog.setAttribute('locked', locked)
-        await hydrateMedia([catalog], 'Catalog', 'previewSwatches', 'previewUrls')
+        await hydrateMediaRefs([catalog], 'Catalog', 'previewSwatches', 'previewMedia')
 
         // Premium catalogs reveal name, preview swatches and design count, but
         // withhold the actual designs from viewers without Itta Plus.
@@ -135,7 +135,7 @@ export default class CatalogController extends BaseController {
             mediaIds: Array.isArray(previewSwatches) ? previewSwatches.map(String) : [], ownerId: user.id,
         })
         await catalog.load('fashionId')
-        await hydrateMedia([catalog], 'Catalog', 'previewSwatches', 'previewUrls')
+        await hydrateMediaRefs([catalog], 'Catalog', 'previewSwatches', 'previewMedia')
 
         return new CatalogResource(catalog).additional({
             status: 'success',
@@ -169,7 +169,7 @@ export default class CatalogController extends BaseController {
         }
         await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
         await catalog.load('fashionId')
-        await hydrateMedia([catalog], 'Catalog', 'previewSwatches', 'previewUrls')
+        await hydrateMediaRefs([catalog], 'Catalog', 'previewSwatches', 'previewMedia')
 
         return new CatalogResource(catalog).additional({
             status: 'success',

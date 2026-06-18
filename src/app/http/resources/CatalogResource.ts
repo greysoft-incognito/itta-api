@@ -34,9 +34,11 @@ export default class CatalogResource extends Resource {
             // its designs are omitted in that case.
             locked: Boolean(this.locked),
             designCount: Number(this.designsCount ?? (Array.isArray(designs) ? designs.length : 0)),
-            // Cover from media attachments (hydrated by the controller), falling back
-            // to the legacy/seed `previewSwatches` column when none are attached.
-            previewSwatches: this.attachedPreviews() ?? (this.previewSwatches ?? []),
+            // Cover + previews from media attachments (hydrated by the controller),
+            // falling back to the legacy/seed `previewSwatches` column.
+            previewSwatches: this.previewUrls(),
+            // The same images as { id, url } refs (detail endpoints only), for editing.
+            previewMedia: this.previewRefs(),
             ...(Array.isArray(designs)
                 ? { designs: designs.map((design: any) => new DesignResource(design).data()) }
                 : {}),
@@ -45,10 +47,17 @@ export default class CatalogResource extends Resource {
         }
     }
 
-    /** Hydrated attached cover URLs, or null to fall back to the legacy column. */
-    private attachedPreviews (): string[] | null {
-        const urls = this.resource.getAttribute?.('previewUrls') as string[] | undefined
+    /** Detail endpoints hydrate { id, url } refs; list endpoints hydrate URLs only. */
+    private previewRefs (): { id: string, url: string }[] {
+        return (this.resource.getAttribute?.('previewMedia') as { id: string, url: string }[] | undefined) ?? []
+    }
 
-        return urls && urls.length ? urls : null
+    private previewUrls (): string[] {
+        const refs = this.previewRefs()
+        if (refs.length) return refs.map(ref => ref.url)
+        const urls = this.resource.getAttribute?.('previewUrls') as string[] | undefined
+        if (urls && urls.length) return urls
+
+        return this.previewSwatches ?? []
     }
 }

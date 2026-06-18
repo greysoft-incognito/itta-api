@@ -77,6 +77,46 @@ export async function hydrateMedia (
     }
 }
 
+export interface MediaRef { id: string, url: string }
+
+/** Attached media as `{ id, url }` refs for many resources at once (one query). */
+export async function attachedMediaRefsForMany (
+    attachableType: string, attachableIds: string[], collection: string,
+): Promise<Map<string, MediaRef[]>> {
+    const grouped = new Map<string, MediaRef[]>()
+    if (!attachableIds.length) return grouped
+
+    const rows = (await MediaAttachment.query()
+        .where({ attachableType, collection })
+        .whereIn('attachableId', attachableIds)
+        .with('media')
+        .orderBy({ position: 'asc' })
+        .get()).all()
+
+    for (const row of rows) {
+        const media = row.getAttribute('media') as Media | null
+        if (!media) continue
+        const key = String(row.getAttribute('attachableId'))
+        const list = grouped.get(key) ?? []
+        list.push({ id: String(media.id), url: await resolveMediaUrl(media) })
+        grouped.set(key, list)
+    }
+
+    return grouped
+}
+
+/** Like {@link hydrateMedia} but sets `{ id, url }` refs — for edit screens. */
+export async function hydrateMediaRefs (
+    models: Attachable[], attachableType: string, collection: string, attr: string,
+): Promise<void> {
+    const ids = models.map(model => String(model.getAttribute('id')))
+    const grouped = await attachedMediaRefsForMany(attachableType, ids, collection)
+
+    for (const model of models) {
+        model.setAttribute(attr, grouped.get(String(model.getAttribute('id'))) ?? [])
+    }
+}
+
 interface SyncMediaOptions {
     attachableType: string
     attachableId: string

@@ -10,7 +10,7 @@ import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
 import { hasPlus } from 'src/app/support/entitlements'
-import { hydrateMedia, syncMedia } from 'src/app/support/media'
+import { hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
 /** Clamp a client-supplied rail size to a sane range. */
@@ -119,7 +119,7 @@ export default class DesignController extends BaseController {
             && viewerId !== design.userId
             && !(await hasPlus(viewerId))
         design.setAttribute('locked', locked)
-        await hydrateMedia([design], 'Design', 'images', 'imageUrls')
+        await hydrateMediaRefs([design], 'Design', 'images', 'imageMedia')
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -167,7 +167,7 @@ export default class DesignController extends BaseController {
             mediaIds: Array.isArray(images) ? images.map(String) : [], ownerId: user.id,
         })
         await design.load('fashionId')
-        await hydrateMedia([design], 'Design', 'images', 'imageUrls')
+        await hydrateMediaRefs([design], 'Design', 'images', 'imageMedia')
 
         return new DesignResource(design).additional({
             status: 'success',
@@ -217,7 +217,7 @@ export default class DesignController extends BaseController {
             })
         }
         await design.load('fashionId')
-        await hydrateMedia([design], 'Design', 'images', 'imageUrls')
+        await hydrateMediaRefs([design], 'Design', 'images', 'imageMedia')
 
         return new DesignResource(design).additional({
             status: 'success',

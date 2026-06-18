@@ -44,7 +44,9 @@ export default class DesignResource extends Resource {
             imageRatio: this.imageRatio ?? null,
             // Gallery from media attachments (hydrated by detail endpoints), falling
             // back to the legacy/seed `images` column when none are attached.
-            images: locked ? [] : (this.attachedImages() ?? (this.images ?? [])),
+            images: locked ? [] : (this.attachedMedia().length ? this.attachedMedia().map(m => m.url) : (this.images ?? [])),
+            // The same gallery as { id, url } refs, for the edit screen.
+            imageMedia: locked ? [] : this.attachedMedia(),
             variants: locked ? [] : (this.variants ?? []),
             isPremium: Boolean(this.isPremium),
             locked,
@@ -61,10 +63,8 @@ export default class DesignResource extends Resource {
         }
     }
 
-    /** Hydrated attached-image URLs, or null to fall back to the legacy column. */
-    private attachedImages (): string[] | null {
-        const urls = this.resource.getAttribute?.('imageUrls') as string[] | undefined
-
-        return urls && urls.length ? urls : null
+    /** Hydrated attached-image refs ({ id, url }), or [] to fall back to the column. */
+    private attachedMedia (): { id: string, url: string }[] {
+        return (this.resource.getAttribute?.('imageMedia') as { id: string, url: string }[] | undefined) ?? []
     }
 }
