@@ -31,7 +31,7 @@ export default class SavedItemController extends BaseController {
         const userId = this.ctx.req.user!.id
 
         const query = Fabric.query()
-            .with(['user', 'fashionId'])
+            .with(['user', 'fashionId', 'listing'])
             .whereHas('likes', q => q.where({ userId }))
             .orderBy({ id: 'asc' })
 

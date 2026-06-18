@@ -2,12 +2,12 @@ import { DesignReference, DirectSewRequest } from '@app/models/DirectSewRequest'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { CreatorProfile } from '@app/models/CreatorProfile'
 import { Design } from '@app/models/Design'
 import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestCollection'
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
 import { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
-import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { completenessOf } from 'src/app/support/measurement-zones'
 import { perPage } from '@arkstack/common'
@@ -61,7 +61,10 @@ export default class DirectSewRequestController extends BaseController {
         })
         const clientId = this.userId()
 
-        await this.assertCreator(data.creatorId)
+        // The client sends the creator-profile id (the app's "creator id"); the
+        // request is stored against — and the inbox queries by — the creator's
+        // user id, so resolve it here.
+        const creatorUserId = await this.resolveCreatorUserId(data.creatorId)
         const designReference = this.parseDesignReference(data.designReference as Record<string, unknown>)
         await this.assertDesignVisible(designReference)
         const budget = this.parseBudget(data.budget as Record<string, unknown>)
@@ -69,7 +72,7 @@ export default class DirectSewRequestController extends BaseController {
 
         const request = await new DirectSewRequest().fill({
             clientId,
-            creatorId: data.creatorId,
+            creatorId: creatorUserId,
             designReference,
             measurementProfileId: profile?.id ?? null,
             snapshotLabel: profile?.label ?? null,
@@ -115,9 +118,12 @@ export default class DirectSewRequestController extends BaseController {
         return this.ctx.req.user!.id
     }
 
-    private async assertCreator (creatorId: string): Promise<void> {
-        const creator = await User.query().where({ id: creatorId, role: 'creator' }).first()
-        if (!creator) throw new RequestException('The selected creator is unavailable', 422)
+    /** Resolve a creator-profile id to the owning user id (the stored creatorId). */
+    private async resolveCreatorUserId (creatorProfileId: string): Promise<string> {
+        const profile = await CreatorProfile.query().where({ id: creatorProfileId }).first()
+        if (!profile) throw new RequestException('The selected creator is unavailable', 422)
+
+        return String(profile.getAttribute('userId'))
     }
 
     /** Validate the design reference shape and keep only its allowed fields. */

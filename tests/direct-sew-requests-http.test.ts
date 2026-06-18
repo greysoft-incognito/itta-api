@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { DirectSewRequest } from 'src/app/models/DirectSewRequest'
 import { Hash } from '@arkstack/common'
 import { Measurement } from 'src/app/models/Measurement'
@@ -20,7 +21,12 @@ async function user (role: 'client' | 'creator') {
     }).save()
     userIds.push(model.id)
 
-    return { model, token: (await auth.create(model)).token }
+    // Creators always have a CreatorProfile; the request references it by id.
+    const creatorProfileId = role === 'creator'
+        ? (await new CreatorProfile().fill({ userId: model.id, specialisms: [], rating: 0, reviewCount: 0 }).save()).id
+        : undefined
+
+    return { model, token: (await auth.create(model)).token, creatorProfileId }
 }
 
 async function defaultProfile (clientId: string) {
@@ -49,7 +55,7 @@ describe('Direct sew requests HTTP', () => {
 
         // create
         const created = await apiRequest(app).post('/api/sew-requests').auth(client.token).send({
-            creatorId: creator.model.id,
+            creatorId: creator.creatorProfileId!,
             designReference: { kind: 'description', description: 'Royal agbada, burgundy, gold embroidery' },
             measurementProfileId: profile.id,
             fabricHandling: 'creator-sources',
@@ -119,7 +125,7 @@ describe('Direct sew requests HTTP', () => {
         // measurement profile must belong to the requesting client
         const foreignProfile = await defaultProfile(otherClient.model.id)
         const badProfile = await apiRequest(app).post('/api/sew-requests').auth(client.token).send({
-            creatorId: creator.model.id,
+            creatorId: creator.creatorProfileId!,
             designReference: { kind: 'description', description: 'x' },
             measurementProfileId: foreignProfile.id,
             fabricHandling: 'own-fabric',
@@ -129,7 +135,7 @@ describe('Direct sew requests HTTP', () => {
 
         // a fixed budget requires an amount
         const badBudget = await apiRequest(app).post('/api/sew-requests').auth(client.token).send({
-            creatorId: creator.model.id,
+            creatorId: creator.creatorProfileId!,
             designReference: { kind: 'description', description: 'x' },
             fabricHandling: 'own-fabric',
             budget: { kind: 'fixed' },
@@ -138,7 +144,7 @@ describe('Direct sew requests HTTP', () => {
 
         // a valid request, then another client cannot view it
         const ok = await apiRequest(app).post('/api/sew-requests').auth(client.token).send({
-            creatorId: creator.model.id,
+            creatorId: creator.creatorProfileId!,
             designReference: { kind: 'description', description: 'ok' },
             fabricHandling: 'own-fabric',
             budget: { kind: 'open' },

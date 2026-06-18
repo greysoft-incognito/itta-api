@@ -17,6 +17,10 @@ export default class FabricResource extends Resource {
     data () {
         return {
             id: this.id,
+            // The marketplace listing id (when `listing` is loaded) — a fabric is
+            // viewed via `/marketplace/:listingId`, not by its own id.
+            listingId: (this.resource.getAttribute?.('listing') as { getAttribute?: (k: string) => unknown } | undefined)
+                ?.getAttribute?.('id') ?? null,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             name: this.name,
             category: this.category ?? null,
