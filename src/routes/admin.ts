@@ -1,3 +1,4 @@
+import AdminGamificationController from '@controllers/admin/GamificationController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
@@ -20,6 +21,10 @@ Router.middleware([auth, requireRole('admin')], () => {
   Router.get('/admin/payments/reconciliation', [AdminRefundController, 'reconciliation'])
   Router.get('/admin/refunds', [AdminRefundController, 'index'])
   Router.post('/admin/marketplace-orders/:order/refund', [AdminRefundController, 'issue'])
+
+  // Gamification ledger tools: manual coin adjustments + the audit trail.
+  Router.get('/admin/gamification/adjustments', [AdminGamificationController, 'adjustments'])
+  Router.post('/admin/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'])
 })
 
 export default () => { }

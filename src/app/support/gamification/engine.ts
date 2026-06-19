@@ -245,6 +245,25 @@ export function spendCoins (profile: GamificationProfile, reason: string, amount
     return { profile: p, ok: true }
 }
 
+/**
+ * Administrative coin adjustment (credit or debit). Clamps so the balance never
+ * goes negative, so a debit larger than the balance only removes what's there —
+ * `applied` is the actual delta written to the ledger (and audit).
+ */
+export function adjustCoins (profile: GamificationProfile, delta: number, reason: string): { profile: GamificationProfile, applied: number } {
+    const at = new Date().toISOString()
+    const p = clone(profile)
+    const applied = Math.max(delta, -p.coins)
+    if (applied !== 0) {
+        p.coins += applied
+        p.coinLedger.push({ id: uid(), delta: applied, reason: `admin:${reason}`, balanceAfter: p.coins, createdAt: at })
+        if (p.coinLedger.length > LEDGER_CAP) p.coinLedger = p.coinLedger.slice(-LEDGER_CAP)
+        p.updatedAt = at
+    }
+
+    return { profile: p, applied }
+}
+
 // ─── Inventory + moments (operate on a draft, return a new profile) ───────────
 
 /** Mark a cosmetic owned after a successful spend; optionally equip it (slot by prefix). */
