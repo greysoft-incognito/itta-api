@@ -121,6 +121,8 @@ describe('Order lifecycle HTTP', () => {
         expect(received.status, received.text).toBe(200)
         expect(received.body.data.status).toBe('completed')
         expect(received.body.data.currentStage).toBe('review-rating')
+        // creator avatar is hydrated onto the order (null here — the test creator has none)
+        expect(received.body.data).toHaveProperty('creatorAvatar')
 
         // completion notifies the creator and credits their order-completed quest
         const completedNotes = (await UserNotification.query().where({ userId: creatorUserId, type: 'ORDER_COMPLETED' }).get()).all()

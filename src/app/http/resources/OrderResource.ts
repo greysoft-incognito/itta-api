@@ -24,6 +24,8 @@ export default class OrderResource extends Resource {
             creatorId: this.creatorId ?? null,
             creatorName: this.creatorName ?? null,
             creatorAvatarInitials: this.initialsOf(String(this.creatorName ?? '')),
+            // Creator's avatar URL, hydrated by the controller (null if unset).
+            creatorAvatar: (this.resource.getAttribute?.('creatorAvatar') ?? null) as string | null,
             title: this.title,
             price: this.price ?? null,
             status: this.status,

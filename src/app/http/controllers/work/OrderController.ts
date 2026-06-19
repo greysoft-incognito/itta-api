@@ -39,9 +39,28 @@ export default class OrderController extends BaseController {
             .when(this.query.status, q => q.where({ status: String(this.query.status) }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new OrderCollection(await query.paginate(perPage(this.query))).additional({
+        const paginator = await query.paginate(perPage(this.query))
+        await this.hydrateCreatorAvatars(paginator.data.all())
+
+        return new OrderCollection(paginator).additional({
             status: 'success', message: 'OK', code: 200,
         })
+    }
+
+    /** Set each order's `creatorAvatar` from its creator profile (batched, one query). */
+    private async hydrateCreatorAvatars (orders: Job[]): Promise<void> {
+        const creatorIds = [...new Set(orders.map(order => order.creatorId).filter(Boolean) as string[])]
+        if (!creatorIds.length) return
+
+        const profiles = (await CreatorProfile.query().whereIn('id', creatorIds).with('avatarMedia').get()).all()
+        const avatarOf = new Map(profiles.map(profile => [
+            String(profile.id),
+            ((profile.getAttribute('avatarMedia') as { url?: string } | null)?.url) ?? null,
+        ]))
+
+        for (const order of orders) {
+            order.setAttribute('creatorAvatar', order.creatorId ? (avatarOf.get(String(order.creatorId)) ?? null) : null)
+        }
     }
 
     async show () {
@@ -221,6 +240,7 @@ export default class OrderController extends BaseController {
 
         const milestones = ((order.getAttribute('milestones') as { all?: () => unknown[] })?.all?.() ?? []) as never[]
         await hydrateMedia(milestones, 'OrderMilestone', 'photos', 'photoUrls')
+        await this.hydrateCreatorAvatars([order])
 
         return order
     }
