@@ -9,7 +9,11 @@ import { OrderMilestone } from '@app/models/OrderMilestone'
 import OrderResource from 'src/app/http/resources/OrderResource'
 import { QueryBuilder } from 'arkormx'
 import { RequestException } from '@arkstack/common'
+import { awardGamification } from 'src/app/support/gamification/award'
 import { hydrateMedia, syncMedia } from 'src/app/support/media'
+import { milestoneLabel } from 'src/app/support/orders'
+import { notify, recordActivity } from 'src/app/support/events'
+import { orderParticipantUserIds } from 'src/app/support/order-participants'
 import { perPage } from '@arkstack/common'
 import { recomputeCreatorReliability } from 'src/app/support/reliability'
 
@@ -80,9 +84,37 @@ export default class OrderController extends BaseController {
                 attachableType: 'OrderMilestone', attachableId: milestone.id, collection: 'photos',
                 mediaIds: Array.isArray(data.photos) ? data.photos.map(String) : [], ownerId: this.ctx.req.user!.id,
             })
+            await this.emitMilestoneEvents(order, String(data.stage), milestone.id)
         }
 
         return this.respond(await this.loadOrder(order), 'Milestone updated')
+    }
+
+    /** Creator advanced a milestone: credit the creator, notify the client. */
+    private async emitMilestoneEvents (order: Job, stage: string, milestoneId: string): Promise<void> {
+        const label = milestoneLabel(stage)
+        await recordActivity({
+            userId: this.ctx.req.user!.id,
+            type: 'MILESTONE_UPDATED',
+            title: 'Milestone updated',
+            description: `You marked "${order.title}" as ${label.toLowerCase()}`,
+            icon: 'progress',
+            meta: { orderId: order.id, stage, side: 'creator' },
+            dedupeKey: `milestone:${milestoneId}`,
+        })
+        await awardGamification(this.ctx.req.user!.id, { type: 'milestone-updated', key: `milestone-updated:${milestoneId}` })
+
+        const { clientUserId } = await orderParticipantUserIds(order)
+        if (clientUserId) {
+            await notify({
+                userId: clientUserId,
+                type: 'MILESTONE_UPDATED',
+                title: 'Order progress',
+                description: `"${order.title}" is now ${label.toLowerCase()}.`,
+                meta: { orderId: order.id, stage, side: 'client' },
+                dedupeKey: `milestone:${milestoneId}`,
+            })
+        }
     }
 
     /** Confirm receipt (client). Completes the order once delivered. */
@@ -104,9 +136,36 @@ export default class OrderController extends BaseController {
             })
             // Completion changes the creator's on-time record.
             if (order.creatorId) await recomputeCreatorReliability(order.creatorId)
+            await this.emitCompletionEvents(order)
         }
 
         return this.respond(await this.loadOrder(order), 'Delivery confirmed')
+    }
+
+    /** Client confirmed receipt: credit + notify the creator, record for the client. */
+    private async emitCompletionEvents (order: Job): Promise<void> {
+        await recordActivity({
+            userId: this.ctx.req.user!.id,
+            type: 'ORDER_COMPLETED',
+            title: 'Order completed',
+            description: `You confirmed receipt of "${order.title}"`,
+            icon: 'check',
+            meta: { orderId: order.id, side: 'client' },
+            dedupeKey: `order-completed:${order.id}`,
+        })
+
+        const { creatorUserId } = await orderParticipantUserIds(order)
+        if (creatorUserId) {
+            await awardGamification(creatorUserId, { type: 'order-completed', key: `order-completed:${order.id}`, meta: { onTime: true } })
+            await notify({
+                userId: creatorUserId,
+                type: 'ORDER_COMPLETED',
+                title: 'Order completed',
+                description: `The client confirmed receipt of "${order.title}".`,
+                meta: { orderId: order.id, side: 'creator' },
+                dedupeKey: `order-completed:${order.id}`,
+            })
+        }
     }
 
     /** Cancel an active order (either participant). */
@@ -119,8 +178,27 @@ export default class OrderController extends BaseController {
         if (order.status !== 'active') throw new RequestException('Only active orders can be cancelled', 422)
 
         await order.fill({ status: 'cancelled' }).save()
+        await this.emitCancellationEvents(order)
 
         return this.respond(await this.loadOrder(order), 'Order cancelled')
+    }
+
+    /** Notify whichever participant did not cancel the order. */
+    private async emitCancellationEvents (order: Job): Promise<void> {
+        const actor = this.ctx.req.user!.id
+        const { clientUserId, creatorUserId } = await orderParticipantUserIds(order)
+        const recipientId = actor === clientUserId ? creatorUserId : clientUserId
+        if (!recipientId) return
+
+        const side = recipientId === creatorUserId ? 'creator' : 'client'
+        await notify({
+            userId: recipientId,
+            type: 'ORDER_CANCELLED',
+            title: 'Order cancelled',
+            description: `"${order.title}" was cancelled.`,
+            meta: { orderId: order.id, side },
+            dedupeKey: `order-cancelled:${order.id}`,
+        })
     }
 
     /** Resolve the bound order from the route param (avoids route-model binding). */

@@ -3,6 +3,7 @@ import { Hash } from '@arkstack/common'
 import { RequestException } from '@arkstack/common'
 import { TwoFactor } from '@arkstack/auth'
 import { User } from '@app/models/User'
+import { notify } from 'src/app/support/events'
 
 /**
  * TwoFactorController
@@ -53,6 +54,7 @@ export default class TwoFactorController extends BaseController {
 
         await TwoFactor.setEnabledAt(user.id)
         await TwoFactor.setMethod(user.id, 'authenticator')
+        await this.securityAlert(user.id, 'Two-factor enabled', 'Authenticator-based two-factor was turned on for your account.')
 
         // Recovery codes are deferred: @arkstack/auth's writeRecoveryCodeHashes passes a
         // raw array to the `json` recovery_code_hashes column without stringifying, which
@@ -74,8 +76,14 @@ export default class TwoFactorController extends BaseController {
         if (!okPassword && !okCode) throw new RequestException('Confirm with your password or a current code', 422)
 
         await TwoFactor.clear(user.id)
+        await this.securityAlert(user.id, 'Two-factor disabled', 'Two-factor authentication was turned off for your account.')
 
         return { status: 'success', message: 'Two-factor disabled', code: 200, data: { enabled: false } }
+    }
+
+    /** Emit a self-addressed security notification (maps to the 'system' kind). */
+    private securityAlert (userId: string, title: string, description: string): Promise<unknown> {
+        return notify({ userId, type: 'SECURITY_ALERT', title, description, meta: { kind: 'security' } })
     }
 
     private user (): User {

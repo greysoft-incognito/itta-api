@@ -4,6 +4,7 @@ import PortfolioCollection from 'src/app/http/resources/PortfolioCollection'
 import PortfolioResource from 'src/app/http/resources/PortfolioResource'
 import { PortfolioItem } from '@app/models/PortfolioItem'
 import { RequestException } from '@arkstack/common'
+import { awardGamification } from 'src/app/support/gamification/award'
 import { recordActivity } from 'src/app/support/events'
 
 /**
@@ -39,6 +40,7 @@ export default class PortfolioController extends BaseController {
             meta: { portfolioItemId: item.id },
             dedupeKey: `portfolio:${item.id}`,
         })
+        await awardGamification(this.userId(), { type: 'portfolio-published', key: `portfolio-published:${item.id}` })
 
         return new PortfolioResource(item).additional({
             status: 'success', message: 'Portfolio piece added', code: 201,

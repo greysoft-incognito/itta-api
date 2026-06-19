@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AccountRequest } from 'src/app/models/AccountRequest'
 import { Hash } from '@arkstack/common'
 import { User } from 'src/app/models/User'
+import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
@@ -25,6 +26,7 @@ describe('Account security + lifecycle HTTP', () => {
     afterEach(async () => {
         for (const id of userIds) {
             await AccountRequest.query().where({ userId: id }).delete()
+            await UserNotification.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
         }
         userIds.length = 0
@@ -44,6 +46,11 @@ describe('Account security + lifecycle HTTP', () => {
 
         const fresh = await User.query().findOrFail(u.id)
         expect(await Hash.verify('newpassword456', fresh.password)).toBe(true)
+
+        // A security alert is emitted to the account owner.
+        const alerts = (await UserNotification.query().where({ userId: u.id, type: 'SECURITY_ALERT' }).get()).all()
+        expect(alerts).toHaveLength(1)
+        expect(alerts[0].getAttribute('title')).toBe('Password changed')
     })
 
     it('changes email and marks it unverified', async () => {

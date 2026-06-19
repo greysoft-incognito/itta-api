@@ -5,6 +5,7 @@ import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { User } from 'src/app/models/User'
+import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
@@ -37,6 +38,7 @@ describe('Order extensions HTTP', () => {
     afterEach(async () => {
         for (const id of orderIds) await Job.query().where({ id }).delete()
         for (const id of userIds) {
+            await UserNotification.query().where({ userId: id }).delete()
             await CreatorProfile.query().where({ userId: id }).delete()
             await ClientProfile.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
@@ -69,6 +71,10 @@ describe('Order extensions HTTP', () => {
         expect(requested.body.data.extensions[0].status).toBe('pending')
         const extensionId = requested.body.data.extensions[0].id
 
+        // the client is notified of the request
+        const reqNotes = (await UserNotification.query().where({ userId: client.user.id, type: 'EXTENSION_REQUESTED' }).get()).all()
+        expect(reqNotes).toHaveLength(1)
+
         // only one pending extension at a time
         const second = await apiRequest(app).post(`/api/orders/${job.id}/extensions`).auth(creator.token)
             .send({ toPromisedDate: inDays(30) })
@@ -86,6 +92,11 @@ describe('Order extensions HTTP', () => {
         expect(approved.body.data.promisedDate).toBe(toPromisedDate) // shifted to the requested date
         // original promise stays immutable
         expect(approved.body.data.originalPromisedDate).not.toBe(approved.body.data.promisedDate)
+
+        // the creator is notified of the decision
+        const decNotes = (await UserNotification.query().where({ userId: creator.user.id, type: 'EXTENSION_DECIDED' }).get()).all()
+        expect(decNotes).toHaveLength(1)
+        expect(decNotes[0].getAttribute('title')).toBe('Extension approved')
 
         // approving again is rejected (already decided)
         const again = await apiRequest(app).patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`).auth(client.token).send({})

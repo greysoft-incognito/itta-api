@@ -10,6 +10,7 @@ import { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
 import { assertOwner } from 'src/app/http/authorization'
 import { completenessOf } from 'src/app/support/measurement-zones'
+import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
 const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'creator-sources']
@@ -91,6 +92,16 @@ export default class DirectSewRequestController extends BaseController {
         }).save()
 
         await request.load('fashionId')
+
+        // Let the targeted creator know a request is waiting in their inbox.
+        await notify({
+            userId: creatorUserId,
+            type: 'REQUEST_NEW',
+            title: 'New sew request',
+            description: 'A client sent you a direct sew request.',
+            meta: { requestId: request.id },
+            dedupeKey: `request-new:${request.id}`,
+        })
 
         return new DirectSewRequestResource(request).additional({
             status: 'success', message: 'Your request was sent', code: 201,

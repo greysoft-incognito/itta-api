@@ -77,4 +77,15 @@ describe('Creator portfolio HTTP', () => {
         const after = await apiRequest(app).get(`/api/creators/${creatorProfileId}/portfolio`)
         expect(after.body.data).toHaveLength(2)
     })
+
+    it('credits the publish-portfolio gamification quest', async () => {
+        // Publishing a piece emits the `portfolio-published` value event, which
+        // makes the milestone quest claimable for the creator.
+        await apiRequest(app).post('/api/me/portfolio').auth(creatorToken)
+            .send({ swatch: 'linear-gradient(#111,#eee)', garmentTag: 'Buba', caption: 'Buba piece' })
+
+        const gam = await apiRequest(app).get('/api/me/gamification').auth(creatorToken)
+        expect(gam.status, gam.text).toBe(200)
+        expect(gam.body.data.claimable).toContain('fx-m-portfolio')
+    })
 })

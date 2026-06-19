@@ -33,6 +33,11 @@ export function isMilestoneStage (stage: string): boolean {
     return stageIndex(stage) !== -1
 }
 
+/** Human-readable label for a milestone stage (falls back to the raw stage). */
+export function milestoneLabel (stage: string): string {
+    return MILESTONE_STAGES.find(milestone => milestone.stage === stage)?.label ?? stage
+}
+
 /** The stages a creator may advance through (up to and including delivered). */
 export const CREATOR_ADVANCEABLE = MILESTONE_STAGES
     .slice(1, stageIndex(DELIVERED_STAGE) + 1)

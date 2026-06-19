@@ -5,6 +5,7 @@ import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Hash } from '@arkstack/common'
 import { SewRequest } from 'src/app/models/SewRequest'
 import { User } from 'src/app/models/User'
+import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
@@ -14,6 +15,8 @@ const postIds: string[] = []
 const userIds: string[] = []
 let clientToken = ''
 let creatorToken = ''
+let clientUserId = ''
+let creatorUserId = ''
 
 async function makeUser (role: 'client' | 'creator'): Promise<User> {
     const user = await new User().fill({
@@ -39,14 +42,23 @@ describe('Order lifecycle HTTP', () => {
         const client = await makeUser('client')
         await new ClientProfile().fill({ userId: client.id }).save()
         clientToken = (await auth.create(client)).token
+        clientUserId = client.id
 
-        creatorToken = await creatorToken_()
+        const creator = await makeUser('creator')
+        await new CreatorProfile().fill({ userId: creator.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
+        creatorToken = (await auth.create(creator)).token
+        creatorUserId = creator.id
     })
 
     afterEach(async () => {
         // Deleting the post cascades bid → order → milestones.
         for (const id of postIds) await SewRequest.query().where({ id }).delete()
         postIds.length = 0
+        // The client/creator users are shared across cases, so clear their
+        // notifications between runs to keep per-test counts deterministic.
+        for (const id of [clientUserId, creatorUserId]) {
+            await UserNotification.query().where({ userId: id }).delete()
+        }
     })
 
     afterAll(async () => {
@@ -97,6 +109,10 @@ describe('Order lifecycle HTTP', () => {
         expect(delivered.body.data.deliveredDate).toBeTruthy()
         expect(delivered.body.data.status).toBe('active') // not complete until client confirms
 
+        // each milestone advance notifies the client
+        const milestoneNotes = (await UserNotification.query().where({ userId: clientUserId, type: 'MILESTONE_UPDATED' }).get()).all()
+        expect(milestoneNotes.length).toBeGreaterThanOrEqual(1)
+
         // a creator cannot confirm receipt; the client can
         const creatorConfirm = await apiRequest(app).patch(`/api/orders/${orderId}/received`).auth(creatorToken)
         expect(creatorConfirm.status).toBe(403)
@@ -105,6 +121,12 @@ describe('Order lifecycle HTTP', () => {
         expect(received.status, received.text).toBe(200)
         expect(received.body.data.status).toBe('completed')
         expect(received.body.data.currentStage).toBe('review-rating')
+
+        // completion notifies the creator and credits their order-completed quest
+        const completedNotes = (await UserNotification.query().where({ userId: creatorUserId, type: 'ORDER_COMPLETED' }).get()).all()
+        expect(completedNotes).toHaveLength(1)
+        const gam = await apiRequest(app).get('/api/me/gamification').auth(creatorToken)
+        expect(gam.body.data.claimable).toContain('fx-d-milestone')
     })
 
     it('blocks non-participants and premature receipt', async () => {

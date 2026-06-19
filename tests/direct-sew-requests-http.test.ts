@@ -5,6 +5,7 @@ import { DirectSewRequest } from 'src/app/models/DirectSewRequest'
 import { Hash } from '@arkstack/common'
 import { Measurement } from 'src/app/models/Measurement'
 import { User } from 'src/app/models/User'
+import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
@@ -43,6 +44,7 @@ describe('Direct sew requests HTTP', () => {
         for (const id of userIds) {
             await DirectSewRequest.query().where({ clientId: id }).delete()
             await Measurement.query().where({ userId: id }).delete()
+            await UserNotification.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
         }
         userIds.length = 0
@@ -108,6 +110,34 @@ describe('Direct sew requests HTTP', () => {
         // client cannot cancel an accepted request
         const cancel = await apiRequest(app).patch(`/api/sew-requests/${requestId}/cancel`).auth(client.token)
         expect(cancel.status).toBe(422)
+    })
+
+    it('notifies the creator on create and the client on response, crediting the creator', async () => {
+        const client = await user('client')
+        const creator = await user('creator')
+
+        const created = await apiRequest(app).post('/api/sew-requests').auth(client.token).send({
+            creatorId: creator.creatorProfileId!,
+            designReference: { kind: 'description', description: 'Lace gown, ivory' },
+            fabricHandling: 'creator-sources',
+            budget: { kind: 'open' },
+        })
+        expect(created.status, created.text).toBe(201)
+        const requestId = created.body.data.id
+
+        // the targeted creator is notified a request arrived
+        const inboxNotes = (await UserNotification.query().where({ userId: creator.model.id, type: 'REQUEST_NEW' }).get()).all()
+        expect(inboxNotes).toHaveLength(1)
+
+        // creator accepts → client is notified, and the creator's "respond" quest is claimable
+        const accepted = await apiRequest(app).patch(`/api/creator/inbox/${requestId}/accept`).auth(creator.token)
+        expect(accepted.body.data.status).toBe('accepted')
+
+        const clientNotes = (await UserNotification.query().where({ userId: client.model.id, type: 'REQUEST_ACCEPTED' }).get()).all()
+        expect(clientNotes).toHaveLength(1)
+
+        const gam = await apiRequest(app).get('/api/me/gamification').auth(creator.token)
+        expect(gam.body.data.claimable).toContain('fx-d-respond')
     })
 
     it('validates references and ownership', async () => {

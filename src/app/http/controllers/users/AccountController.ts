@@ -9,6 +9,7 @@ import { QuickActions } from 'src/core/notifications/actions'
 import { RequestException } from '@arkstack/common'
 import { Storage } from '@arkstack/filesystem'
 import { User } from '@app/models/User'
+import { notify } from 'src/app/support/events'
 
 const DELETION_GRACE_DAYS = 30
 
@@ -32,6 +33,7 @@ export default class AccountController extends BaseController {
 
         user.password = await Hash.make(data.password)
         await user.save()
+        await this.securityAlert(user.id, 'Password changed', 'Your account password was changed.')
 
         return new EmptyResource({})
             .additional({ status: 'success', message: 'Password updated', code: 202 })
@@ -51,6 +53,7 @@ export default class AccountController extends BaseController {
 
         await user.fill({ email: data.email, emailVerifiedAt: null }).save()
         await QuickActions.initVerify(user, 'email')
+        await this.securityAlert(user.id, 'Email changed', `Your account email was changed to ${data.email}.`)
 
         return new EmptyResource({})
             .additional({ status: 'success', message: 'Email updated — check your inbox to verify it', code: 202 })
@@ -70,6 +73,7 @@ export default class AccountController extends BaseController {
 
         await user.fill({ phone: data.phone, phoneVerifiedAt: null }).save()
         await QuickActions.initVerify(user, 'sms')
+        await this.securityAlert(user.id, 'Phone changed', 'Your account phone number was changed.')
 
         return new EmptyResource({})
             .additional({ status: 'success', message: 'Phone updated — check your messages to verify it', code: 202 })
@@ -155,6 +159,11 @@ export default class AccountController extends BaseController {
             .additional({ status: 'success', message: 'OK', code: 200 })
             .response()
             .setStatusCode(200)
+    }
+
+    /** Emit a self-addressed security notification (maps to the 'system' kind). */
+    private securityAlert (userId: string, title: string, description: string): Promise<unknown> {
+        return notify({ userId, type: 'SECURITY_ALERT', title, description, meta: { kind: 'security' } })
     }
 
     private async assertPassword (user: User, password: unknown): Promise<void> {

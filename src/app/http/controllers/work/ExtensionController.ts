@@ -5,6 +5,8 @@ import { Job } from '@app/models/Job'
 import { OrderExtension } from '@app/models/OrderExtension'
 import OrderResource from 'src/app/http/resources/OrderResource'
 import { RequestException } from '@arkstack/common'
+import { notify, recordActivity } from 'src/app/support/events'
+import { orderParticipantUserIds } from 'src/app/support/order-participants'
 
 /**
  * ExtensionController
@@ -33,13 +35,26 @@ export default class ExtensionController extends BaseController {
             reason: ['nullable', 'string'],
         })
 
-        await new OrderExtension().fill({
+        const extension = await new OrderExtension().fill({
             orderId: order.id,
             fromPromisedDate: order.promisedDate ?? order.startDate ?? null,
             toPromisedDate: data.toPromisedDate,
             reason: data.reason ?? null,
             status: 'pending',
         }).save()
+
+        // The creator asked; the client decides — notify the client.
+        const { clientUserId } = await orderParticipantUserIds(order)
+        if (clientUserId) {
+            await notify({
+                userId: clientUserId,
+                type: 'EXTENSION_REQUESTED',
+                title: 'Extension requested',
+                description: `The creator requested more time on "${order.title}".`,
+                meta: { orderId: order.id, extensionId: extension.id, side: 'client' },
+                dedupeKey: `extension-requested:${extension.id}`,
+            })
+        }
 
         return this.orderResponse(order, 'Extension requested')
     }
@@ -67,6 +82,7 @@ export default class ExtensionController extends BaseController {
             if (data.newHardStopDate) changes.hardStopDate = data.newHardStopDate
             await order.fill(changes).save()
         })
+        await this.notifyCreatorOfDecision(order, extension.id, 'approved')
 
         return this.orderResponse(order, 'Extension approved')
     }
@@ -83,6 +99,7 @@ export default class ExtensionController extends BaseController {
             respondedAt: new Date().toISOString(),
             sewerNote: data.sewerNote ?? null,
         }).save()
+        await this.notifyCreatorOfDecision(order, extension.id, 'denied')
 
         return this.orderResponse(order, 'Extension denied')
     }
@@ -98,7 +115,44 @@ export default class ExtensionController extends BaseController {
 
         await extension.fill({ status: 'withdrawn', respondedAt: new Date().toISOString() }).save()
 
+        // The creator withdrew their own request — let the client know it's gone.
+        const { clientUserId } = await orderParticipantUserIds(order)
+        if (clientUserId) {
+            await notify({
+                userId: clientUserId,
+                type: 'EXTENSION_WITHDRAWN',
+                title: 'Extension withdrawn',
+                description: `The creator withdrew their extension request on "${order.title}".`,
+                meta: { orderId: order.id, extensionId: extension.id, side: 'client' },
+                dedupeKey: `extension-withdrawn:${extension.id}`,
+            })
+        }
+
         return this.orderResponse(order, 'Extension withdrawn')
+    }
+
+    /** The client approved/denied an extension — notify the requesting creator. */
+    private async notifyCreatorOfDecision (order: Job, extensionId: string, outcome: 'approved' | 'denied'): Promise<void> {
+        await recordActivity({
+            userId: this.ctx.req.user!.id,
+            type: 'EXTENSION_DECIDED',
+            title: `Extension ${outcome}`,
+            description: `You ${outcome} the extension on "${order.title}"`,
+            icon: 'calendar',
+            meta: { orderId: order.id, extensionId, side: 'client' },
+            dedupeKey: `extension-${outcome}:${extensionId}`,
+        })
+
+        const { creatorUserId } = await orderParticipantUserIds(order)
+        if (!creatorUserId) return
+        await notify({
+            userId: creatorUserId,
+            type: 'EXTENSION_DECIDED',
+            title: `Extension ${outcome}`,
+            description: `The client ${outcome} your extension request on "${order.title}".`,
+            meta: { orderId: order.id, extensionId, side: 'creator' },
+            dedupeKey: `extension-${outcome}:${extensionId}`,
+        })
     }
 
     private async resolveOrder (): Promise<Job> {

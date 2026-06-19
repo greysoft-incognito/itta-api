@@ -9,8 +9,9 @@ import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
+import { awardGamification } from 'src/app/support/gamification/award'
 import { createOrder } from 'src/app/support/create-order'
-import { notify } from 'src/app/support/events'
+import { notify, recordActivity } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -65,8 +66,32 @@ export default class CreatorInboxController extends BaseController {
             if (order) await directSewRequest.fill({ orderId: order.id }).save()
         })
         await directSewRequest.load(['client', 'fashionId'])
+        await this.emitResponseEvents(directSewRequest, 'accepted')
 
         return this.respond(directSewRequest)
+    }
+
+    /**
+     * A creator responded to a direct request (accept/decline/reply): notify the
+     * client and credit the creator's "respond to a request" quest. Idempotent on
+     * the request id + outcome.
+     */
+    private async emitResponseEvents (request: DirectSewRequest, outcome: 'accepted' | 'declined' | 'replied'): Promise<void> {
+        await awardGamification(this.userId(), { type: 'request-responded', key: `request-responded:${request.id}` })
+
+        // `reply` sends its own (message-bearing) notification; accept/declined notify here.
+        if (outcome !== 'replied') {
+            await notify({
+                userId: request.clientId,
+                type: outcome === 'accepted' ? 'REQUEST_ACCEPTED' : 'REQUEST_DECLINED',
+                title: outcome === 'accepted' ? 'Request accepted' : 'Request declined',
+                description: outcome === 'accepted'
+                    ? 'A creator accepted your sew request.'
+                    : 'A creator declined your sew request.',
+                meta: { requestId: request.id },
+                dedupeKey: `request-${outcome}:${request.id}`,
+            })
+        }
     }
 
     /** Turn an accepted direct request into a canonical order. */
@@ -105,7 +130,10 @@ export default class CreatorInboxController extends BaseController {
      */
     @Bind()
     async decline (directSewRequest: DirectSewRequest) {
-        return this.transition(directSewRequest, { status: 'declined' }, 'decline')
+        const result = await this.transition(directSewRequest, { status: 'declined' }, 'decline')
+        await this.emitResponseEvents(directSewRequest, 'declined')
+
+        return result
     }
 
     /**
@@ -132,6 +160,7 @@ export default class CreatorInboxController extends BaseController {
             description: String(data.message).slice(0, 140),
             meta: { requestId: directSewRequest.id },
         })
+        await this.emitResponseEvents(directSewRequest, 'replied')
 
         return result
     }
