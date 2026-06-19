@@ -3,30 +3,32 @@ import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
 import { Router } from '@arkstack/driver-express'
+import { adminHost } from 'src/app/http/middlewares/adminHost'
 import { auth } from '@arkstack/driver-express/middlewares'
-import { requireRole } from 'src/app/http/middlewares/requireRole'
+import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 
-// Admin-only endpoints. Every route here is gated by auth + the `admin` role;
-// admin controllers live under `controllers/admin/`.
-Router.middleware([auth, requireRole('admin')], () => {
+// Admin endpoints. The surface is host-gated (localhost / ADMIN_HOST → else 404),
+// then each route requires a specific permission (RBAC; admins are regular users
+// holding ≥1 admin role/permission). Controllers live under `controllers/admin/`.
+Router.middleware([auth, adminHost()], () => {
   // Support triage: list every ticket, move its status / post a response.
-  Router.get('/admin/support', [AdminSupportTicketController, 'index'])
-  Router.patch('/admin/support/:supportTicket', [AdminSupportTicketController, 'update'])
+  Router.get('/admin/support', [AdminSupportTicketController, 'index'], [requirePermission('support.manage')])
+  Router.patch('/admin/support/:supportTicket', [AdminSupportTicketController, 'update'], [requirePermission('support.manage')])
 
   // Moderation queue: list reports, move status / leave a resolution.
-  Router.get('/admin/reports', [AdminReportController, 'index'])
-  Router.patch('/admin/reports/:report', [AdminReportController, 'update'])
+  Router.get('/admin/reports', [AdminReportController, 'index'], [requirePermission('reports.moderate')])
+  Router.patch('/admin/reports/:report', [AdminReportController, 'update'], [requirePermission('reports.moderate')])
 
   // Refunds: issue against a paid order, list, and reconcile payments vs refunds.
-  Router.get('/admin/payments/reconciliation', [AdminRefundController, 'reconciliation'])
-  Router.get('/admin/refunds', [AdminRefundController, 'index'])
-  Router.post('/admin/marketplace-orders/:order/refund', [AdminRefundController, 'issue'])
+  Router.get('/admin/payments/reconciliation', [AdminRefundController, 'reconciliation'], [requirePermission('refunds.manage')])
+  Router.get('/admin/refunds', [AdminRefundController, 'index'], [requirePermission('refunds.manage')])
+  Router.post('/admin/marketplace-orders/:order/refund', [AdminRefundController, 'issue'], [requirePermission('refunds.manage')])
 
   // Gamification ledger tools: manual coin adjustments + the audit trail.
-  Router.get('/admin/gamification/adjustments', [AdminGamificationController, 'adjustments'])
+  Router.get('/admin/gamification/adjustments', [AdminGamificationController, 'adjustments'], [requirePermission('gamification.adjust')])
   // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
-  Router.post('/admin/gamification/sweep', [AdminGamificationController, 'sweep'])
-  Router.post('/admin/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'])
+  Router.post('/admin/gamification/sweep', [AdminGamificationController, 'sweep'], [requirePermission('maintenance.run')])
+  Router.post('/admin/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'], [requirePermission('gamification.adjust')])
 })
 
 export default () => { }

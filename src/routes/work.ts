@@ -7,8 +7,10 @@ import OrderController from 'src/app/http/controllers/work/OrderController'
 import ReviewController from 'src/app/http/controllers/social/ReviewController'
 import { Router } from '@arkstack/driver-express'
 import SewRequestController from 'src/app/http/controllers/work/SewRequestController'
+import { adminHost } from 'src/app/http/middlewares/adminHost'
 import { auth } from '@arkstack/driver-express/middlewares'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
+import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 const client = [auth, requireRole('client')]
@@ -54,11 +56,12 @@ Router.middleware([auth], () => {
   Router.get('/orders/:job', [OrderController, 'show'])
 })
 
-// Admin-mediated dispute resolution and scheduled order maintenance.
-Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth, requireRole('admin')])
-Router.post('/admin/orders/sweep', [MaintenanceController, 'sweepOrders'], [auth, requireRole('admin')])
-Router.post('/admin/accounts/sweep', [MaintenanceController, 'sweepAccounts'], [auth, requireRole('admin')])
-Router.post('/admin/media/sweep', [MaintenanceController, 'sweepMedia'], [auth, requireRole('admin')])
+// Admin-mediated dispute resolution and scheduled maintenance — host-gated
+// (localhost / ADMIN_HOST) + permission-checked (RBAC), like the rest of /admin.
+Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth, adminHost(), requirePermission('disputes.resolve')])
+Router.post('/admin/orders/sweep', [MaintenanceController, 'sweepOrders'], [auth, adminHost(), requirePermission('maintenance.run')])
+Router.post('/admin/accounts/sweep', [MaintenanceController, 'sweepAccounts'], [auth, adminHost(), requirePermission('maintenance.run')])
+Router.post('/admin/media/sweep', [MaintenanceController, 'sweepMedia'], [auth, adminHost(), requirePermission('maintenance.run')])
 
 // Order reviews + dashboard.
 Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])

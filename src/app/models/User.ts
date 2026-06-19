@@ -16,6 +16,8 @@ import { HasOneRelation } from 'arkormx/relationship'
 import { Design } from './Design'
 import { Catalog } from './Catalog'
 import { Activity } from './Activity'
+import { Role } from './Role'
+import { UserPermission } from './UserPermission'
 
 export class User extends use(HasFashionId, Model) {
     declare id: string
@@ -79,6 +81,16 @@ export class User extends use(HasFashionId, Model) {
 
     media () {
         return this.hasMany(Media, 'ownerId')
+    }
+
+    /** Admin RBAC: roles assigned to this user (each bundles permissions). */
+    roles () {
+        return this.belongsToMany(Role, 'user_roles', 'user_id', 'role_id')
+    }
+
+    /** Admin RBAC: per-user permission overrides (grant/deny) on top of roles. */
+    permissionOverrides () {
+        return this.hasMany(UserPermission, 'userId')
     }
 
     activity () {
