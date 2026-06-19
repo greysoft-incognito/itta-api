@@ -1,10 +1,10 @@
 import { auth, limiter } from '@arkstack/driver-express/middlewares'
 
-import AuthenticatedUserController from 'src/app/http/controllers/auth/AuthenticatedUserController'
-import NewPasswordController from 'src/app/http/controllers/auth/NewPasswordController'
-import RegisteredUserController from 'src/app/http/controllers/auth/RegisteredUserController'
+import AuthenticatedUserController from '@controllers/auth/AuthenticatedUserController'
+import NewPasswordController from '@controllers/auth/NewPasswordController'
+import RegisteredUserController from '@controllers/auth/RegisteredUserController'
 import { Router } from '@arkstack/driver-express'
-import VerificationController from 'src/app/http/controllers/auth/VerificationController'
+import VerificationController from '@controllers/auth/VerificationController'
 
 const otpLTS = parseInt(env('OTP_LIFETIME', '300'))
 
