@@ -8,6 +8,7 @@ import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestC
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
 import { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
+import { Block } from '@app/models/Block'
 import { assertOwner } from 'src/app/http/authorization'
 import { completenessOf } from 'src/app/support/measurement-zones'
 import { notify } from 'src/app/support/events'
@@ -69,6 +70,10 @@ export default class DirectSewRequestController extends BaseController {
         // Can't request from your own creator account (same person's two profiles).
         if (creatorUserId === clientId) {
             throw new RequestException('You cannot send a request to your own creator account', 422)
+        }
+        // A block in either direction makes the creator unreachable.
+        if (await Block.blockedBetween(clientId, creatorUserId)) {
+            throw new RequestException('This creator is unavailable', 422)
         }
         const designReference = this.parseDesignReference(data.designReference as Record<string, unknown>)
         await this.assertDesignVisible(designReference)

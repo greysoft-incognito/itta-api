@@ -1,3 +1,4 @@
+import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -9,6 +10,10 @@ Router.middleware([auth, requireRole('admin')], () => {
   // Support triage: list every ticket, move its status / post a response.
   Router.get('/admin/support', [AdminSupportTicketController, 'index'])
   Router.patch('/admin/support/:supportTicket', [AdminSupportTicketController, 'update'])
+
+  // Moderation queue: list reports, move status / leave a resolution.
+  Router.get('/admin/reports', [AdminReportController, 'index'])
+  Router.patch('/admin/reports/:report', [AdminReportController, 'update'])
 })
 
 export default () => { }
