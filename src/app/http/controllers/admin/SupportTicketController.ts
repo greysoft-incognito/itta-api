@@ -4,6 +4,7 @@ import { SupportTicket } from '@app/models/SupportTicket'
 import SupportTicketCollection from 'src/app/http/resources/SupportTicketCollection'
 import SupportTicketResource from 'src/app/http/resources/SupportTicketResource'
 import { perPage } from '@arkstack/common'
+import { recordAdminAction } from '@app/support/admin-audit'
 
 const STATUSES = ['open', 'in-progress', 'resolved', 'closed']
 
@@ -44,6 +45,10 @@ export default class AdminSupportTicketController extends BaseController {
             ...(data.status != null ? { status: data.status } : {}),
             ...(data.response != null ? { response: data.response } : {}),
         }).save()
+        await recordAdminAction(this.ctx, {
+            action: 'support.update', targetType: 'SupportTicket', targetId: ticket.id,
+            meta: { status: data.status ?? null, responded: data.response != null },
+        })
 
         return new SupportTicketResource(ticket).additional({ status: 'success', message: 'Ticket updated', code: 200 })
     }

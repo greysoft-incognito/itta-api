@@ -8,6 +8,7 @@ import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { hydrateMedia, syncMedia } from 'src/app/support/media'
+import { recordAdminAction } from 'src/app/support/admin-audit'
 
 const CATEGORIES = ['late-delivery', 'wrong-size-or-fit', 'quality-issue', 'damaged-or-defective', 'no-show', 'refund-request', 'other']
 const CLOSED_STATUSES = ['resolved-refund', 'resolved-no-action', 'closed']
@@ -108,6 +109,10 @@ export default class DisputeController extends BaseController {
                 disputeId: dispute.id, party: 'admin', authorId: this.userId(),
                 authorName: String(admin?.getAttribute('name') ?? 'Admin'), body: data.notes, statusChange: status,
             }).save()
+        })
+        await recordAdminAction(this.ctx, {
+            action: 'dispute.resolve', targetType: 'Dispute', targetId: dispute.id,
+            meta: { outcome: data.outcome, status, refundAmount: data.outcome === 'refund' ? (data.refundAmount ?? null) : null },
         })
 
         return this.respond(dispute, 'Dispute resolved')

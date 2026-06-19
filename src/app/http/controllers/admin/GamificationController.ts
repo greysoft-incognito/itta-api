@@ -8,6 +8,7 @@ import { User } from '@app/models/User'
 import { adjustCoins } from '@app/support/gamification/engine'
 import { gamificationRole, mutateProfile } from '@app/support/gamification/store'
 import { perPage } from '@arkstack/common'
+import { recordAdminAction } from '@app/support/admin-audit'
 import { sweepGamification } from '@app/support/gamification/sweep'
 
 /**
@@ -48,6 +49,10 @@ export default class AdminGamificationController extends BaseController {
         const record = await new CoinAdjustment().fill({
             userId, adminId: this.ctx.req.user!.id, delta, applied, balanceAfter, reason,
         }).save()
+        await recordAdminAction(this.ctx, {
+            action: 'gamification.adjust', targetType: 'User', targetId: userId,
+            meta: { delta, applied, balanceAfter },
+        })
 
         return new CoinAdjustmentResource(record).additional({ status: 'success', message: 'Coins adjusted', code: 201 })
             .response().setStatusCode(201)
@@ -59,6 +64,7 @@ export default class AdminGamificationController extends BaseController {
      */
     async sweep () {
         const summary = await sweepGamification()
+        await recordAdminAction(this.ctx, { action: 'gamification.sweep', meta: { ...summary } })
 
         return { status: 'success', message: 'Gamification sweep complete', code: 200, data: summary }
     }

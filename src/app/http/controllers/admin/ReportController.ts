@@ -4,6 +4,7 @@ import ReportCollection from 'src/app/http/resources/ReportCollection'
 import ReportResource from 'src/app/http/resources/ReportResource'
 import { Report } from '@app/models/Report'
 import { perPage } from '@arkstack/common'
+import { recordAdminAction } from '@app/support/admin-audit'
 
 const STATUSES = ['pending', 'reviewing', 'actioned', 'dismissed']
 
@@ -43,6 +44,10 @@ export default class AdminReportController extends BaseController {
             ...(data.status != null ? { status: data.status } : {}),
             ...(data.resolution != null ? { resolution: data.resolution } : {}),
         }).save()
+        await recordAdminAction(this.ctx, {
+            action: 'report.update', targetType: 'Report', targetId: report.id,
+            meta: { status: data.status ?? null, resolved: data.resolution != null },
+        })
 
         return new ReportResource(report).additional({ status: 'success', message: 'Report updated', code: 200 })
     }

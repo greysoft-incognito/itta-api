@@ -13,7 +13,12 @@ export const requirePermission = (permission: string) => {
         if (!req.user) return next(new RequestException('Unauthenticated', 401))
 
         try {
-            if (await can(req.user, permission)) return next()
+            if (await can(req.user, permission)) {
+                // Stash the granting permission so the audit log can record it.
+                ;(req as Request & { adminPermission?: string }).adminPermission = permission
+
+                return next()
+            }
             next(new RequestException('You do not have permission for this action', 403))
         } catch (error) {
             next(error as Error)

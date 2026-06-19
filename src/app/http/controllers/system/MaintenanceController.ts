@@ -2,6 +2,7 @@ import { executeScheduledDeletions, expireOldExports, processDataExports } from 
 
 import { BaseController } from '@controllers/BaseController'
 import { expirePendingReferrals } from 'src/app/support/referrals'
+import { recordAdminAction } from 'src/app/support/admin-audit'
 import { sweepMedia } from 'src/app/support/media'
 import { sweepOrders } from 'src/app/support/order-sweep'
 
@@ -15,6 +16,7 @@ import { sweepOrders } from 'src/app/support/order-sweep'
 export default class MaintenanceController extends BaseController {
     async sweepOrders () {
         const summary = await sweepOrders()
+        await recordAdminAction(this.ctx, { action: 'sweep.orders', meta: { ...summary } })
 
         return {
             status: 'success',
@@ -30,18 +32,21 @@ export default class MaintenanceController extends BaseController {
         const deletionsExecuted = await executeScheduledDeletions()
         const exportsExpired = await expireOldExports()
         const referralsExpired = await expirePendingReferrals()
+        const summary = { exportsGenerated, deletionsExecuted, exportsExpired, referralsExpired }
+        await recordAdminAction(this.ctx, { action: 'sweep.accounts', meta: summary })
 
         return {
             status: 'success',
             message: 'Account maintenance complete',
             code: 200,
-            data: { exportsGenerated, deletionsExecuted, exportsExpired, referralsExpired },
+            data: summary,
         }
     }
 
     /** GC uploaded media that was never attached to a resource. */
     async sweepMedia () {
         const summary = await sweepMedia()
+        await recordAdminAction(this.ctx, { action: 'sweep.media', meta: { ...summary } })
 
         return {
             status: 'success',

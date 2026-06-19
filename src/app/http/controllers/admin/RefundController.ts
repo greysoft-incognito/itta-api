@@ -5,6 +5,7 @@ import RefundCollection from 'src/app/http/resources/RefundCollection'
 import RefundResource from 'src/app/http/resources/RefundResource'
 import { issueRefund } from '@app/support/refunds'
 import { perPage } from '@arkstack/common'
+import { recordAdminAction } from '@app/support/admin-audit'
 
 /**
  * Admin/RefundController
@@ -26,6 +27,10 @@ export default class AdminRefundController extends BaseController {
             amount: data.amount ?? null,
             reason: data.reason ?? null,
             adminId: this.ctx.req.user!.id,
+        })
+        await recordAdminAction(this.ctx, {
+            action: 'refund.issue', targetType: 'MarketplaceOrder', targetId: String(this.params.order),
+            meta: { refundId: refund.id, amount: Number(refund.amount ?? 0), status: refund.status },
         })
 
         return new RefundResource(refund).additional({ status: 'success', message: 'Refund issued', code: 201 })
