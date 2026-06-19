@@ -46,6 +46,9 @@ export default class MarketplaceOrderResource extends Resource {
             paidAt: this.paidAt ?? null,
             shippedAt: this.shippedAt ?? null,
             deliveredAt: this.deliveredAt ?? null,
+            // Refund money-movement state (attached on detail; null when none/not loaded).
+            refundStatus: (this.resource.getAttribute?.('refundStatus') ?? null) as string | null,
+            refundedAmount: (this.resource.getAttribute?.('refundedAmount') ?? null) as number | null,
             lines: lines.map(lineData),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,

@@ -100,6 +100,39 @@ export async function verifyTransaction (reference: string): Promise<VerifyResul
     }
 }
 
+export interface RefundResult {
+    status: string
+    refundReference: string | null
+    amountSubunit: number | null
+    raw: Record<string, unknown>
+}
+
+/**
+ * Refund a settled transaction. Omit `amountSubunit` for a full refund; pass it
+ * for a partial one. Paystack processes refunds asynchronously, so the returned
+ * `status` is typically `pending`/`processing` and is finalised by the
+ * `refund.processed`/`refund.failed` webhook.
+ */
+export async function refundTransaction (reference: string, amountSubunit?: number): Promise<RefundResult> {
+    const data = await call<{ status?: string, id?: number, amount?: number }>(
+        '/refund',
+        {
+            method: 'POST',
+            body: JSON.stringify({
+                transaction: reference,
+                ...(amountSubunit != null ? { amount: amountSubunit } : {}),
+            }),
+        },
+    )
+
+    return {
+        status: String(data.status ?? 'pending'),
+        refundReference: data.id != null ? String(data.id) : null,
+        amountSubunit: data.amount ?? null,
+        raw: data as unknown as Record<string, unknown>,
+    }
+}
+
 /**
  * Verify a webhook came from Paystack: the `x-paystack-signature` header is an
  * HMAC-SHA512 of the raw request body keyed by the secret key. Compared in

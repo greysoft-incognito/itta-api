@@ -1,3 +1,4 @@
+import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
 import { Router } from '@arkstack/driver-express'
@@ -14,6 +15,11 @@ Router.middleware([auth, requireRole('admin')], () => {
   // Moderation queue: list reports, move status / leave a resolution.
   Router.get('/admin/reports', [AdminReportController, 'index'])
   Router.patch('/admin/reports/:report', [AdminReportController, 'update'])
+
+  // Refunds: issue against a paid order, list, and reconcile payments vs refunds.
+  Router.get('/admin/payments/reconciliation', [AdminRefundController, 'reconciliation'])
+  Router.get('/admin/refunds', [AdminRefundController, 'index'])
+  Router.post('/admin/marketplace-orders/:order/refund', [AdminRefundController, 'issue'])
 })
 
 export default () => { }

@@ -2,6 +2,7 @@ import { applyPaymentSuccess, toSubunit } from '@app/support/payments'
 import { initializeTransaction, verifyTransaction, verifyWebhookSignature } from '@app/support/paystack'
 
 import { BaseController } from '@controllers/BaseController'
+import { applyRefundEvent } from '@app/support/refunds'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
 import { RequestException } from '@arkstack/common'
@@ -83,9 +84,14 @@ export default class PaymentController extends BaseController {
             throw new RequestException('Invalid signature', 401)
         }
 
-        const event = this.body as { event?: string, data?: { reference?: string } }
+        const event = this.body as {
+            event?: string
+            data?: { reference?: string, transaction_reference?: string, status?: string }
+        }
         if (event.event === 'charge.success' && event.data?.reference) {
             await applyPaymentSuccess(event.data.reference, event.data as Record<string, unknown>)
+        } else if (event.event?.startsWith('refund.') && event.data) {
+            await applyRefundEvent(event.event, event.data)
         }
 
         return this.ctx.res.status(200).json({ status: 'success', message: 'Webhook received' })

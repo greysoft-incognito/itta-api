@@ -1,5 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
+import { Refund } from '@app/models/Refund'
 import MarketplaceOrderCollection from '../../resources/MarketplaceOrderCollection'
 import MarketplaceOrderResource from '../../resources/MarketplaceOrderResource'
 import { RequestException } from '@arkstack/common'
@@ -31,6 +32,12 @@ export default class MarketplaceOrderController extends BaseController {
     /** GET /me/orders/:order — a single order the buyer owns. */
     async show () {
         const order = await this.buyerOrder()
+
+        // Attach the latest refund (if any) so the buyer sees its money-movement state.
+        const refund = await Refund.query().where({ orderId: order.id })
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }]).first()
+        order.setAttribute('refundStatus', refund?.status ?? null)
+        order.setAttribute('refundedAmount', refund ? Number(refund.amount ?? 0) : null)
 
         return new MarketplaceOrderResource(order)
             .additional({ status: 'success', message: 'OK', code: 200 })
