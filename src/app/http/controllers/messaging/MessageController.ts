@@ -8,6 +8,7 @@ import { Job } from '@app/models/Job'
 import { Message } from '@app/models/Message'
 import MessageCollection from 'src/app/http/resources/MessageCollection'
 import MessageResource from 'src/app/http/resources/MessageResource'
+import { hydrateMedia, syncMedia } from 'src/app/support/media'
 import { notify } from 'src/app/support/events'
 
 function take (value: unknown, fallback: number, max = 100): number {
@@ -115,6 +116,9 @@ export default class MessageController extends BaseController {
             : (await base().when(before, q => q.where({ createdAt: { lt: before! } }))
                 .orderBy([{ createdAt: 'desc' }, { id: 'desc' }]).get()).all().reverse()
 
+        // Photos are attached via the shared media service; resolve their URLs.
+        await hydrateMedia(items as never[], 'Message', 'photos', 'photoUrls')
+
         const read = (message: unknown, key: string) => (message as { getAttribute: (k: string) => unknown }).getAttribute(key)
 
         return new MessageCollection(items).additional({
@@ -134,14 +138,21 @@ export default class MessageController extends BaseController {
     }
 
     private async send (conversation: Conversation, role: ParticipantRole) {
-        const data = await this.validate({ body: ['required', 'string'], photoUrls: ['nullable', 'array'] })
+        // `photos` are ids of media the sender previously uploaded (via /me/uploads);
+        // raw URLs are never accepted — attachment is owner-scoped by the media service.
+        const data = await this.validate({ body: ['required', 'string'], photos: ['nullable', 'array'] })
 
         const message = await new Message().fill({
-            conversationId: conversation.id, senderId: this.userId(), fromRole: role,
-            body: data.body, photoUrls: data.photoUrls ?? [],
+            conversationId: conversation.id, senderId: this.userId(), fromRole: role, body: data.body,
         }).save()
+        await syncMedia({
+            attachableType: 'Message', attachableId: message.id, collection: 'photos',
+            mediaIds: Array.isArray(data.photos) ? data.photos.map(String) : [], ownerId: this.userId(),
+        })
         await conversation.fill({ lastMessageAt: new Date() }).save()
         await this.notifyRecipient(conversation, role, String(data.body))
+
+        await hydrateMedia([message] as never[], 'Message', 'photos', 'photoUrls')
 
         return new MessageResource(message).additional({
             status: 'success', message: 'Message sent', code: 201,

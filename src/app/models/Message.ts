@@ -1,4 +1,4 @@
-import { CastMap, Model } from 'arkormx'
+import { Model } from 'arkormx'
 
 import { User } from './User'
 
@@ -15,7 +15,6 @@ export class Message extends Model {
     declare senderId: string
     declare fromRole: 'client' | 'creator'
     declare body: string
-    declare photoUrls?: string[] | null
     declare createdAt: Date
     declare updatedAt: Date
 
@@ -23,11 +22,6 @@ export class Message extends Model {
         conversationId: 'conversation_id',
         senderId: 'sender_id',
         fromRole: 'from_role',
-        photoUrls: 'photo_urls',
-    }
-
-    protected override casts: CastMap = {
-        photoUrls: 'json',
     }
 
     sender () {
