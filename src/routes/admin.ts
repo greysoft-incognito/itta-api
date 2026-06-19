@@ -4,6 +4,7 @@ import AdminGamificationController from '@controllers/admin/GamificationControll
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
+import AdminUsersController from '@controllers/admin/UsersController'
 import { Router } from '@arkstack/driver-express'
 import { adminHost } from 'src/app/http/middlewares/adminHost'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -34,6 +35,14 @@ Router.middleware([auth, adminHost()], () => {
 
   // Admin-action audit trail (read-only).
   Router.get('/admin/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
+
+  // User management: directory, detail, suspend/reactivate, force-logout.
+  const users = [requirePermission('users.manage')]
+  Router.get('/admin/users', [AdminUsersController, 'index'], users)
+  Router.get('/admin/users/:user', [AdminUsersController, 'show'], users)
+  Router.post('/admin/users/:user/suspend', [AdminUsersController, 'suspend'], users)
+  Router.post('/admin/users/:user/reactivate', [AdminUsersController, 'reactivate'], users)
+  Router.post('/admin/users/:user/logout', [AdminUsersController, 'forceLogout'], users)
 
   // RBAC administration: permission catalog, role bundles, per-user access.
   const access = [requirePermission('admin.manage')]

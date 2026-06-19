@@ -69,6 +69,9 @@ export default class AuthenticatedUserController extends BaseController {
         })
 
         const user = await auth.attempt(data.email, data.password)
+        if (user.suspendedAt) {
+            throw ValidationException.withMessages({ email: ['This account has been suspended.'] })
+        }
         await user.loadProfile()
         const twoFactorEnabledAt = await TwoFactor.getEnabledAt(user.id!)
         const twoFactorMethod = (await TwoFactor.getMethod(user.id!)) ?? 'authenticator'

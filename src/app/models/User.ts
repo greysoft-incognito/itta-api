@@ -33,6 +33,8 @@ export class User extends use(HasFashionId, Model) {
     declare phoneVerifiedAt: Date
     declare emailVerificationCode: string | null
     declare phoneVerificationCode: string | null
+    declare suspendedAt: Date | null
+    declare suspensionReason: string | null
 
     protected static factoryClass = UserFactory
 
@@ -43,6 +45,8 @@ export class User extends use(HasFashionId, Model) {
     protected static columns = {
         firstName: 'first_name',
         lastName: 'last_name',
+        suspendedAt: 'suspended_at',
+        suspensionReason: 'suspension_reason',
     }
 
     protected override hidden = [
