@@ -13,7 +13,8 @@ import ReferralController from 'src/app/http/controllers/users/ReferralControlle
 import ProfileController from 'src/app/http/controllers/users/ProfileController'
 import { Router } from '@arkstack/driver-express'
 import SavedItemController from 'src/app/http/controllers/users/SavedItemController'
-import { auth } from '@arkstack/driver-express/middlewares'
+import SupportTicketController from 'src/app/http/controllers/users/SupportTicketController'
+import { auth, limiter } from '@arkstack/driver-express/middlewares'
 
 // Notifications and activity are read/dismiss only — content is produced by
 // domain services, never created or edited by users. Static routes precede the
@@ -76,6 +77,13 @@ Router.middleware([auth], () => {
   Router.post('/me/gamification/claim/:quest', [GamificationController, 'claim'])
   Router.post('/me/gamification/spend', [GamificationController, 'spend'])
   Router.post('/me/gamification/moments/:moment/dismiss', [GamificationController, 'dismiss'])
+
+  // Support: help questions, suggestions, problem reports, product ratings.
+  // Creation is rate-limited (abuse control); listing/detail are owner-scoped.
+  // Admin triage lives in routes/admin.ts.
+  Router.post('/me/support', [SupportTicketController, 'create'], [limiter(10, 60)])
+  Router.get('/me/support', [SupportTicketController, 'index'])
+  Router.get('/me/support/:supportTicket', [SupportTicketController, 'show'])
 })
 Router.post('/me/avatar', [AvatarController, 'create'], [auth])
 Router.delete('/me/avatar', [AvatarController, 'destroy'], [auth])
