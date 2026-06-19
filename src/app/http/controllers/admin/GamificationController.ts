@@ -8,6 +8,7 @@ import { User } from '@app/models/User'
 import { adjustCoins } from '@app/support/gamification/engine'
 import { gamificationRole, mutateProfile } from '@app/support/gamification/store'
 import { perPage } from '@arkstack/common'
+import { sweepGamification } from '@app/support/gamification/sweep'
 
 /**
  * Admin/GamificationController
@@ -50,6 +51,16 @@ export default class AdminGamificationController extends BaseController {
 
         return new CoinAdjustmentResource(record).additional({ status: 'success', message: 'Coins adjusted', code: 201 })
             .response().setStatusCode(201)
+    }
+
+    /**
+     * Scheduled maintenance sweep: expire boosts, reset rolled-over daily/weekly
+     * quests, and recompute tiers across all profiles. Meant for an external cron.
+     */
+    async sweep () {
+        const summary = await sweepGamification()
+
+        return { status: 'success', message: 'Gamification sweep complete', code: 200, data: summary }
     }
 
     /** Adjustment audit trail, newest first; `?userId=` filters to one account. */

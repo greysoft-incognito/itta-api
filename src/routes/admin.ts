@@ -24,6 +24,8 @@ Router.middleware([auth, requireRole('admin')], () => {
 
   // Gamification ledger tools: manual coin adjustments + the audit trail.
   Router.get('/admin/gamification/adjustments', [AdminGamificationController, 'adjustments'])
+  // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
+  Router.post('/admin/gamification/sweep', [AdminGamificationController, 'sweep'])
   Router.post('/admin/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'])
 })
 

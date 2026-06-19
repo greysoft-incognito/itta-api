@@ -264,6 +264,53 @@ export function adjustCoins (profile: GamificationProfile, delta: number, reason
     return { profile: p, applied }
 }
 
+export interface MaintenanceResult {
+    profile: GamificationProfile
+    boostsExpired: number
+    questsReset: number
+    tierChanged: boolean
+}
+
+/**
+ * Time-based maintenance for a single profile (the scheduled counterpart to the
+ * lazy, event-driven resets): drop boosts past their window, reset daily/weekly
+ * quests whose period has rolled over, and recompute the tier (which can decay
+ * when a creator no longer meets a tier's gates). Pure — returns a new profile
+ * plus what changed. Milestone/seasonal quests are never period-reset.
+ */
+export function maintainProfile (profile: GamificationProfile, at: string = new Date().toISOString()): MaintenanceResult {
+    const p = clone(profile)
+    const beforeTier = p.tierKey
+    const nowMs = new Date(at).getTime()
+
+    const beforeBoosts = p.inventory.activeBoosts.length
+    p.inventory.activeBoosts = p.inventory.activeBoosts.filter(b => new Date(b.expiresAt).getTime() > nowMs)
+    const boostsExpired = beforeBoosts - p.inventory.activeBoosts.length
+
+    let questsReset = 0
+    const defsById = new Map(questDefsFor(p.role).map(def => [def.id, def]))
+    for (const pr of p.questProgress) {
+        const def = defsById.get(pr.questId)
+        if (!def || (def.cadence !== 'daily' && def.cadence !== 'weekly')) continue
+        const period = periodKey(def.cadence, at)
+        if (pr.period !== period) {
+            pr.count = 0
+            pr.completed = false
+            pr.claimed = false
+            pr.period = period
+            pr.updatedAt = at
+            p.claimable = p.claimable.filter(id => id !== pr.questId)
+            questsReset += 1
+        }
+    }
+
+    recomputeTier(p, at)
+    const tierChanged = p.tierKey !== beforeTier
+    if (boostsExpired || questsReset || tierChanged) p.updatedAt = at
+
+    return { profile: p, boostsExpired, questsReset, tierChanged }
+}
+
 // ─── Inventory + moments (operate on a draft, return a new profile) ───────────
 
 /** Mark a cosmetic owned after a successful spend; optionally equip it (slot by prefix). */
