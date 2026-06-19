@@ -35,7 +35,7 @@ export async function recomputeCreatorReliability (creatorProfileId: string): Pr
  * order reviews.
  */
 export async function recomputeCreatorRating (creatorProfileId: string): Promise<{ rating: number, reviewCount: number }> {
-    const reviews = await OrderReview.query().where({ creatorId: creatorProfileId }).get()
+    const reviews = await OrderReview.query().where({ creatorId: creatorProfileId }).whereRaw('taken_down_at IS NULL').get()
     const ratings = reviews.all().map(review => Number(review.rating ?? 0)).filter(value => value > 0)
     const reviewCount = ratings.length
     const rating = reviewCount ? Math.round((ratings.reduce((total, value) => total + value, 0) / reviewCount) * 10) / 10 : 0

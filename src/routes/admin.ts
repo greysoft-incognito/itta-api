@@ -1,5 +1,6 @@
 import AdminAccessController from '@controllers/admin/AccessController'
 import AdminAuditController from '@controllers/admin/AuditController'
+import AdminContentController from '@controllers/admin/ContentController'
 import AdminEntitlementController from '@controllers/admin/EntitlementController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
 import AdminRefundController from '@controllers/admin/RefundController'
@@ -22,6 +23,11 @@ Router.middleware([auth, adminHost()], () => {
   // Moderation queue: list reports, move status / leave a resolution.
   Router.get('/admin/reports', [AdminReportController, 'index'], [requirePermission('reports.moderate')])
   Router.patch('/admin/reports/:report', [AdminReportController, 'update'], [requirePermission('reports.moderate')])
+
+  // Content takedown/restore (sew-posts, reviews) — hides content + actions reports.
+  const takedown = [requirePermission('content.takedown')]
+  Router.post('/admin/content/:type/:id/takedown', [AdminContentController, 'takedown'], takedown)
+  Router.post('/admin/content/:type/:id/restore', [AdminContentController, 'restore'], takedown)
 
   // Refunds: issue against a paid order, list, and reconcile payments vs refunds.
   Router.get('/admin/payments/reconciliation', [AdminRefundController, 'reconciliation'], [requirePermission('refunds.manage')])

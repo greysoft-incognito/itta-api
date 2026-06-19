@@ -24,6 +24,7 @@ export default class SewRequestController extends BaseController {
             .with(['user', 'fashionId'])
             .withCount('bids')
             .where({ status: 'open' })
+            .whereRaw('taken_down_at IS NULL')
             .when(this.query.clientId, q => q.where({ userId: String(this.query.clientId) }))
             .when(this.query.location, q => q.whereRaw('"location" ILIKE ?', [`%${this.query.location}%`]))
             .when(budgetKind === 'fixed' || budgetKind === 'open', q => q.where({ budgetKind }))
@@ -46,6 +47,7 @@ export default class SewRequestController extends BaseController {
             .with(['user', 'fashionId'])
             .withCount('bids')
             .where({ status: 'open' })
+            .whereRaw('taken_down_at IS NULL')
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .limit(limit)
             .get()
@@ -72,6 +74,7 @@ export default class SewRequestController extends BaseController {
      */
     @Bind()
     async show (sewRequest: SewRequest) {
+        if (sewRequest.takenDownAt) throw new RequestException('This post is no longer available', 404)
         await sewRequest.load(['user', 'fashionId'])
         await sewRequest.loadCount('bids')
 

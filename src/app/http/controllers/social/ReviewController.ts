@@ -31,6 +31,7 @@ export default class ReviewController extends BaseController {
 
         const reviews = await OrderReview.query()
             .where({ creatorId: creatorProfile.id })
+            .whereRaw('taken_down_at IS NULL')
             .when(this.query.rating, q => q.where({ rating: Number(this.query.rating) }))
             .when(this.query.garmentTag, q => q.where({ garmentTag: String(this.query.garmentTag) }))
             .when(replied === 'true', q => q.where({ creatorReply: { not: null } }))

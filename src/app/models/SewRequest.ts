@@ -38,6 +38,7 @@ export class SewRequest extends use(HasFashionId, Model) {
     declare taggedStyleIds?: string[] | null
     declare bidGates?: BidGateSpec | null
     declare status: SewPostStatus
+    declare takenDownAt: Date | null
     declare createdAt: Date
     declare updatedAt: Date
 
@@ -48,6 +49,7 @@ export class SewRequest extends use(HasFashionId, Model) {
         desiredDeliveryDays: 'desired_delivery_days',
         taggedStyleIds: 'tagged_style_ids',
         bidGates: 'bid_gates',
+        takenDownAt: 'taken_down_at',
     }
 
     protected override casts: CastMap = {

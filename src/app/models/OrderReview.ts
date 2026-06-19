@@ -18,6 +18,7 @@ export class OrderReview extends Model {
     declare body: string
     declare garmentTag?: string | null
     declare creatorReply?: string | null
+    declare takenDownAt: Date | null
     declare createdAt: Date
     declare updatedAt: Date
 
@@ -27,6 +28,7 @@ export class OrderReview extends Model {
         clientName: 'client_name',
         clientInitials: 'client_initials',
         garmentTag: 'garment_tag',
+        takenDownAt: 'taken_down_at',
         creatorReply: 'creator_reply',
     }
 }
