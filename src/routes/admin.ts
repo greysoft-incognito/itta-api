@@ -1,3 +1,4 @@
+import AdminAccessController from '@controllers/admin/AccessController'
 import AdminAuditController from '@controllers/admin/AuditController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
 import AdminRefundController from '@controllers/admin/RefundController'
@@ -33,6 +34,19 @@ Router.middleware([auth, adminHost()], () => {
 
   // Admin-action audit trail (read-only).
   Router.get('/admin/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
+
+  // RBAC administration: permission catalog, role bundles, per-user access.
+  const access = [requirePermission('admin.manage')]
+  Router.get('/admin/permissions', [AdminAccessController, 'permissions'], access)
+  Router.get('/admin/roles', [AdminAccessController, 'roles'], access)
+  Router.post('/admin/roles', [AdminAccessController, 'createRole'], access)
+  Router.patch('/admin/roles/:role', [AdminAccessController, 'updateRole'], access)
+  Router.delete('/admin/roles/:role', [AdminAccessController, 'deleteRole'], access)
+  Router.get('/admin/users/:user/access', [AdminAccessController, 'userAccess'], access)
+  Router.post('/admin/users/:user/roles', [AdminAccessController, 'assignRole'], access)
+  Router.delete('/admin/users/:user/roles/:role', [AdminAccessController, 'revokeRole'], access)
+  Router.put('/admin/users/:user/permissions', [AdminAccessController, 'setPermission'], access)
+  Router.delete('/admin/users/:user/permissions/:permission', [AdminAccessController, 'clearPermission'], access)
 })
 
 export default () => { }
