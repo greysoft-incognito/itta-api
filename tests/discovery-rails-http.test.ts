@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Accessory } from 'src/app/models/Accessory'
 import { Catalog } from 'src/app/models/Catalog'
+import { CreatorProfile } from 'src/app/models/CreatorProfile'
 import { Design } from 'src/app/models/Design'
 import { Hash } from '@arkstack/common'
 import { MarketListing } from 'src/app/models/MarketListing'
@@ -83,6 +84,34 @@ describe('Discovery rails HTTP', () => {
         expect(ids).not.toContain(subject.id)
         // the two affinity matches lead the rail
         expect(ids.slice(0, 2).sort()).toEqual([sibling.id, sameCreator.id].sort())
+    })
+
+    it('ranks creators best-first for filter=top, without erroring on the order-by', async () => {
+        const a = await creator()
+        const b = await creator()
+        const hi = await new CreatorProfile().fill({
+            userId: a.id, specialisms: [], rating: 5, reviewCount: 9, reliabilityScore: 100,
+        }).save()
+        const lo = await new CreatorProfile().fill({
+            userId: b.id, specialisms: [], rating: 2, reviewCount: 2, reliabilityScore: 80,
+        }).save()
+        cleanup.push(() => CreatorProfile.query().where({ id: hi.id }).delete())
+        cleanup.push(() => CreatorProfile.query().where({ id: lo.id }).delete())
+
+        const response = await apiRequest(app).get('/api/creators?filter=top&perPage=100')
+        // Regression guard: ordering once referenced the `completedJobsCount`
+        // withCount alias, which isn't a real column and 500'd at the SQL layer.
+        expect(response.status, response.text).toBe(200)
+
+        const data = response.body.data as Array<{ id: string, rating: number }>
+        // Best-first: ratings are non-increasing across the whole page.
+        for (let i = 1; i < data.length; i++) {
+            expect(data[i].rating ?? 0).toBeLessThanOrEqual(data[i - 1].rating ?? 0)
+        }
+        // Our higher-rated creator outranks our lower-rated one.
+        const idx = (id: string) => data.findIndex(c => c.id === id)
+        expect(idx(hi.id)).toBeGreaterThanOrEqual(0)
+        expect(idx(hi.id)).toBeLessThan(idx(lo.id))
     })
 
     it('ranks marketplace products of the same kind and category first', async () => {

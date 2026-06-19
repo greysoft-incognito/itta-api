@@ -20,8 +20,13 @@ export default class CreatorProfileController extends BaseController {
             })
             .scope('withFollowStats', viewerId)
             .when(this.query.search, q => q.whereHas('user', uq => uq.whereFullText(['firstName', 'lastName'], String(this.query.search))))
+            // `filter=top` ranks for discovery server-side (rating, then on-time
+            // reliability, then review volume) so paginated clients get a stable
+            // best-first order across pages — no client-side re-ranking/over-fetch.
+            // Orders by real columns only — the `completedJobsCount` withCount alias
+            // isn't a selectable column, so ordering by it errors at the SQL layer.
             .when(this.query.filter === 'top', q => {
-                return q.orderBy({ rating: 'desc', completedJobsCount: 'desc', id: 'asc' })
+                return q.orderBy({ rating: 'desc', reliabilityScore: 'desc', reviewCount: 'desc', id: 'asc' })
             }, q => {
                 return q.orderBy({ createdAt: 'asc', id: 'asc' })
             })
