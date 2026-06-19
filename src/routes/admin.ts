@@ -1,5 +1,6 @@
 import AdminAccessController from '@controllers/admin/AccessController'
 import AdminAuditController from '@controllers/admin/AuditController'
+import AdminEntitlementController from '@controllers/admin/EntitlementController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
@@ -43,6 +44,11 @@ Router.middleware([auth, adminHost()], () => {
   Router.post('/admin/users/:user/suspend', [AdminUsersController, 'suspend'], users)
   Router.post('/admin/users/:user/reactivate', [AdminUsersController, 'reactivate'], users)
   Router.post('/admin/users/:user/logout', [AdminUsersController, 'forceLogout'], users)
+
+  // Entitlement administration: grant/revoke Itta Plus / Creator Pro.
+  const entitlements = [requirePermission('entitlements.manage')]
+  Router.post('/admin/users/:user/entitlements', [AdminEntitlementController, 'grant'], entitlements)
+  Router.delete('/admin/users/:user/entitlements/:plan', [AdminEntitlementController, 'revoke'], entitlements)
 
   // RBAC administration: permission catalog, role bundles, per-user access.
   const access = [requirePermission('admin.manage')]
