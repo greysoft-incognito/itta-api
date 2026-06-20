@@ -29,12 +29,14 @@ export class MarketListing extends use(Reviewable, Model) {
     declare price: number
     declare sellerLocation?: string
     declare soldCount?: number
+    declare takenDownAt: Date | null
 
     protected static columns = {
         userId: 'user_id',
         listableType: 'listable_type',
         listableId: 'listable_id',
         sellerLocation: 'seller_location',
+        takenDownAt: 'taken_down_at',
     }
 
     protected override casts: CastMap = {

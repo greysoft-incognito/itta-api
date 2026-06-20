@@ -38,6 +38,7 @@ export default class MarketplaceController extends BaseController {
 
         const query = MarketListing.query()
             .with(['user', 'listable', 'listable.fashionId'])
+            .whereRaw('taken_down_at IS NULL')
             .when(this.query.kind && this.query.kind !== 'all', q => q.where({ kind: String(this.query.kind) }))
             .when(this.query.category && this.query.category !== 'all', q => q.where({ category: String(this.query.category) }))
             .when(this.query.location, q => q.whereRaw('"seller_location" ILIKE ?', [`%${this.query.location}%`]))
@@ -124,6 +125,7 @@ export default class MarketplaceController extends BaseController {
 
     @Bind()
     async show (marketListing: MarketListing) {
+        if (marketListing.takenDownAt) throw new RequestException('Market product not found', 404)
         await marketListing.load(['user', 'listable', 'listable.fashionId'])
 
         if (new MarketProductResource(marketListing).data().name == null) {

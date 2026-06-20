@@ -4,6 +4,7 @@ import AdminContentController from '@controllers/admin/ContentController'
 import AdminEntitlementController from '@controllers/admin/EntitlementController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
 import AdminKycController from '@controllers/admin/KycController'
+import AdminMarketplaceController from '@controllers/admin/MarketplaceController'
 import AdminMetricsController from '@controllers/admin/MetricsController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
@@ -41,6 +42,14 @@ Router.middleware([auth, adminHost()], () => {
   // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
   Router.post('/admin/gamification/sweep', [AdminGamificationController, 'sweep'], [requirePermission('maintenance.run')])
   Router.post('/admin/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'], [requirePermission('gamification.adjust')])
+
+  // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
+  const marketplace = [requirePermission('marketplace.manage')]
+  Router.get('/admin/listings', [AdminMarketplaceController, 'listings'], marketplace)
+  Router.post('/admin/listings/:listing/unpublish', [AdminMarketplaceController, 'unpublish'], marketplace)
+  Router.post('/admin/listings/:listing/publish', [AdminMarketplaceController, 'publish'], marketplace)
+  Router.get('/admin/marketplace-orders', [AdminMarketplaceController, 'orders'], marketplace)
+  Router.get('/admin/marketplace-orders/:order', [AdminMarketplaceController, 'order'], marketplace)
 
   // Dashboard overview metrics (read-only).
   Router.get('/admin/metrics', [AdminMetricsController, 'overview'], [requirePermission('metrics.view')])
