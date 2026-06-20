@@ -1,6 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
 import { KycProfile } from '@app/models/KycProfile'
-import { RequestException } from '@arkstack/common'
 import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
 
@@ -87,10 +86,7 @@ export default class AdminKycController extends BaseController {
         }
     }
 
-    private async resolve (): Promise<KycProfile> {
-        const kyc = await KycProfile.query().find(String(this.params.kyc))
-        if (!kyc) throw new RequestException('KYC submission not found', 404)
-
-        return kyc
+    private resolve (): Promise<KycProfile> {
+        return KycProfile.query().findOrFail(String(this.params.kyc))
     }
 }

@@ -108,10 +108,7 @@ export default class AdminUsersController extends BaseController {
         }
     }
 
-    private async resolveUser (): Promise<User> {
-        const user = await User.query().find(String(this.params.user))
-        if (!user) throw new RequestException('User not found', 404)
-
-        return user
+    private resolveUser (): Promise<User> {
+        return User.query().findOrFail(String(this.params.user))
     }
 }

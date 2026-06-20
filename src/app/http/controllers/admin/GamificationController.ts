@@ -31,8 +31,7 @@ export default class AdminGamificationController extends BaseController {
         if (delta === 0) throw new RequestException('Adjustment must be non-zero', 422)
 
         const userId = String(this.params.user)
-        const user = await User.query().find(userId)
-        if (!user) throw new RequestException('User not found', 404)
+        const user = await User.query().findOrFail(userId)
         const reason = String(data.reason)
         let applied = 0
         let balanceAfter = 0

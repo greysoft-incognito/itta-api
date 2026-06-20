@@ -109,8 +109,7 @@ export default class AdminAccessController extends BaseController {
     async assignRole () {
         const user = await this.resolveUser()
         const { role: key } = await this.validate({ role: ['required', 'string'] })
-        const role = await Role.query().where({ key }).first()
-        if (!role) throw new RequestException('Role not found', 404)
+        const role = await Role.query().where({ key }).firstOrFail()
 
         await UserRole.query().firstOrCreate({ userId: user.id, roleId: role.id }, { userId: user.id, roleId: role.id })
         await recordAdminAction(this.ctx, { action: 'user.role.assign', targetType: 'User', targetId: user.id, meta: { role: key } })
@@ -175,18 +174,12 @@ export default class AdminAccessController extends BaseController {
         }
     }
 
-    private async resolveRole (): Promise<Role> {
-        const role = await Role.query().where({ key: String(this.params.role) }).first()
-        if (!role) throw new RequestException('Role not found', 404)
-
-        return role
+    private resolveRole (): Promise<Role> {
+        return Role.query().where({ key: String(this.params.role) }).firstOrFail()
     }
 
-    private async resolveUser (): Promise<User> {
-        const user = await User.query().find(String(this.params.user))
-        if (!user) throw new RequestException('User not found', 404)
-
-        return user
+    private resolveUser (): Promise<User> {
+        return User.query().findOrFail(String(this.params.user))
     }
 
     private async roleResponse (role: Role, message: string, code = 200) {

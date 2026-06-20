@@ -22,8 +22,7 @@ interface IssueRefundInput {
  * refunding. The money-movement status is finalised by {@link applyRefundEvent}.
  */
 export async function issueRefund (orderId: string, input: IssueRefundInput): Promise<Refund> {
-    const order = await MarketplaceOrder.query().find(orderId)
-    if (!order) throw new RequestException('Order not found', 404)
+    const order = await MarketplaceOrder.query().findOrFail(orderId)
 
     // Idempotency: one live refund per order — return it before the status guard
     // (a refunded order is no longer "refundable", but a retry must still succeed).
