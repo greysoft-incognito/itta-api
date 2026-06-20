@@ -5,6 +5,7 @@ import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
+import { kycAutoVerify } from 'src/app/support/kyc'
 import { syncMedia } from 'src/app/support/media'
 
 type Profile = ClientProfile | CreatorProfile
@@ -61,8 +62,21 @@ export default class KycController extends BaseController {
         const user = this.user()
         const profile = await this.profile()
         const kyc = (await profile.kyc().first()) ?? profile.kyc().make()
-        const rejected = String(data.nin).startsWith('0000')
         const now = new Date().toISOString()
+
+        // With auto-verify off, the submission queues as `pending` for an admin decision.
+        let decision: Record<string, unknown>
+        let message: string
+        if (!kycAutoVerify()) {
+            decision = { tier: 0, status: 'pending', ninStatus: 'pending', verifiedAt: null, rejectionReason: null }
+            message = 'Submitted for review'
+        } else if (String(data.nin).startsWith('0000')) {
+            decision = { tier: 0, status: 'unverified', ninStatus: 'rejected', verifiedAt: null, rejectionReason: NIN_REJECTION }
+            message = 'Verification could not be completed'
+        } else {
+            decision = { tier: 1, status: 'verified', ninStatus: 'verified', verifiedAt: now, rejectionReason: null }
+            message = 'Basic verification complete'
+        }
 
         await kyc.fill({
             legalName: String(data.legalName).trim(),
@@ -71,9 +85,7 @@ export default class KycController extends BaseController {
             selfieUrl: data.selfieUrl,
             phone: data.phone,
             submittedAt: now,
-            ...(rejected
-                ? { tier: 0, status: 'unverified', ninStatus: 'rejected', verifiedAt: null, rejectionReason: NIN_REJECTION }
-                : { tier: 1, status: 'verified', ninStatus: 'verified', verifiedAt: now, rejectionReason: null }),
+            ...decision,
         }).save()
 
         // Attach the uploaded selfie (keeps it alive past the media sweep). Only when
@@ -88,7 +100,7 @@ export default class KycController extends BaseController {
         // KYC validated the phone; reflect it on the account.
         await user.fill({ phone: data.phone, phoneVerifiedAt: now as never }).save()
 
-        return this.respond(kyc, rejected, 'Basic verification complete')
+        return this.respond(kyc, message)
     }
 
     /** POST /me/kyc/tier-2 — submit pro verification (BVN, address). Requires Tier 1. */
@@ -112,8 +124,21 @@ export default class KycController extends BaseController {
             throw new RequestException('Business address is required for Creator Pro.', 422)
         }
 
-        const rejected = String(data.bvn).startsWith('20000')
         const now = new Date().toISOString()
+
+        let decision: Record<string, unknown>
+        let message: string
+        if (!kycAutoVerify()) {
+            // Tier 1 stays valid; Tier 2 awaits an admin decision.
+            decision = { status: 'pending' }
+            message = 'Submitted for review'
+        } else if (String(data.bvn).startsWith('20000')) {
+            decision = { tier: 1, status: 'verified', rejectionReason: BVN_REJECTION }
+            message = 'Verification could not be completed'
+        } else {
+            decision = { tier: 2, status: 'verified', verifiedAt: now, rejectionReason: null }
+            message = 'Pro verification complete'
+        }
 
         await kyc.fill({
             bvn: data.bvn,
@@ -122,21 +147,14 @@ export default class KycController extends BaseController {
             city: (data.city as string) ?? kyc.city ?? null,
             state: (data.state as string) ?? kyc.state ?? null,
             submittedAt: now,
-            ...(rejected
-                ? { tier: 1, status: 'verified', rejectionReason: BVN_REJECTION }
-                : { tier: 2, status: 'verified', verifiedAt: now, rejectionReason: null }),
+            ...decision,
         }).save()
 
-        return this.respond(kyc, rejected, 'Pro verification complete')
+        return this.respond(kyc, message)
     }
 
-    private respond (kyc: KycProfile, rejected: boolean, successMessage: string) {
-        return {
-            status: 'success',
-            message: rejected ? 'Verification could not be completed' : successMessage,
-            code: 200,
-            data: this.view(kyc),
-        }
+    private respond (kyc: KycProfile, message: string) {
+        return { status: 'success', message, code: 200, data: this.view(kyc) }
     }
 
     private view (kyc: KycProfile | null): AccountKyc {

@@ -3,6 +3,7 @@ import AdminAuditController from '@controllers/admin/AuditController'
 import AdminContentController from '@controllers/admin/ContentController'
 import AdminEntitlementController from '@controllers/admin/EntitlementController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
+import AdminKycController from '@controllers/admin/KycController'
 import AdminMetricsController from '@controllers/admin/MetricsController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
@@ -54,6 +55,13 @@ Router.middleware([auth, adminHost()], () => {
   Router.post('/admin/users/:user/suspend', [AdminUsersController, 'suspend'], users)
   Router.post('/admin/users/:user/reactivate', [AdminUsersController, 'reactivate'], users)
   Router.post('/admin/users/:user/logout', [AdminUsersController, 'forceLogout'], users)
+
+  // KYC review queue: list submissions, inspect, approve/reject.
+  const kyc = [requirePermission('kyc.review')]
+  Router.get('/admin/kyc', [AdminKycController, 'index'], kyc)
+  Router.get('/admin/kyc/:kyc', [AdminKycController, 'show'], kyc)
+  Router.post('/admin/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
+  Router.post('/admin/kyc/:kyc/reject', [AdminKycController, 'reject'], kyc)
 
   // Entitlement administration: grant/revoke Itta Plus / Creator Pro.
   const entitlements = [requirePermission('entitlements.manage')]
