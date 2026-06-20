@@ -54,14 +54,21 @@ export async function startSubscription (user: User, plan: Plan, options: { call
 
     const reference = `sub_${subscription.id}_${randomUUID().slice(0, 8)}`
 
-    const init = await initializeTransaction({
-        email: user.email,
-        amountSubunit: toSubunit(plan.amount),
-        reference,
-        currency: plan.currency,
-        callbackUrl: options.callbackUrl,
-        metadata: { subscriptionId: subscription.id, userId: user.id, planCode: plan.code, kind: 'subscription' },
-    })
+    let init
+    try {
+        init = await initializeTransaction({
+            email: user.email,
+            amountSubunit: toSubunit(plan.amount),
+            reference,
+            currency: plan.currency,
+            callbackUrl: options.callbackUrl,
+            metadata: { subscriptionId: subscription.id, userId: user.id, planCode: plan.code, kind: 'subscription' },
+        })
+    } catch (error) {
+        // Don't leave an orphan pending subscription behind when the charge can't start.
+        await subscription.delete()
+        throw error
+    }
 
     await new SubscriptionPayment().fill({
         subscriptionId: subscription.id,

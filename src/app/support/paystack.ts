@@ -39,11 +39,22 @@ function client (): Paystack {
 }
 
 /**
- * SDK calls resolve to either a success envelope (`status: true` + `data`) or a
- * `BadRequest` (`status: false`). Normalise both into the data payload or throw,
- * matching the gateway-error contract the controllers already expect.
+ * Run an SDK call and normalise its outcome to the data payload. The SDK is
+ * axios-backed and *rejects* on any non-2xx Paystack response (it has no error
+ * interceptor), so we catch that here and surface Paystack's own error message
+ * with a 502 — otherwise callers would see a bare "Request failed with status
+ * code 4xx". A resolved `BadRequest` envelope (`status: false`) is handled the
+ * same way.
  */
-function unwrap<T> (response: unknown): T {
+async function execute<T> (call: () => Promise<unknown>): Promise<T> {
+    let response: unknown
+    try {
+        response = await call()
+    } catch (error) {
+        const axiosLike = error as { response?: { data?: { message?: string } }, message?: string }
+        throw new RequestException(axiosLike.response?.data?.message ?? axiosLike.message ?? 'Payment provider error', 502)
+    }
+
     const envelope = response as { status?: boolean, message?: string, data?: T } | null
     if (!envelope?.status || envelope.data == null) {
         throw new RequestException(envelope?.message ?? 'Payment provider error', 502)
@@ -69,14 +80,16 @@ export interface InitializeResult {
 
 /** Initialize a transaction; returns the hosted authorization URL to redirect to. */
 export async function initializeTransaction (input: InitializeInput): Promise<InitializeResult> {
-    const data = await client().transaction.initialize({
-        email: input.email,
-        amount: String(input.amountSubunit),
-        reference: input.reference,
-        currency: input.currency ?? 'NGN',
-        metadata: input.metadata,
-        callback_url: input.callbackUrl,
-    }).then(unwrap<{ authorization_url: string, access_code: string, reference: string }>)
+    const data = await execute<{ authorization_url: string, access_code: string, reference: string }>(
+        () => client().transaction.initialize({
+            email: input.email,
+            amount: String(input.amountSubunit),
+            reference: input.reference,
+            currency: input.currency ?? 'NGN',
+            metadata: input.metadata,
+            callback_url: input.callbackUrl,
+        }),
+    )
 
     return { authorizationUrl: data.authorization_url, accessCode: data.access_code, reference: data.reference }
 }
@@ -115,7 +128,7 @@ function toVerifyResult (data: VerifyData): VerifyResult {
 
 /** Verify a transaction directly with Paystack (authoritative source of truth). */
 export async function verifyTransaction (reference: string): Promise<VerifyResult> {
-    const data = await client().transaction.verify(reference).then(unwrap<VerifyData>)
+    const data = await execute<VerifyData>(() => client().transaction.verify(reference))
 
     return toVerifyResult(data)
 }
@@ -136,14 +149,14 @@ export interface ChargeAuthorizationInput {
  * charge settled immediately.
  */
 export async function chargeAuthorization (input: ChargeAuthorizationInput): Promise<VerifyResult> {
-    const data = await client().transaction.chargeAuthorization({
+    const data = await execute<VerifyData>(() => client().transaction.chargeAuthorization({
         email: input.email,
         amount: String(input.amountSubunit),
         authorization_code: input.authorizationCode,
         reference: input.reference,
         currency: input.currency ?? 'NGN',
         metadata: input.metadata,
-    }).then(unwrap<VerifyData>)
+    }))
 
     return toVerifyResult(data)
 }
@@ -162,10 +175,10 @@ export interface RefundResult {
  * `refund.processed`/`refund.failed` webhook.
  */
 export async function refundTransaction (reference: string, amountSubunit?: number): Promise<RefundResult> {
-    const data = await client().refund.create({
+    const data = await execute<{ status?: string, id?: number, amount?: number }>(() => client().refund.create({
         transaction: reference,
         ...(amountSubunit != null ? { amount: amountSubunit } : {}),
-    }).then(unwrap<{ status?: string, id?: number, amount?: number }>)
+    }))
 
     return {
         status: String(data.status ?? 'pending'),
