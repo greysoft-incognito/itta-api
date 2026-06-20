@@ -6,6 +6,7 @@ import { expirePendingReferrals } from '@app/support/referrals'
 import { sweepGamification } from '@app/support/gamification/sweep'
 import { sweepMedia } from '@app/support/media'
 import { sweepOrders } from '@app/support/order-sweep'
+import { sweepSubscriptions } from 'src/app/support/subscription-sweep'
 
 /**
  * MaintenanceRunCommand
@@ -18,7 +19,7 @@ import { sweepOrders } from '@app/support/order-sweep'
  */
 export class MaintenanceRunCommand extends Command {
     protected signature = `maintenance:run
-        {--only=all : Comma-separated sweeps to run (gamification,orders,accounts,media) }
+        {--only=all : Comma-separated sweeps to run (gamification,orders,accounts,media,subscriptions) }
     `
 
     protected description = 'Run all maintenance sweeps (gamification, orders, accounts, media)'
@@ -28,6 +29,7 @@ export class MaintenanceRunCommand extends Command {
      * The maintenance sweeps, in run order. Keyed by the `--only` filter value. 
      */
     static SWEEPS: Record<string, { label: string, run: () => Promise<unknown> }> = {
+        subscriptions: { label: 'Subscriptions', run: () => sweepSubscriptions() },
         gamification: { label: 'Gamification', run: () => sweepGamification() },
         orders: { label: 'Orders', run: () => sweepOrders() },
         accounts: {
