@@ -26,3 +26,59 @@ npx ark migrate dev
 ```sh
 npm run dev
 ```
+
+## Maintenance
+
+All idempotent maintenance sweeps (the same jobs the admin dashboard triggers —
+gamification boost/quest/tier upkeep, order reliability + overdue flags, account
+exports/deletions/referral expiry, and unattached-media GC) run via one command:
+
+```sh
+ark maintenance:run                       # run every sweep
+ark maintenance:run --only=orders,media   # run only the named sweeps
+```
+
+> Console commands are discovered from compiled output, so build first
+> (`ark build`; `npm run serve` already builds before starting). The command exits
+> non-zero if any selected sweep fails.
+
+### Scheduling
+
+There is no in-app scheduler — point an external scheduler at the command.
+
+**crontab** (nightly at 03:00, from the project root, logging output):
+
+```cron
+0 3 * * * cd /srv/itta-api && /usr/bin/npx ark maintenance:run >> /var/log/itta-maintenance.log 2>&1
+```
+
+**systemd timer** (`itta-maintenance.service` + `itta-maintenance.timer`):
+
+```ini
+# itta-maintenance.service
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/itta-api
+ExecStart=/usr/bin/npx ark maintenance:run
+
+# itta-maintenance.timer
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+**PM2** (alongside `serve.config.json`) — a scheduled one-shot that doesn't stay
+resident:
+
+```js
+{
+  "name": "itta-maintenance",
+  "script": "./node_modules/.bin/ark",
+  "args": "maintenance:run",
+  "autorestart": false,
+  "cron_restart": "0 3 * * *"
+}
+```
