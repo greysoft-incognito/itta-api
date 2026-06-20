@@ -1,4 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
+import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
 import { Refund } from '@app/models/Refund'
 import RefundCollection from 'src/app/http/resources/RefundCollection'
@@ -46,6 +47,15 @@ export default class AdminRefundController extends BaseController {
         return new RefundCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success', message: 'OK', code: 200,
         })
+    }
+
+    /** A single refund with a summary of the order it's against, for the detail surface. */
+    async show () {
+        const refund = await Refund.query().findOrFail(String(this.params.refund))
+        const order = await MarketplaceOrder.query().with(['lines']).find(refund.orderId)
+        if (order) refund.setAttribute('order', order)
+
+        return new RefundResource(refund).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /**

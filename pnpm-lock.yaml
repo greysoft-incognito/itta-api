@@ -109,8 +109,8 @@ importers:
         specifier: ^10.4.1
         version: 10.4.1(jiti@2.7.0)
       parasito:
-        specifier: ^0.2.3
-        version: 0.2.3
+        specifier: ^0.2.6
+        version: 0.2.6
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -2798,8 +2798,8 @@ packages:
     resolution: {integrity: sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==}
     engines: {node: '>=6'}
 
-  parasito@0.2.3:
-    resolution: {integrity: sha512-RM1HbKVEIh6FL+6kgVFdXR/PqHTkeCPn7Gc5a2UMFNnxDPWn4LuuscglDnN0jDwtraBiGck07XPVxlY0F/3bUg==}
+  parasito@0.2.6:
+    resolution: {integrity: sha512-bI4k+7ukj1GkhRW3nCbu9r8dp5ThbS5C0o7ZJr3oGF2iEblqEpUMF9xxpMHjkS4Eg38/bH2oPiTyRmm2UxeBNw==}
 
   parse-ms@4.0.0:
     resolution: {integrity: sha512-TXfryirbmq34y8QBwgqCVLi+8oA3oWx2eAnSn62ITyEhEYaWRlVZ2DvMM9eZbMs/RfxPu/PK/aBLyGj4IrqMHw==}
@@ -6519,7 +6519,7 @@ snapshots:
 
   p-try@2.2.0: {}
 
-  parasito@0.2.3:
+  parasito@0.2.6:
     dependencies:
       superagent: 10.3.0
     transitivePeerDependencies:

@@ -12,6 +12,7 @@ const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
 export const adminHost = () => {
     return (req: Request, _res: Response, next: NextFunction) => {
         const host = String(req.headers.host ?? '').split(':')[0].toLowerCase()
+
         const configured = process.env.ADMIN_HOST?.toLowerCase()
 
         if (LOCAL.has(host) || (configured && host === configured)) return next()

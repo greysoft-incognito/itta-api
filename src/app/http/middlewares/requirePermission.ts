@@ -15,7 +15,7 @@ export const requirePermission = (permission: string) => {
         try {
             if (await can(req.user, permission)) {
                 // Stash the granting permission so the audit log can record it.
-                ;(req as Request & { adminPermission?: string }).adminPermission = permission
+                req.adminPermission = permission
 
                 return next()
             }

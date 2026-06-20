@@ -71,7 +71,7 @@ export async function resolvePermissions (user: AuthedUser): Promise<ResolvedPer
         .first()
     if (!model) return { grants, denies }
 
-    const collect = <T>(value: unknown): T[] => (value as { all? (): T[] } | null)?.all?.() ?? []
+    const collect = <T> (value: unknown): T[] => (value as { all?(): T[] } | null)?.all?.() ?? []
 
     for (const role of collect<Role>(model.getAttribute('roles'))) {
         for (const permission of collect<Permission>(role.getAttribute('permissions'))) {

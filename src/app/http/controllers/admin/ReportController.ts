@@ -29,6 +29,13 @@ export default class AdminReportController extends BaseController {
         })
     }
 
+    /** A single report with the reporter, for the detail surface. */
+    async show () {
+        const report = await Report.query().with('reporter').findOrFail(String(this.params.report))
+
+        return new ReportResource(report).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
     /** Move a report's status and/or leave a resolution note. */
     async update () {
         const report = await Report.query().findOrFail(String(this.params.report))

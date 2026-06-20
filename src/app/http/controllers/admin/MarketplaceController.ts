@@ -1,7 +1,10 @@
 import AdminListingCollection from 'src/app/http/resources/AdminListingCollection'
+import AdminListingResource from 'src/app/http/resources/AdminListingResource'
 import { BaseController } from '@controllers/BaseController'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
+import { OrderLine } from '@app/models/OrderLine'
+import { hydrateListingSellerAvatars } from '@app/support/admin-avatars'
 import MarketplaceOrderCollection from 'src/app/http/resources/MarketplaceOrderCollection'
 import MarketplaceOrderResource from 'src/app/http/resources/MarketplaceOrderResource'
 import { Refund } from '@app/models/Refund'
@@ -29,7 +32,39 @@ export default class AdminMarketplaceController extends BaseController {
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .paginate(perPage(this.query))
 
+        await hydrateListingSellerAvatars(paginator.data.all())
+
         return new AdminListingCollection(paginator).additional({ status: 'success', message: 'OK', code: 200 })
+    }
+
+    /** Inspect a single listing with its seller + recent orders, for the detail surface. */
+    async listing () {
+        const listing = await MarketListing.query().with(['user']).findOrFail(String(this.params.listing))
+        await hydrateListingSellerAvatars([listing])
+
+        // Recent orders that include this listing (via order lines), newest first.
+        const lines = (await OrderLine.query().where({ marketListingId: listing.id })
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }]).limit(25).get()).all()
+        const orderIds = [...new Set(lines.map(l => String(l.getAttribute('orderId'))))]
+        const orders = orderIds.length
+            ? (await MarketplaceOrder.query().whereIn('id', orderIds as never).get()).all()
+            : []
+        const orderById = new Map(orders.map(o => [String(o.id), o]))
+
+        listing.setAttribute('orders', lines.map(line => {
+            const order = orderById.get(String(line.getAttribute('orderId')))
+
+            return {
+                id: order?.id ?? null,
+                status: order?.getAttribute('status') ?? null,
+                buyerId: order?.getAttribute('buyerId') ?? null,
+                total: Number(order?.getAttribute('total') ?? 0),
+                quantity: Number(line.getAttribute('quantity') ?? 0),
+                createdAt: order?.getAttribute('createdAt') ?? line.getAttribute('createdAt'),
+            }
+        }).filter(o => o.id))
+
+        return new AdminListingResource(listing).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** Hide a listing from the marketplace. */

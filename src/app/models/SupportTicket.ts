@@ -1,5 +1,6 @@
 import { CastMap, Model } from 'arkormx'
 
+import { SupportTicketMessage } from './SupportTicketMessage'
 import { User } from './User'
 
 export type SupportTicketKind = 'question' | 'suggestion' | 'problem' | 'rating'
@@ -39,5 +40,9 @@ export class SupportTicket extends Model {
 
     user () {
         return this.belongsTo(User, 'userId', 'id')
+    }
+
+    messages () {
+        return this.hasMany(SupportTicketMessage, 'supportTicketId', 'id')
     }
 }

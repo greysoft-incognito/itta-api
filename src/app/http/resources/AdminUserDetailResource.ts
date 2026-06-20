@@ -11,11 +11,15 @@ export default class AdminUserDetailResource extends Resource {
             suspendedAt: this.suspendedAt ?? null,
             suspensionReason: this.suspensionReason ?? null,
             createdAt: this.createdAt,
+            avatarUrl: (this.resource.getAttribute('avatarUrl') ?? null) as string | null,
             phone: this.phone ?? null,
             emailVerifiedAt: this.emailVerifiedAt ?? null,
             phoneVerifiedAt: this.phoneVerifiedAt ?? null,
             profileId: (this.resource.getAttribute('profileId') ?? null) as string | null,
+            accounts: (this.resource.getAttribute('accounts') ?? []) as unknown[],
             entitlements: (this.resource.getAttribute('entitlements') ?? []) as unknown[],
+            supportTickets: (this.resource.getAttribute('supportTickets') ?? []) as unknown[],
+            disputes: (this.resource.getAttribute('disputes') ?? []) as unknown[],
         }
     }
 }

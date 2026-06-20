@@ -8,6 +8,7 @@ export default class AdminUserResource extends Resource {
             name: this.resource.getAttribute('name'),
             email: this.email,
             role: this.role,
+            avatarUrl: (this.resource.getAttribute('avatarUrl') ?? null) as string | null,
             suspendedAt: this.suspendedAt ?? null,
             suspensionReason: this.suspensionReason ?? null,
             createdAt: this.createdAt,

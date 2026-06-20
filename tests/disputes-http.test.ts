@@ -121,4 +121,22 @@ describe('Disputes + cancellation HTTP', () => {
         const twice = await apiRequest(app).patch(`/api/orders/${job.id}/cancel`).auth(client.token)
         expect(twice.status).toBe(422)
     })
+
+    it('lists disputes for an admin and gates the queue', async () => {
+        const client = await participant('client')
+        const creator = await participant('creator')
+        const admin = await participant('admin')
+        const job = await order(client.profileId!, creator.profileId!)
+        const opened = await apiRequest(app).post(`/api/orders/${job.id}/dispute`).auth(client.token)
+            .send({ category: 'quality-issue', body: 'Stitching came apart.' })
+        const disputeId = opened.body.data.id
+
+        // admin sees it in the queue
+        const queue = await apiRequest(app).get('/api/admin/disputes?status=open').auth(admin.token)
+        expect(queue.status, queue.text).toBe(200)
+        expect(queue.body.data.some((d: { id: string }) => d.id === disputeId)).toBe(true)
+
+        // a participant (non-admin) can't reach the admin queue
+        expect((await apiRequest(app).get('/api/admin/disputes').auth(client.token)).status).toBe(403)
+    })
 })

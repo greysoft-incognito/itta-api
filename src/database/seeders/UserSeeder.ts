@@ -22,6 +22,7 @@ export class UserSeeder extends Seeder {
 
         const email = 'superadmin@itta.demo'
         let user = await User.query().where({ email }).first()
+
         if (!user) {
             user = await new User().fill({
                 firstName: 'Super',
