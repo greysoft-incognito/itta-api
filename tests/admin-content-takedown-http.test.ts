@@ -87,7 +87,7 @@ describe('Admin content takedown HTTP', () => {
 
         const order = await createOrder({
             title: 'Order', price: 30000,
-            clientProfileId: client.profileId, creatorProfileId: creator.profileId,
+            clientProfileId: client.profileId, creatorProfileId: creator.profileId!,
             clientName: 'Ct client', creatorName: 'Ct creator', promisedDays: 10,
         })
         orderIds.push(order.id)
