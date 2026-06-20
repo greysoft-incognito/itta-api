@@ -62,6 +62,7 @@ Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth,
 Router.post('/admin/orders/sweep', [MaintenanceController, 'sweepOrders'], [auth, adminHost(), requirePermission('maintenance.run')])
 Router.post('/admin/accounts/sweep', [MaintenanceController, 'sweepAccounts'], [auth, adminHost(), requirePermission('maintenance.run')])
 Router.post('/admin/media/sweep', [MaintenanceController, 'sweepMedia'], [auth, adminHost(), requirePermission('maintenance.run')])
+Router.post('/admin/subscriptions/sweep', [MaintenanceController, 'sweepSubscriptions'], [auth, adminHost(), requirePermission('maintenance.run')])
 
 // Order reviews + dashboard.
 Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])

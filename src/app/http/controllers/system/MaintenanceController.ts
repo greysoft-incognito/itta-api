@@ -5,6 +5,7 @@ import { expirePendingReferrals } from 'src/app/support/referrals'
 import { recordAdminAction } from 'src/app/support/admin-audit'
 import { sweepMedia } from 'src/app/support/media'
 import { sweepOrders } from 'src/app/support/order-sweep'
+import { sweepSubscriptions } from 'src/app/support/subscription-sweep'
 
 /**
  * MaintenanceController
@@ -38,6 +39,19 @@ export default class MaintenanceController extends BaseController {
         return {
             status: 'success',
             message: 'Account maintenance complete',
+            code: 200,
+            data: summary,
+        }
+    }
+
+    /** Renew due subscriptions off-session, expire non-renewing ones, send reminders. */
+    async sweepSubscriptions () {
+        const summary = await sweepSubscriptions()
+        await recordAdminAction(this.ctx, { action: 'sweep.subscriptions', meta: { ...summary } })
+
+        return {
+            status: 'success',
+            message: 'Subscription sweep complete',
             code: 200,
             data: summary,
         }

@@ -21,12 +21,22 @@ function rowFrom (profile: GamificationProfile) {
 }
 
 /**
- * Find the user's profile row, seeding one on first access. `firstOrCreate` does
- * the find-or-insert atomically, so concurrent first access can't violate the
- * `user_id` unique constraint.
+ * Find the user's profile row, seeding one on first access. `firstOrCreate` is
+ * find-then-insert (not an atomic upsert), so two concurrent first-accesses can
+ * both miss the find and one insert then hits the `user_id` unique constraint.
+ * Catch that race and re-read the row the winner created.
  */
 async function loadOrCreateModel (userId: string, role: GamificationRole): Promise<ProfileModel> {
-    return ProfileModel.query().firstOrCreate({ userId }, rowFrom(seedProfile(userId, role)))
+    const existing = await ProfileModel.query().where({ userId }).first()
+    if (existing) return existing
+
+    try {
+        return await ProfileModel.query().create(rowFrom(seedProfile(userId, role)))
+    } catch (error) {
+        const row = await ProfileModel.query().where({ userId }).first()
+        if (row) return row
+        throw error
+    }
 }
 
 /** Load a user's profile, seeding (and persisting) a fresh one on first access. */
