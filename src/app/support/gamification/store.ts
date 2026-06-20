@@ -1,5 +1,6 @@
 import { GamificationProfile, GamificationRole } from './types'
 
+import { DB } from 'arkormx'
 import { GamificationProfile as ProfileModel } from '@app/models/GamificationProfile'
 import { seedProfile } from './engine'
 
@@ -20,28 +21,17 @@ function rowFrom (profile: GamificationProfile) {
 }
 
 /**
- * Find the user's profile row, seeding one on first access. Resilient to a
- * concurrent insert: if the create races another request (unique violation on
- * `user_id`), the existing row is re-fetched instead of surfacing the error.
- * Callers run this inside {@link withUserLock} so same-node concurrency is
- * already serialized; the re-fetch additionally covers cross-node/restart races.
+ * Find the user's profile row, seeding one on first access. `firstOrCreate` does
+ * the find-or-insert atomically, so concurrent first access can't violate the
+ * `user_id` unique constraint.
  */
 async function loadOrCreateModel (userId: string, role: GamificationRole): Promise<ProfileModel> {
-    const existing = await ProfileModel.query().where({ userId }).first()
-    if (existing) return existing
-
-    try {
-        return await new ProfileModel().fill(rowFrom(seedProfile(userId, role))).save()
-    } catch (error) {
-        const raced = await ProfileModel.query().where({ userId }).first()
-        if (raced) return raced
-        throw error
-    }
+    return ProfileModel.query().firstOrCreate({ userId }, rowFrom(seedProfile(userId, role)))
 }
 
 /** Load a user's profile, seeding (and persisting) a fresh one on first access. */
 export async function ensureProfile (userId: string, role: GamificationRole): Promise<{ model: ProfileModel, profile: GamificationProfile }> {
-    const model = await withUserLock(userId, () => loadOrCreateModel(userId, role))
+    const model = await loadOrCreateModel(userId, role)
 
     return { model, profile: model.getAttribute('profile') as GamificationProfile }
 }
@@ -53,11 +43,20 @@ export async function persistProfile (model: ProfileModel, profile: Gamification
     return profile
 }
 
-// Per-user serialization. A profile is one row mutated by read-modify-write; an
-// in-process async lock keyed by user makes that sequence atomic so concurrent
-// requests can't lose updates (no overspend, no dropped coins). This guards a
-// single node — horizontal scaling would additionally need a distributed lock
-// or DB row lock (ArkORMX exposes neither today).
+// ─── Per-user serialization of read-modify-write ──────────────────────────────
+//
+// A profile is one row mutated read-modify-write, so concurrent mutations must
+// not lose updates (no overspend, no dropped coins). Two layers:
+//
+//  1. In-process async lock keyed by user — serializes same-node requests in
+//     memory, WITHOUT holding a DB connection while a caller waits (avoids pool
+//     exhaustion under same-user contention).
+//  2. Postgres transaction-scoped advisory lock keyed by user — serializes across
+//     processes/nodes for a scaled-out deployment, auto-released on commit/rollback.
+//
+// Layer 1 makes layer 2 cheap (at most one in-flight transaction per user per
+// node), and layer 2 covers what an in-process lock can't.
+
 const userLocks = new Map<string, Promise<unknown>>()
 
 async function withUserLock<T> (userId: string, fn: () => Promise<T>): Promise<T> {
@@ -79,21 +78,22 @@ async function withUserLock<T> (userId: string, fn: () => Promise<T>): Promise<T
 }
 
 /**
- * Read-modify-write a user's profile, serialized per user so concurrent
- * mutations to its single row can't lose updates. The mutator may throw a
- * business error (e.g. insufficient coins); it propagates to the caller and no
- * write happens.
+ * Read-modify-write a user's profile, serialized per user (see above). The
+ * mutator may throw a business error (e.g. insufficient coins); it rolls the
+ * transaction back and propagates, so no write happens.
  */
 export async function mutateProfile (
     userId: string,
     role: GamificationRole,
     mutate: (current: GamificationProfile) => GamificationProfile,
 ): Promise<GamificationProfile> {
-    return withUserLock(userId, async () => {
+    return withUserLock(userId, () => DB.transaction(async (db) => {
+        await db.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [userId])
+
         const model = await loadOrCreateModel(userId, role)
         const next = mutate(model.getAttribute('profile') as GamificationProfile)
         await model.fill(rowFrom(next)).save()
 
         return next
-    })
+    }))
 }
