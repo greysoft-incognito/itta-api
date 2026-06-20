@@ -32,6 +32,26 @@ export interface PlanFeatureBlueprint {
     description: string
 }
 
+/**
+ * The canonical catalogue of assignable feature keys — the controlled vocabulary
+ * the admin plan editor offers in its "add feature" dropdown (served via the API
+ * so the client never hard-codes the list). `audience` hints which plan kind a
+ * feature is meant for; `label`/`description` seed the row when a key is picked.
+ */
+export const FEATURE_CATALOG: { key: FeatureKey, label: string, description: string, audience: 'client' | 'creator' }[] = [
+    { key: FEATURE_KEYS.PREMIUM_CATALOGS, label: 'Premium catalogs', description: 'See and request designs from premium-only catalogs.', audience: 'client' },
+    { key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS, label: 'Unlimited measurement profiles', description: 'Save as many bodies as you need.', audience: 'client' },
+    { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top creators.', audience: 'client' },
+    { key: FEATURE_KEYS.REDUCED_FEES, label: 'Reduced marketplace fees', description: '0% platform fee on fabric orders.', audience: 'client' },
+    { key: FEATURE_KEYS.EXPANDED_WISHLIST, label: 'Expanded wishlist', description: 'Save unlimited designs across catalogs.', audience: 'client' },
+    { key: FEATURE_KEYS.BOOSTED_VISIBILITY, label: 'Boosted search visibility', description: 'Your profile ranks higher in client discovery.', audience: 'creator' },
+    { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO creators 3× more often.', audience: 'creator' },
+    { key: FEATURE_KEYS.GATED_PORTFOLIO, label: 'Premium catalogs', description: 'Gate part of your portfolio behind Itta Plus.', audience: 'creator' },
+    { key: FEATURE_KEYS.ADVANCED_ANALYTICS, label: 'Advanced analytics', description: 'See profile views, conversion and churn in one place.', audience: 'creator' },
+    { key: FEATURE_KEYS.FEATURED_PLACEMENT, label: 'Featured placement', description: 'Periodic placement on the home carousel.', audience: 'creator' },
+    { key: FEATURE_KEYS.UNLIMITED_BIDS, label: 'Unlimited bids', description: 'Bid on as many public posts as you want.', audience: 'creator' },
+]
+
 export interface PlanBlueprint {
     code: string
     name: string

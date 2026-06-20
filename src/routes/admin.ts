@@ -102,6 +102,8 @@ Router.group('admin/', () => {
   // Static `/subscriptions` segments precede the `:subscription` param.
   const plans = [requirePermission('plans.manage')]
   Router.get('/plans', [AdminPlanController, 'index'], plans)
+  // Static segment must precede the `:plan` param route below.
+  Router.get('/plans/feature-catalog', [AdminPlanController, 'featureCatalog'], plans)
   Router.post('/plans', [AdminPlanController, 'store'], plans)
   Router.get('/subscriptions', [AdminSubscriptionController, 'index'], plans)
   Router.get('/subscriptions/:subscription', [AdminSubscriptionController, 'show'], plans)

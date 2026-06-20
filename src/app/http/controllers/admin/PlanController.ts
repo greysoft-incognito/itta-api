@@ -1,4 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
+import { FEATURE_CATALOG } from '@app/support/features'
 import { Plan } from '@app/models/Plan'
 import PlanCollection from 'src/app/http/resources/PlanCollection'
 import { PlanFeature } from '@app/models/PlanFeature'
@@ -30,6 +31,11 @@ interface FeatureInput {
  * edit everything in one request.
  */
 export default class AdminPlanController extends BaseController {
+    /** GET /admin/plans/feature-catalog — the assignable feature-key vocabulary. */
+    async featureCatalog () {
+        return { status: 'success', message: 'OK', code: 200, data: FEATURE_CATALOG }
+    }
+
     /** GET /admin/plans — every plan with its features, display order. */
     async index () {
         const plans = await Plan.query().with('features').orderBy({ sortOrder: 'asc' }).get()
