@@ -23,8 +23,8 @@ export class IttaDemoIdentitySeeder extends Seeder {
         await User.transaction(async () => {
             // Fixed accounts for the demo-login button (password: "password", from
             // the factory). Showcase entitlements so the demo shows Pro/Plus state.
-            const demoCreator = await this.account('creator', 'creator@itta.demo')
-            const demoClient = await this.account('client', 'client@itta.demo')
+            const demoCreator = await this.account('creator', 'creator@itta.demo.ng')
+            const demoClient = await this.account('client', 'client@itta.demo.ng')
             await this.entitlement(demoCreator.id, 'creator_pro', 'creator')
             await this.entitlement(demoClient.id, 'itta_plus', 'client')
 

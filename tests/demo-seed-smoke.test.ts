@@ -15,9 +15,9 @@ describe('IttaDemoSeeder (faker population, query-by-role)', () => {
         void app
 
         const all = (await User.query().get()).all()
-        const demoCreator = all.find(u => u.getAttribute('email') === 'creator@itta.demo')
+        const demoCreator = all.find(u => u.getAttribute('email') === 'creator@itta.demo.ng')
         expect(demoCreator, 'demo creator account exists').toBeTruthy()
-        expect(all.some(u => u.getAttribute('email') === 'client@itta.demo')).toBe(true)
+        expect(all.some(u => u.getAttribute('email') === 'client@itta.demo.ng')).toBe(true)
 
         // The demo creator owns a catalog + faker designs (no picsum placeholders).
         const designs = (await Design.query().where({ userId: demoCreator!.id }).get()).all()

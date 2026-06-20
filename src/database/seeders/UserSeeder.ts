@@ -22,7 +22,7 @@ export class UserSeeder extends Seeder {
         await syncRbacCatalog()
         await syncPlanCatalog()
 
-        const email = 'superadmin@itta.demo'
+        const email = 'superadmin@itta.demo.ng'
         let user = await User.query().where({ email }).first()
 
         if (!user) {
