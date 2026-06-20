@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { PaystackStub, clearPaystack, stubPaystack } from './setup/paystack'
+
 import { Hash } from '@arkstack/common'
 import { MarketplaceOrder } from 'src/app/models/MarketplaceOrder'
 import { PaymentTransaction } from 'src/app/models/PaymentTransaction'
@@ -41,11 +43,11 @@ async function paidOrder (buyerId: string, sellerId: string, total = 5000, statu
     return { order, reference }
 }
 
-function mockRefundCall (status = 'pending') {
-    return vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-        ok: true,
-        json: async () => ({ status: true, data: { status, id: 778899, amount: 500000 } }),
-    } as Response)
+function mockRefundCall (status = 'pending'): PaystackStub {
+    const stub = stubPaystack()
+    stub.refund.create.mockResolvedValue({ status: true, data: { status, id: 778899, amount: 500000 } })
+
+    return stub
 }
 
 function signedRefundWebhook (reference: string, event = 'refund.processed', status = 'processed') {
@@ -62,6 +64,7 @@ describe('Refunds + reconciliation HTTP', () => {
 
     afterEach(async () => {
         vi.restoreAllMocks()
+        clearPaystack()
         for (const id of orderIds) {
             await Refund.query().where({ orderId: id }).delete()
             await PaymentTransaction.query().where({ orderId: id }).delete()
@@ -75,7 +78,7 @@ describe('Refunds + reconciliation HTTP', () => {
     })
 
     it('issues a refund, is idempotent, and notifies the buyer', async () => {
-        const fetchMock = mockRefundCall('pending')
+        const stub = mockRefundCall('pending')
         const buyer = await makeUser('client')
         const seller = await makeUser('creator')
         const admin = await makeUser('admin')
@@ -86,8 +89,8 @@ describe('Refunds + reconciliation HTTP', () => {
         expect(res.status, res.text).toBe(201)
         expect(res.body.data).toMatchObject({ orderId: order.id, status: 'pending', amount: 5000 })
 
-        // Paystack /refund was called once.
-        expect(fetchMock.mock.calls[0][0]).toContain('/refund')
+        // Paystack refund was called once for the order's transaction.
+        expect(stub.refund.create).toHaveBeenCalledTimes(1)
         // the order flips to refunded
         const refreshed = await MarketplaceOrder.query().findOrFail(order.id)
         expect(refreshed.status).toBe('refunded')

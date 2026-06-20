@@ -10,6 +10,7 @@ import { ClientProfile } from './ClientProfile'
 import { CreatorProfile } from './CreatorProfile'
 import { Entitlement } from './Entitlement'
 import { Media } from './Media'
+import { Subscription } from './Subscription'
 import { use } from '@arkstack/common/utils'
 import { HasFashionId } from '../traits/HasFashionId'
 import { HasOneRelation } from 'arkormx/relationship'
@@ -111,6 +112,10 @@ export class User extends use(HasFashionId, Model) {
 
     entitlements () {
         return this.hasMany(Entitlement, 'userId')
+    }
+
+    subscriptions () {
+        return this.hasMany(Subscription, 'userId')
     }
 
     async loadProfile (this: User) {

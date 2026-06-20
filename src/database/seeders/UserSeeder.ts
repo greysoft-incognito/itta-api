@@ -4,6 +4,7 @@ import { Role } from 'src/app/models/Role'
 import { Seeder } from '@arkstack/database'
 import { User } from 'src/app/models/User'
 import { UserRole } from 'src/app/models/UserRole'
+import { syncPlanCatalog } from 'src/app/support/features'
 import { syncRbacCatalog } from 'src/app/support/permissions'
 
 export class UserSeeder extends Seeder {
@@ -19,6 +20,7 @@ export class UserSeeder extends Seeder {
      */
     private async createSuperAdmin (): Promise<void> {
         await syncRbacCatalog()
+        await syncPlanCatalog()
 
         const email = 'superadmin@itta.demo'
         let user = await User.query().where({ email }).first()

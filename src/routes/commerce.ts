@@ -3,6 +3,7 @@ import CheckoutController from 'src/app/http/controllers/commerce/CheckoutContro
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
 import { Router } from '@arkstack/driver-express'
+import SubscriptionController from 'src/app/http/controllers/commerce/SubscriptionController'
 import { auth } from '@arkstack/driver-express/middlewares'
 
 // Paystack server-to-server confirmation — public, HMAC-verified in the handler.
@@ -22,6 +23,14 @@ Router.middleware([auth], () => {
   // Payments: initialize, then client-side verify after the Paystack redirect.
   Router.post('/marketplace-orders/:order/pay', [PaymentController, 'pay'])
   Router.get('/payments/:reference/verify', [PaymentController, 'verify'])
+
+  // Premium subscriptions: list plans, subscribe (→ Paystack), verify, manage.
+  // Static segments precede the `:subscription` param.
+  Router.get('/plans', [SubscriptionController, 'plans'])
+  Router.get('/me/subscriptions', [SubscriptionController, 'mine'])
+  Router.post('/subscriptions', [SubscriptionController, 'subscribe'])
+  Router.get('/subscriptions/verify/:reference', [SubscriptionController, 'verify'])
+  Router.post('/subscriptions/:subscription/cancel', [SubscriptionController, 'cancel'])
 
   // Buyer order views.
   Router.get('/me/orders', [MarketplaceOrderController, 'mine'])

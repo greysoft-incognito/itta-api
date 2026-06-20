@@ -9,7 +9,7 @@ import { Request } from '@arkstack/http'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
-import { hasPlus } from 'src/app/support/entitlements'
+import { FEATURE_KEYS, hasFeature } from 'src/app/support/features'
 import { hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
@@ -117,7 +117,7 @@ export default class DesignController extends BaseController {
         const viewerId = this.ctx.req.user?.id
         const locked = Boolean(design.isPremium)
             && viewerId !== design.userId
-            && !(await hasPlus(viewerId))
+            && !(await hasFeature(viewerId, FEATURE_KEYS.PREMIUM_CATALOGS))
         design.setAttribute('locked', locked)
         await hydrateMediaRefs([design], 'Design', 'images', 'imageMedia')
 

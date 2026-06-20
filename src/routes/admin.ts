@@ -7,7 +7,9 @@ import AdminGamificationController from '@controllers/admin/GamificationControll
 import AdminKycController from '@controllers/admin/KycController'
 import AdminMarketplaceController from '@controllers/admin/MarketplaceController'
 import AdminMetricsController from '@controllers/admin/MetricsController'
+import AdminPlanController from '@controllers/admin/PlanController'
 import AdminRefundController from '@controllers/admin/RefundController'
+import AdminSubscriptionController from '@controllers/admin/SubscriptionController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
 import AdminUsersController from '@controllers/admin/UsersController'
@@ -95,6 +97,18 @@ Router.group('admin/', () => {
   const entitlements = [requirePermission('entitlements.manage')]
   Router.post('/users/:user/entitlements', [AdminEntitlementController, 'grant'], entitlements)
   Router.delete('/users/:user/entitlements/:plan', [AdminEntitlementController, 'revoke'], entitlements)
+
+  // Subscription plan management: plan CRUD (+ features) and subscription oversight.
+  // Static `/subscriptions` segments precede the `:subscription` param.
+  const plans = [requirePermission('plans.manage')]
+  Router.get('/plans', [AdminPlanController, 'index'], plans)
+  Router.post('/plans', [AdminPlanController, 'store'], plans)
+  Router.get('/subscriptions', [AdminSubscriptionController, 'index'], plans)
+  Router.get('/subscriptions/:subscription', [AdminSubscriptionController, 'show'], plans)
+  Router.post('/subscriptions/:subscription/cancel', [AdminSubscriptionController, 'cancel'], plans)
+  Router.get('/plans/:plan', [AdminPlanController, 'show'], plans)
+  Router.patch('/plans/:plan', [AdminPlanController, 'update'], plans)
+  Router.delete('/plans/:plan', [AdminPlanController, 'destroy'], plans)
 
   // RBAC administration: permission catalog, role bundles, per-user access.
   const access = [requirePermission('admin.manage')]

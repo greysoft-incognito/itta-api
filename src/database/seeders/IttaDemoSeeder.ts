@@ -4,6 +4,7 @@ import { IttaDemoEngagementSeeder } from './IttaDemoEngagementSeeder'
 import { IttaDemoIdentitySeeder } from './IttaDemoIdentitySeeder'
 import { IttaDemoInboxSeeder } from './IttaDemoInboxSeeder'
 import { IttaDemoWorkSeeder } from './IttaDemoWorkSeeder'
+import { PlanSeeder } from './PlanSeeder'
 
 export class IttaDemoSeeder extends Seeder {
     public async run (): Promise<void> {
@@ -13,6 +14,7 @@ export class IttaDemoSeeder extends Seeder {
             IttaDemoWorkSeeder,
             IttaDemoEngagementSeeder,
             IttaDemoInboxSeeder,
+            PlanSeeder,
         )
     }
 }

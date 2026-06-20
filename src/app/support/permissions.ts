@@ -23,6 +23,7 @@ export const PERMISSIONS: { key: string, description: string }[] = [
     { key: 'users.manage', description: 'Manage user accounts' },
     { key: 'kyc.review', description: 'Review KYC submissions' },
     { key: 'entitlements.manage', description: 'Manage subscriptions/entitlements' },
+    { key: 'plans.manage', description: 'Manage subscription plans and member subscriptions' },
     { key: 'marketplace.manage', description: 'Oversee marketplace listings and orders' },
     { key: 'metrics.view', description: 'View admin metrics' },
     { key: 'audit.view', description: 'View the admin-action audit trail' },

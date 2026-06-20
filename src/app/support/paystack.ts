@@ -1,15 +1,16 @@
 import { RequestException } from '@arkstack/common'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { Paystack } from 'paystack-sdk'
 
 /**
- * Paystack gateway. Amounts cross the wire in the currency's subunit (kobo for
- * NGN), so callers pass `amountSubunit`. We persist only provider references and
- * tokens — never raw card details.
+ * Paystack gateway, backed by the `paystack-sdk` package. Amounts cross the wire
+ * in the currency's subunit (kobo for NGN), so callers pass `amountSubunit`. We
+ * persist only provider references and reusable authorization codes — never raw
+ * card details.
  *
- * The secret key is read at call time so tests can set it on `process.env`.
+ * The secret key is read at call time (and the client memoised per key) so tests
+ * can set it on `process.env` before a call.
  */
-const BASE_URL = 'https://api.paystack.co'
-
 function secretKey (): string {
     const key = process.env.PAYSTACK_SECRET_KEY
     if (!key) throw new RequestException('Payments are not configured', 503)
@@ -17,28 +18,38 @@ function secretKey (): string {
     return key
 }
 
-interface PaystackEnvelope<T> {
-    status: boolean
-    message?: string
-    data?: T
+let cached: { key: string, client: Paystack } | null = null
+
+/**
+ * Test seam: a stand-in Paystack client injected on this global is used instead
+ * of a live one. The HTTP app loads controllers in a module graph the test runner
+ * can't mock into, so a process-global (shared across graphs) is the reliable way
+ * to stub the gateway. No effect in production, where the global is never set.
+ */
+const CLIENT_OVERRIDE = Symbol.for('itta.test.paystackClient')
+
+function client (): Paystack {
+    const override = (globalThis as Record<symbol, unknown>)[CLIENT_OVERRIDE]
+    if (override) return override as Paystack
+
+    const key = secretKey()
+    if (cached?.key !== key) cached = { key, client: new Paystack(key) }
+
+    return cached.client
 }
 
-async function call<T> (path: string, init: RequestInit): Promise<T> {
-    const response = await fetch(`${BASE_URL}${path}`, {
-        ...init,
-        headers: {
-            Authorization: `Bearer ${secretKey()}`,
-            'Content-Type': 'application/json',
-            ...init.headers,
-        },
-    })
-
-    const body = await response.json() as PaystackEnvelope<T>
-    if (!response.ok || !body.status || !body.data) {
-        throw new RequestException(body.message ?? 'Payment provider error', 502)
+/**
+ * SDK calls resolve to either a success envelope (`status: true` + `data`) or a
+ * `BadRequest` (`status: false`). Normalise both into the data payload or throw,
+ * matching the gateway-error contract the controllers already expect.
+ */
+function unwrap<T> (response: unknown): T {
+    const envelope = response as { status?: boolean, message?: string, data?: T } | null
+    if (!envelope?.status || envelope.data == null) {
+        throw new RequestException(envelope?.message ?? 'Payment provider error', 502)
     }
 
-    return body.data
+    return envelope.data
 }
 
 export interface InitializeInput {
@@ -58,20 +69,14 @@ export interface InitializeResult {
 
 /** Initialize a transaction; returns the hosted authorization URL to redirect to. */
 export async function initializeTransaction (input: InitializeInput): Promise<InitializeResult> {
-    const data = await call<{ authorization_url: string, access_code: string, reference: string }>(
-        '/transaction/initialize',
-        {
-            method: 'POST',
-            body: JSON.stringify({
-                email: input.email,
-                amount: input.amountSubunit,
-                reference: input.reference,
-                currency: input.currency ?? 'NGN',
-                metadata: input.metadata,
-                callback_url: input.callbackUrl,
-            }),
-        },
-    )
+    const data = await client().transaction.initialize({
+        email: input.email,
+        amount: String(input.amountSubunit),
+        reference: input.reference,
+        currency: input.currency ?? 'NGN',
+        metadata: input.metadata,
+        callback_url: input.callbackUrl,
+    }).then(unwrap<{ authorization_url: string, access_code: string, reference: string }>)
 
     return { authorizationUrl: data.authorization_url, accessCode: data.access_code, reference: data.reference }
 }
@@ -81,23 +86,66 @@ export interface VerifyResult {
     reference: string
     amountSubunit: number
     currency: string
+    /** Reusable authorization code for off-session charges (hybrid renewal). */
+    authorizationCode: string | null
+    customerEmail: string | null
     raw: Record<string, unknown>
 }
 
-/** Verify a transaction directly with Paystack (authoritative source of truth). */
-export async function verifyTransaction (reference: string): Promise<VerifyResult> {
-    const data = await call<{ status: string, reference: string, amount: number, currency: string }>(
-        `/transaction/verify/${encodeURIComponent(reference)}`,
-        { method: 'GET' },
-    )
+interface VerifyData {
+    status: string
+    reference: string
+    amount: number
+    currency: string
+    authorization?: { authorization_code?: string, reusable?: boolean } | null
+    customer?: { email?: string } | null
+}
 
+function toVerifyResult (data: VerifyData): VerifyResult {
     return {
         status: data.status,
         reference: data.reference,
         amountSubunit: data.amount,
         currency: data.currency,
+        authorizationCode: data.authorization?.authorization_code ?? null,
+        customerEmail: data.customer?.email ?? null,
         raw: data as unknown as Record<string, unknown>,
     }
+}
+
+/** Verify a transaction directly with Paystack (authoritative source of truth). */
+export async function verifyTransaction (reference: string): Promise<VerifyResult> {
+    const data = await client().transaction.verify(reference).then(unwrap<VerifyData>)
+
+    return toVerifyResult(data)
+}
+
+export interface ChargeAuthorizationInput {
+    email: string
+    amountSubunit: number
+    authorizationCode: string
+    reference: string
+    currency?: string
+    metadata?: Record<string, unknown>
+}
+
+/**
+ * Charge a previously-stored authorization off-session (no redirect). Used by
+ * the hybrid renewal path to bill an active subscription's saved card. Returns
+ * the same shape as {@link verifyTransaction}; a `success` status means the
+ * charge settled immediately.
+ */
+export async function chargeAuthorization (input: ChargeAuthorizationInput): Promise<VerifyResult> {
+    const data = await client().transaction.chargeAuthorization({
+        email: input.email,
+        amount: String(input.amountSubunit),
+        authorization_code: input.authorizationCode,
+        reference: input.reference,
+        currency: input.currency ?? 'NGN',
+        metadata: input.metadata,
+    }).then(unwrap<VerifyData>)
+
+    return toVerifyResult(data)
 }
 
 export interface RefundResult {
@@ -114,16 +162,10 @@ export interface RefundResult {
  * `refund.processed`/`refund.failed` webhook.
  */
 export async function refundTransaction (reference: string, amountSubunit?: number): Promise<RefundResult> {
-    const data = await call<{ status?: string, id?: number, amount?: number }>(
-        '/refund',
-        {
-            method: 'POST',
-            body: JSON.stringify({
-                transaction: reference,
-                ...(amountSubunit != null ? { amount: amountSubunit } : {}),
-            }),
-        },
-    )
+    const data = await client().refund.create({
+        transaction: reference,
+        ...(amountSubunit != null ? { amount: amountSubunit } : {}),
+    }).then(unwrap<{ status?: string, id?: number, amount?: number }>)
 
     return {
         status: String(data.status ?? 'pending'),
@@ -136,7 +178,7 @@ export async function refundTransaction (reference: string, amountSubunit?: numb
 /**
  * Verify a webhook came from Paystack: the `x-paystack-signature` header is an
  * HMAC-SHA512 of the raw request body keyed by the secret key. Compared in
- * constant time.
+ * constant time. (Signature verification is not part of the SDK.)
  */
 export function verifyWebhookSignature (rawBody: string, signature: string | undefined): boolean {
     if (!signature || !process.env.PAYSTACK_SECRET_KEY) return false

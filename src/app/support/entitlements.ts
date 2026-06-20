@@ -22,7 +22,7 @@ export function planAudience (plan: EntitlementPlan): 'client' | 'creator' {
 
 interface GrantOptions {
     expiresAt?: string | null
-    source?: 'admin' | 'promotion'
+    source?: 'admin' | 'billing' | 'promotion'
 }
 
 /**

@@ -2,6 +2,7 @@ import { applyPaymentSuccess, toSubunit } from '@app/support/payments'
 import { initializeTransaction, verifyTransaction, verifyWebhookSignature } from '@app/support/paystack'
 
 import { BaseController } from '@controllers/BaseController'
+import { activateSubscriptionPayment } from '@app/support/subscriptions'
 import { applyRefundEvent } from '@app/support/refunds'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
@@ -89,7 +90,10 @@ export default class PaymentController extends BaseController {
             data?: { reference?: string, transaction_reference?: string, status?: string }
         }
         if (event.event === 'charge.success' && event.data?.reference) {
-            await applyPaymentSuccess(event.data.reference, event.data as Record<string, unknown>)
+            // One charge.success stream funds both order and subscription payments;
+            // try the order path first, fall through to subscriptions on a miss.
+            const order = await applyPaymentSuccess(event.data.reference, event.data as Record<string, unknown>)
+            if (!order) await activateSubscriptionPayment(event.data.reference, { providerData: event.data as Record<string, unknown> })
         } else if (event.event?.startsWith('refund.') && event.data) {
             await applyRefundEvent(event.event, event.data)
         }

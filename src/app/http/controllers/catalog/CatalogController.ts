@@ -10,7 +10,7 @@ import { Request } from '@arkstack/http'
 import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
-import { hasPlus } from 'src/app/support/entitlements'
+import { FEATURE_KEYS, hasFeature } from 'src/app/support/features'
 import { hydrateMedia, hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
@@ -96,8 +96,8 @@ export default class CatalogController extends BaseController {
     }
 
     /**
-     * A premium catalog is locked for viewers who are neither its owner nor an
-     * active Itta Plus subscriber.
+     * A premium catalog is locked for viewers who are neither its owner nor hold
+     * the `premium_catalogs` feature flag (granted by an active Itta Plus plan).
      */
     private async isLocked (catalog: Catalog): Promise<boolean> {
         if (catalog.visibility !== 'premium') return false
@@ -105,7 +105,7 @@ export default class CatalogController extends BaseController {
         const viewerId = this.ctx.req.user?.id
         if (viewerId && viewerId === catalog.userId) return false
 
-        return !(await hasPlus(viewerId))
+        return !(await hasFeature(viewerId, FEATURE_KEYS.PREMIUM_CATALOGS))
     }
 
     /**

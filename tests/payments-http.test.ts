@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { clearPaystack, stubPaystack } from './setup/paystack'
+
 import { Accessory } from 'src/app/models/Accessory'
 import { Hash } from '@arkstack/common'
 import { MarketListing } from 'src/app/models/MarketListing'
@@ -74,6 +76,7 @@ describe('Paystack payments HTTP', () => {
 
     afterEach(async () => {
         vi.restoreAllMocks()
+        clearPaystack()
         const { User } = await import('src/app/models/User')
         for (const id of userIds) await MarketplaceOrder.query().where({ buyerId: id }).delete()
         for (const id of listingIds) await MarketListing.query().where({ id }).delete()
@@ -83,13 +86,7 @@ describe('Paystack payments HTTP', () => {
     })
 
     it('initializes a Paystack transaction for the buyer', async () => {
-        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-            ok: true,
-            json: async () => ({
-                status: true,
-                data: { authorization_url: 'https://paystack.test/pay/abc', access_code: 'ac_123', reference: 'ref_xyz' },
-            }),
-        } as Response)
+        const paystack = stubPaystack()
 
         const buyer = await user('client')
         const seller = await user('creator')
@@ -101,9 +98,8 @@ describe('Paystack payments HTTP', () => {
         expect([200, 201]).toContain(res.status)
         expect(res.body.data.authorizationUrl).toBe('https://paystack.test/pay/abc')
 
-        // Paystack received the order total in kobo (5000 × 2 × 100).
-        const sent = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
-        expect(sent.amount).toBe(1_000_000)
+        // Paystack received the order total in kobo (5000 × 2 × 100), as a string.
+        expect(paystack.transaction.initialize.mock.calls[0][0].amount).toBe('1000000')
 
         const tx = await PaymentTransaction.query().where({ orderId: order.id }).first()
         expect(tx?.status).toBe('pending')
