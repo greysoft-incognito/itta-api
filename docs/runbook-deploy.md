@@ -24,24 +24,19 @@ psql itta_restore_check -c "SELECT count(*) FROM users;"   # sanity check
 dropdb itta_restore_check
 ```
 
-## 2. Build (clear the stale Arkstack build dir first)
-
-Every `ark` command — including `ark build` — boots the app from `.arkstack/build/`
-(gitignored) *before* doing anything. The build regenerates that dir but does **not
-clear** it first, so stale entries from a previous code shape can survive. If they
-reference a moved/renamed/added module, the pre-build boot fails with
-`Cannot find module '.arkstack/build/app/.../X'` and the build can't self-heal
-(it wedged booting the stale cache).
-
-**Always clear it on a deploy that changed `src/`:**
+## 2. Build
 
 ```sh
-rm -rf .arkstack/build
 pnpm build
 ```
 
-(A fresh `pnpm install` also regenerates it, but the reliable step is removing the
-stale dir.)
+> **Background:** every `ark` command boots the app from `.arkstack/build/`
+> (gitignored) before running. On `@arkstack/console` **≥ 0.12.36** the CLI
+> self-heals — if that dir is stale or incomplete after a source change (a module
+> moved/renamed/added), it regenerates and retries instead of failing with
+> `Cannot find module '.arkstack/build/...'`. On older versions that boot wedged;
+> the workaround was `rm -rf .arkstack/build` before building. Clearing it is still
+> a harmless belt-and-suspenders step if a build ever behaves oddly.
 
 ## 3. Migration verification
 
