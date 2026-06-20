@@ -1,3 +1,5 @@
+import AdminKycCollection from 'src/app/http/resources/AdminKycCollection'
+import AdminKycDetailResource from 'src/app/http/resources/AdminKycDetailResource'
 import { BaseController } from '@controllers/BaseController'
 import { KycProfile } from '@app/models/KycProfile'
 import { perPage } from '@arkstack/common'
@@ -19,18 +21,12 @@ export default class AdminKycController extends BaseController {
             .orderBy([{ submittedAt: 'desc' }, { id: 'desc' }])
             .paginate(perPage(this.query))
 
-        return {
-            status: 'success', message: 'OK', code: 200,
-            data: paginator.data.all().map(kyc => this.row(kyc)),
-            meta: paginator.meta,
-        }
+        return new AdminKycCollection(paginator).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** Full submission detail (includes the PII the operator reviews). */
     async show () {
-        const kyc = await this.resolve()
-
-        return { status: 'success', message: 'OK', code: 200, data: this.row(kyc, true) }
+        return this.respond(await this.resolve(), 'OK')
     }
 
     /** Approve to a tier (defaults to the level the submission reached). */
@@ -45,7 +41,7 @@ export default class AdminKycController extends BaseController {
         }).save()
         await recordAdminAction(this.ctx, { action: 'kyc.approve', targetType: 'KycProfile', targetId: kyc.id, meta: { tier } })
 
-        return { status: 'success', message: 'KYC approved', code: 200, data: this.row(kyc, true) }
+        return this.respond(kyc, 'KYC approved')
     }
 
     /** Reject the submission with a reason (prior verified tier is left intact). */
@@ -56,34 +52,11 @@ export default class AdminKycController extends BaseController {
         await kyc.fill({ status: 'rejected', rejectionReason: String(reason), verifiedAt: null }).save()
         await recordAdminAction(this.ctx, { action: 'kyc.reject', targetType: 'KycProfile', targetId: kyc.id, meta: { reason } })
 
-        return { status: 'success', message: 'KYC rejected', code: 200, data: this.row(kyc, true) }
+        return this.respond(kyc, 'KYC rejected')
     }
 
-    private row (kyc: KycProfile, full = false) {
-        const base = {
-            id: kyc.id,
-            ownerType: kyc.ownerType,
-            ownerId: kyc.ownerId,
-            tier: kyc.tier,
-            status: kyc.status,
-            legalName: kyc.legalName ?? null,
-            submittedAt: kyc.submittedAt ?? null,
-            verifiedAt: kyc.verifiedAt ?? null,
-            rejectionReason: kyc.rejectionReason ?? null,
-        }
-        if (!full) return base
-
-        return {
-            ...base,
-            nin: kyc.nin ?? null,
-            ninStatus: kyc.ninStatus ?? null,
-            phone: kyc.phone ?? null,
-            bvn: kyc.bvn ?? null,
-            businessAddress: kyc.businessAddress ?? null,
-            city: kyc.city ?? null,
-            state: kyc.state ?? null,
-            selfieUrl: kyc.selfieUrl ?? null,
-        }
+    private respond (kyc: KycProfile, message: string) {
+        return new AdminKycDetailResource(kyc).additional({ status: 'success', message, code: 200 })
     }
 
     private resolve (): Promise<KycProfile> {

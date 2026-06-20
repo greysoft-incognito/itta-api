@@ -4,6 +4,7 @@ import { Role } from '@app/models/Role'
 import RoleCollection from 'src/app/http/resources/RoleCollection'
 import RoleResource from 'src/app/http/resources/RoleResource'
 import { RolePermission } from '@app/models/RolePermission'
+import PermissionCollection from 'src/app/http/resources/PermissionCollection'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { UserPermission } from '@app/models/UserPermission'
@@ -24,12 +25,9 @@ const EFFECTS = ['grant', 'deny']
 export default class AdminAccessController extends BaseController {
     /** The full permission catalog. */
     async permissions () {
-        const permissions = (await Permission.query().orderBy({ key: 'asc' }).get()).all()
+        const permissions = await Permission.query().orderBy({ key: 'asc' }).get()
 
-        return {
-            status: 'success', message: 'OK', code: 200,
-            data: permissions.map(p => ({ key: p.key, description: p.description ?? null })),
-        }
+        return new PermissionCollection(permissions).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** Every role with its bundled permission keys. */

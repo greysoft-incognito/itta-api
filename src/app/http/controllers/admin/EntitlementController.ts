@@ -1,5 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { EntitlementPlan } from '@app/models/Entitlement'
+import EntitlementResource from 'src/app/http/resources/EntitlementResource'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { grantEntitlement, revokeEntitlement } from '@app/support/entitlements'
@@ -29,14 +30,9 @@ export default class AdminEntitlementController extends BaseController {
             meta: { plan: data.plan, expiresAt: data.expiresAt ?? null },
         })
 
-        return {
-            status: 'success', message: 'Entitlement granted', code: 201,
-            data: {
-                id: entitlement.id, plan: entitlement.plan, audience: entitlement.audience,
-                status: entitlement.getAttribute('status'), active: Boolean(entitlement.getAttribute('active')),
-                expiresAt: entitlement.expiresAt ?? null,
-            },
-        }
+        return new EntitlementResource(entitlement)
+            .additional({ status: 'success', message: 'Entitlement granted', code: 201 })
+            .response().setStatusCode(201)
     }
 
     /** Revoke every active entitlement for a plan. */

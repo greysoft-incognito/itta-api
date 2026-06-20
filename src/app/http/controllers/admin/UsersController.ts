@@ -1,3 +1,6 @@
+import AdminUserCollection from 'src/app/http/resources/AdminUserCollection'
+import AdminUserDetailResource from 'src/app/http/resources/AdminUserDetailResource'
+import AdminUserResource from 'src/app/http/resources/AdminUserResource'
 import { BaseController } from '@controllers/BaseController'
 import { Entitlement } from '@app/models/Entitlement'
 import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
@@ -26,9 +29,7 @@ export default class AdminUsersController extends BaseController {
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .paginate(perPage(this.query))
 
-        const data = paginator.data.all().map(user => this.summary(user))
-
-        return { status: 'success', message: 'OK', code: 200, data, meta: paginator.meta }
+        return new AdminUserCollection(paginator).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** A single account with profile + entitlements + suspension state. */
@@ -38,21 +39,14 @@ export default class AdminUsersController extends BaseController {
         const entitlements = (await Entitlement.query().where({ userId: user.id }).get()).all()
         const profile = user.getAttribute('profile') as { id?: string } | null
 
-        return {
-            status: 'success', message: 'OK', code: 200,
-            data: {
-                ...this.summary(user),
-                phone: user.phone ?? null,
-                emailVerifiedAt: user.emailVerifiedAt ?? null,
-                phoneVerifiedAt: user.phoneVerifiedAt ?? null,
-                profileId: profile?.id ?? null,
-                entitlements: entitlements.map(e => ({
-                    audience: e.getAttribute('audience'),
-                    status: e.getAttribute('status'),
-                    expiresAt: e.getAttribute('expiresAt') ?? null,
-                })),
-            },
-        }
+        user.setAttribute('profileId', profile?.id ?? null)
+        user.setAttribute('entitlements', entitlements.map(e => ({
+            audience: e.getAttribute('audience'),
+            status: e.getAttribute('status'),
+            expiresAt: e.getAttribute('expiresAt') ?? null,
+        })))
+
+        return new AdminUserDetailResource(user).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** Suspend an account: record the reason, revoke its sessions, block logins. */
@@ -67,7 +61,7 @@ export default class AdminUsersController extends BaseController {
             action: 'user.suspend', targetType: 'User', targetId: user.id, meta: { reason: reason ?? null, sessionsRevoked: revoked },
         })
 
-        return { status: 'success', message: 'Account suspended', code: 200, data: this.summary(user) }
+        return new AdminUserResource(user).additional({ status: 'success', message: 'Account suspended', code: 200 })
     }
 
     /** Lift a suspension. */
@@ -76,7 +70,7 @@ export default class AdminUsersController extends BaseController {
         await user.fill({ suspendedAt: null, suspensionReason: null }).save()
         await recordAdminAction(this.ctx, { action: 'user.reactivate', targetType: 'User', targetId: user.id })
 
-        return { status: 'success', message: 'Account reactivated', code: 200, data: this.summary(user) }
+        return new AdminUserResource(user).additional({ status: 'success', message: 'Account reactivated', code: 200 })
     }
 
     /** Revoke all of a user's sessions without suspending them. */
@@ -94,18 +88,6 @@ export default class AdminUsersController extends BaseController {
         await PersonalAccessToken.query().where({ userId }).delete()
 
         return count
-    }
-
-    private summary (user: User) {
-        return {
-            id: user.id,
-            name: user.getAttribute('name'),
-            email: user.email,
-            role: user.role,
-            suspendedAt: user.suspendedAt ?? null,
-            suspensionReason: user.suspensionReason ?? null,
-            createdAt: user.createdAt,
-        }
     }
 
     private resolveUser (): Promise<User> {

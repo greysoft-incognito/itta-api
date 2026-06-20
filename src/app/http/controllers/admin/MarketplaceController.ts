@@ -1,3 +1,4 @@
+import AdminListingCollection from 'src/app/http/resources/AdminListingCollection'
 import { BaseController } from '@controllers/BaseController'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
@@ -28,18 +29,7 @@ export default class AdminMarketplaceController extends BaseController {
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .paginate(perPage(this.query))
 
-        const data = paginator.data.all().map(listing => ({
-            id: listing.id,
-            name: listing.name,
-            kind: listing.kind,
-            category: listing.category ?? null,
-            sellerId: listing.userId,
-            price: Number(listing.price ?? 0),
-            soldCount: Number(listing.soldCount ?? 0),
-            takenDownAt: listing.takenDownAt ?? null,
-        }))
-
-        return { status: 'success', message: 'OK', code: 200, data, meta: paginator.meta }
+        return new AdminListingCollection(paginator).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
     /** Hide a listing from the marketplace. */

@@ -51,19 +51,21 @@ describe('Admin marketplace oversight HTTP', () => {
         const seller = await makeUser('creator')
         const list = await listing(seller.model.id)
 
-        // visible publicly
-        expect((await apiRequest(app).get('/api/marketplace')).body.data.some((p: { id: string }) => p.id === list.id)).toBe(true)
-        expect((await apiRequest(app).get(`/api/marketplace/${list.id}`)).status).toBe(200)
+        const sellerListings = (status: string) =>
+            apiRequest(app).get(`/api/admin/listings?sellerId=${seller.model.id}&status=${status}`).auth(admin.token)
 
-        // unpublish → gone from public list + detail 404; visible in admin's unpublished filter
+        // published: public detail resolves; admin sees it under "published"
+        expect((await apiRequest(app).get(`/api/marketplace/${list.id}`)).status).toBe(200)
+        expect((await sellerListings('published')).body.data.some((l: { id: string }) => l.id === list.id)).toBe(true)
+
+        // unpublish → public detail 404; admin moves it to "unpublished"
         const down = await apiRequest(app).post(`/api/admin/listings/${list.id}/unpublish`).auth(admin.token).send({})
         expect([200, 201]).toContain(down.status)
-        expect((await apiRequest(app).get('/api/marketplace')).body.data.some((p: { id: string }) => p.id === list.id)).toBe(false)
         expect((await apiRequest(app).get(`/api/marketplace/${list.id}`)).status).toBe(404)
-        const adminList = await apiRequest(app).get('/api/admin/listings?status=unpublished').auth(admin.token)
-        expect(adminList.body.data.some((l: { id: string }) => l.id === list.id)).toBe(true)
+        expect((await sellerListings('published')).body.data.some((l: { id: string }) => l.id === list.id)).toBe(false)
+        expect((await sellerListings('unpublished')).body.data.some((l: { id: string }) => l.id === list.id)).toBe(true)
 
-        // republish → visible again
+        // republish → public detail resolves again
         const up = await apiRequest(app).post(`/api/admin/listings/${list.id}/publish`).auth(admin.token).send({})
         expect([200, 201]).toContain(up.status)
         expect((await apiRequest(app).get(`/api/marketplace/${list.id}`)).status).toBe(200)

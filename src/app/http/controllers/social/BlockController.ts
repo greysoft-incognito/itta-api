@@ -1,5 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { Block } from '@app/models/Block'
+import BlockedAccountCollection from 'src/app/http/resources/BlockedAccountCollection'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { CreatorProfile } from '@app/models/CreatorProfile'
 import { RequestException } from '@arkstack/common'
@@ -65,7 +66,9 @@ export default class BlockController extends BaseController {
             }
         })
 
-        return { status: 'success', message: 'OK', code: 200, data, meta: paginator.meta }
+        return new BlockedAccountCollection(data).additional({
+            status: 'success', message: 'OK', code: 200, meta: paginator.meta,
+        })
     }
 
     private async block (blockedId: string) {
