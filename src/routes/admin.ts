@@ -3,6 +3,7 @@ import AdminAuditController from '@controllers/admin/AuditController'
 import AdminContentController from '@controllers/admin/ContentController'
 import AdminEntitlementController from '@controllers/admin/EntitlementController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
+import AdminMetricsController from '@controllers/admin/MetricsController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
@@ -39,6 +40,9 @@ Router.middleware([auth, adminHost()], () => {
   // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
   Router.post('/admin/gamification/sweep', [AdminGamificationController, 'sweep'], [requirePermission('maintenance.run')])
   Router.post('/admin/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'], [requirePermission('gamification.adjust')])
+
+  // Dashboard overview metrics (read-only).
+  Router.get('/admin/metrics', [AdminMetricsController, 'overview'], [requirePermission('metrics.view')])
 
   // Admin-action audit trail (read-only).
   Router.get('/admin/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
