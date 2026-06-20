@@ -82,3 +82,13 @@ resident:
   "cron_restart": "0 3 * * *"
 }
 ```
+
+## Operations & observability
+
+- **Health/readiness:** `GET /api/health` (liveness), `GET /api/ready` (DB check).
+- **Metrics:** `GET /api/metrics` exposes Prometheus text (request counts +
+  latency histogram + process gauges) for the monitoring stack to scrape.
+- **Deploy runbook** (backup, migration verify/rollback, restore rehearsal,
+  staging cutover): [`docs/runbook-deploy.md`](docs/runbook-deploy.md).
+- **Release acceptance** (role-by-role): [`docs/acceptance-checklist.md`](docs/acceptance-checklist.md).
+- **Load tests** (k6, list/search/chat): [`loadtest/`](loadtest/README.md).

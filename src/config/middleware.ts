@@ -2,6 +2,7 @@ import { GenericResource, Resource, ResourceCollection } from 'resora'
 import express, { Express } from 'express'
 import { formdata, requestLogger } from '@arkstack/driver-express/middlewares'
 
+import { MetricsMiddleware } from 'src/app/http/middlewares/MetricsMiddleware'
 import { MiddlewareConfig } from '@arkstack/driver-express/types'
 import { RequestContext } from 'src/app/http/middlewares/RequestContext'
 import cors from 'cors'
@@ -14,6 +15,7 @@ const config = (_app: Express): MiddlewareConfig => {
   return {
     global: [
       RequestContext,
+      MetricsMiddleware,
       requestLogger(),
       // Parse application/json
       express.json({

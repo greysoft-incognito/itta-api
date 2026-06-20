@@ -6,3 +6,4 @@ Router.get('/', () => {
 })
 Router.get('/health', [SystemController, 'health'])
 Router.get('/ready', [SystemController, 'ready'])
+Router.get('/metrics', [SystemController, 'metrics'])
