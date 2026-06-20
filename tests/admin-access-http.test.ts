@@ -107,4 +107,27 @@ describe('Admin access (RBAC) management HTTP', () => {
         expect((await apiRequest(app).get('/api/admin/roles').auth(member.token)).status).toBe(403)
         expect((await apiRequest(app).post('/api/admin/roles').auth(member.token).send({ key: 'x' })).status).toBe(403)
     })
+
+    it('reports the caller effective permissions via /admin/me', async () => {
+        // a superadmin (legacy bridge) reports the wildcard
+        const admin = await makeUser('admin')
+        const adminMe = await apiRequest(app).get('/api/admin/me').auth(admin.token)
+        expect(adminMe.status, adminMe.text).toBe(200)
+        expect(adminMe.body.data).toMatchObject({ isAdmin: true })
+        expect(adminMe.body.data.permissions).toContain('*')
+
+        // a member with one role reports just that role's permissions
+        const member = await makeUser('client')
+        const key = `curator-${randomUUID().slice(0, 6)}`
+        roleKeys.push(key)
+        await apiRequest(app).post('/api/admin/roles').auth(admin.token).send({ key, permissions: ['support.manage'] })
+        await apiRequest(app).post(`/api/admin/users/${member.model.id}/roles`).auth(admin.token).send({ role: key })
+        const memberMe = await apiRequest(app).get('/api/admin/me').auth(member.token)
+        expect(memberMe.body.data).toMatchObject({ isAdmin: true, permissions: ['support.manage'] })
+
+        // a plain user has no admin access
+        const plain = await makeUser('client')
+        const plainMe = await apiRequest(app).get('/api/admin/me').auth(plain.token)
+        expect(plainMe.body.data).toMatchObject({ isAdmin: false, permissions: [] })
+    })
 })

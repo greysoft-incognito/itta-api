@@ -23,6 +23,17 @@ const EFFECTS = ['grant', 'deny']
  * addressed by their stable `key`.
  */
 export default class AdminAccessController extends BaseController {
+    /** The caller's own effective permissions — drives what the admin SPA renders. */
+    async me () {
+        const { grants, denies } = await resolvePermissions(this.ctx.req.user!)
+        const permissions = [...grants].filter(key => !denies.has(key)).sort()
+
+        return {
+            status: 'success', message: 'OK', code: 200,
+            data: { permissions, isAdmin: permissions.length > 0 },
+        }
+    }
+
     /** The full permission catalog. */
     async permissions () {
         const permissions = await Permission.query().orderBy({ key: 'asc' }).get()

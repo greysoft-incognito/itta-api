@@ -19,6 +19,10 @@ import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 // then each route requires a specific permission (RBAC; admins are regular users
 // holding ≥1 admin role/permission). Controllers live under `controllers/admin/`.
 Router.middleware([auth, adminHost()], () => {
+  // The caller's own effective permissions (no specific permission required) — the
+  // admin SPA calls this to decide which surfaces/controls to render.
+  Router.get('/admin/me', [AdminAccessController, 'me'])
+
   // Support triage: list every ticket, move its status / post a response.
   Router.get('/admin/support', [AdminSupportTicketController, 'index'], [requirePermission('support.manage')])
   Router.patch('/admin/support/:supportTicket', [AdminSupportTicketController, 'update'], [requirePermission('support.manage')])
