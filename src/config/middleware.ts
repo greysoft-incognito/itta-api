@@ -25,10 +25,18 @@ const config = (_app: Express): MiddlewareConfig => {
       }),
       // Parse application/x-www-form-urlencoded (for non-multipart forms)
       express.urlencoded({ extended: true }),
-      cors({
-        credentials: true,
-        origin: cConf.allowed_origins.length > 0 ? cConf.allowed_origins : true,
-      }),
+      (req, res, next) => {
+        const bypass =
+          req.headers.origin?.includes('192.168') ||
+          req.headers.origin?.includes('localhost')
+
+        return cors({
+          credentials: true,
+          origin: cConf.allowed_origins.length > 0 && !bypass
+            ? cConf.allowed_origins
+            : true,
+        })(req, res, next)
+      },
       formdata.any(),
     ],
     before: [
