@@ -1,4 +1,5 @@
 import AddressController from 'src/app/http/controllers/commerce/AddressController'
+import CartController from 'src/app/http/controllers/commerce/CartController'
 import CheckoutController from 'src/app/http/controllers/commerce/CheckoutController'
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
@@ -16,6 +17,13 @@ Router.middleware([auth], () => {
   Router.patch('/me/addresses/:address/default', [AddressController, 'setDefault'])
   Router.patch('/me/addresses/:address', [AddressController, 'update'])
   Router.delete('/me/addresses/:address', [AddressController, 'destroy'])
+
+  // Persistent marketplace cart. Static `/items` precedes the `:item` param.
+  Router.get('/me/cart', [CartController, 'show'])
+  Router.delete('/me/cart', [CartController, 'clear'])
+  Router.post('/me/cart/items', [CartController, 'addItem'])
+  Router.patch('/me/cart/items/:item', [CartController, 'updateItem'])
+  Router.delete('/me/cart/items/:item', [CartController, 'removeItem'])
 
   // Marketplace checkout → pending-payment orders (one per seller).
   Router.post('/checkout', [CheckoutController, 'create'])

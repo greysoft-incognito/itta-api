@@ -149,7 +149,9 @@ export default class AdminPlanController extends BaseController {
             throw new RequestException('Cannot delete a plan that has subscriptions; set it inactive instead', 422)
         }
 
-        await PlanFeature.query().where({ planId: plan.id }).delete()
+        for (const feature of (await PlanFeature.query().where({ planId: plan.id }).get()).all()) {
+            await feature.delete()
+        }
         await plan.delete()
         await recordAdminAction(this.ctx, {
             action: 'plan.delete', targetType: 'Plan', targetId: plan.id, meta: { code: plan.code },
@@ -166,7 +168,10 @@ export default class AdminPlanController extends BaseController {
         const features = (this.body as { features?: unknown }).features
         if (!Array.isArray(features)) return
 
-        await PlanFeature.query().where({ planId: plan.id }).delete()
+        // arkormx `.delete()` removes only the first match, so clear each existing row.
+        for (const existing of (await PlanFeature.query().where({ planId: plan.id }).get()).all()) {
+            await existing.delete()
+        }
 
         let order = 0
         for (const raw of features as FeatureInput[]) {
