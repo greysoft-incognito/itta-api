@@ -31,8 +31,8 @@ export async function attributeReferral (referee: User, code: string): Promise<R
     if (await Referral.query().where({ refereeId: referee.id }).first()) return null
 
     // Weekly cap per referrer.
-    const since = new Date(Date.now() - WEEK_MS).toISOString()
-    const now = new Date().toISOString()
+    const since = new Date(Date.now() - WEEK_MS)
+    const now = new Date()
     const recent = await Referral.query().where({ referrerId }).whereBetween('createdAt', [since, now]).count()
     if (Number(recent) >= WEEKLY_REFERRAL_CAP) return null
 
@@ -74,8 +74,8 @@ export async function convertReferral (refereeId: string): Promise<void> {
  * lapsed. Idempotent — a second run finds nothing new.
  */
 export async function expirePendingReferrals (now: number = Date.now()): Promise<number> {
-    const cutoff = new Date(now - REFERRAL_EXPIRY_DAYS * DAY_MS).toISOString()
-    const epoch = new Date(0).toISOString()
+    const cutoff = new Date(now - REFERRAL_EXPIRY_DAYS * DAY_MS)
+    const epoch = new Date(0)
     const stale = () => Referral.query().where({ status: 'pending' }).whereBetween('createdAt', [epoch, cutoff])
 
     const count = Number(await stale().count())

@@ -11,12 +11,12 @@ export class SewRequestFactory extends ModelFactory<SewRequest> {
             notes: faker.lorem.sentence(),
             images: JSON.stringify([]) as any,
             attachedDesignIds: JSON.stringify([]) as any,
-            fabricIntent: 'client_upload',
+            fabricIntent: 'client_upload' as const,
             color: faker.color.human(),
             occasion: faker.helpers.arrayElement(['Wedding', 'Corporate', 'Casual']),
             budgetMin: faker.number.int({ min: 20000, max: 50000 }),
             budgetMax: faker.number.int({ min: 60000, max: 150000 }),
-            status: 'open',
+            status: 'open' as const,
             location: faker.location.city(),
         }
     }

@@ -1,6 +1,8 @@
 import { notify, recordActivity } from './events'
 
+import { ArkormCollection } from 'arkormx'
 import { MarketListing } from '@app/models/MarketListing'
+import { OrderLine } from '@app/models/OrderLine'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
 import { awardGamification } from './gamification/award'
@@ -44,7 +46,7 @@ export async function applyPaymentSuccess (
             fulfilmentStatus: 'processing',
         }).save()
 
-        const lines = (await order.lines().get()).all()
+        const lines = (await order.lines().get() as ArkormCollection<OrderLine>).all()
         for (const line of lines) {
             if (!line.marketListingId) continue
             const listing = await MarketListing.query().find(line.marketListingId)

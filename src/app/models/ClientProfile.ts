@@ -8,6 +8,10 @@ import { KycProfile } from './KycProfile'
 import { Media } from './Media'
 import { BelongsToRelation } from 'arkormx/relationship'
 
+// arkstack `use(Trait, Model)` doesn't fully reconstruct Model's static side, so TS
+// flags the merged static type here. Runtime is correct; the model behaves as a
+// full Model. Remove this once `use()` preserves the static side upstream.
+// @ts-expect-error -- use() mixin static-side typing limitation
 export class ClientProfile extends use(Followable, Model) {
     declare id: string
     declare userId: string
@@ -18,7 +22,7 @@ export class ClientProfile extends use(Followable, Model) {
     declare onboardingCompletedAt: Date | null
     declare createdAt: Date
     declare updatedAt: Date
-    protected static override table = 'client_profiles'
+    protected static table = 'client_profiles'
 
     protected static factoryClass = ClientProfileFactory
 
@@ -30,7 +34,7 @@ export class ClientProfile extends use(Followable, Model) {
         onboardingCompletedAt: 'date',
     }
 
-    protected static override boot () {
+    protected static boot () {
         callTraitMethods(ClientProfile, 'boot')
 
         this.creating(async (profile: ClientProfile) => {

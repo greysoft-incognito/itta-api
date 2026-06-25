@@ -4,12 +4,16 @@ import { MarketListing } from '@app/models/MarketListing'
 import { Model } from 'arkormx'
 import { ReadyMadeProduct } from '@app/models/ReadyMadeProduct'
 
-/** Per-kind detail models a marketplace listing can point at. */
-export const LISTABLE_MODELS: Record<string, typeof Model> = {
+/**
+ * Per-kind detail models a marketplace listing can point at. The concrete classes
+ * mix in traits via `use(...)`, whose result isn't structurally `typeof Model`, so
+ * the map is cast — at runtime each is a full Model.
+ */
+export const LISTABLE_MODELS = {
     ReadyMadeProduct,
     Fabric,
     Accessory,
-}
+} as unknown as Record<string, typeof Model>
 
 /** Resolve a listing's per-kind detail record (the stock/inventory owner). */
 export async function listableFor (listing: MarketListing): Promise<Model | null> {

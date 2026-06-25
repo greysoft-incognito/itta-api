@@ -9,7 +9,7 @@ export class MeasurementFactory extends ModelFactory<Measurement> {
         return {
             label: 'Current',
             isDefault: true,
-            unitPreference: 'cm',
+            unitPreference: 'cm' as const,
             values: JSON.stringify({
                 shoulder: faker.number.int({ min: 30, max: 65 }),
                 bust: faker.number.int({ min: 60, max: 160 }),

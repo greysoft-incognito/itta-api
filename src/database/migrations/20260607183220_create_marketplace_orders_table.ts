@@ -15,7 +15,7 @@ export default class CreateMarketplaceOrdersTableMigration extends Migration {
             table.uuid('sellerId').map('seller_id')
                 .foreign().references('users', 'id').onDelete('cascade').as('seller')
             table.uuid('addressId').nullable().map('address_id')
-                .foreign().references('addresses', 'id').onDelete('set null').as('address')
+                .foreign().references('addresses', 'id').onDelete('setNull').as('address')
             // Fabric shipped directly to a creator, optionally linked to a request.
             table.uuid('shipToCreatorId').nullable().map('ship_to_creator_id')
             table.uuid('sewRequestId').nullable().map('sew_request_id')

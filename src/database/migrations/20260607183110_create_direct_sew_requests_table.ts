@@ -19,7 +19,7 @@ export default class CreateDirectSewRequestsTableMigration extends Migration {
             // snapshot of its values/completeness at creation time so later
             // profile edits never rewrite historical requests.
             table.uuid('measurementProfileId').nullable().map('measurement_profile_id')
-                .foreign().references('measurements', 'id').onDelete('set null').as('measurementProfile')
+                .foreign().references('measurements', 'id').onDelete('setNull').as('measurementProfile')
             table.string('snapshotLabel').nullable().map('snapshot_label')
             table.json('snapshotValues').nullable().map('snapshot_values')
             table.integer('snapshotCompleteness').default(0).map('snapshot_completeness')
