@@ -168,10 +168,7 @@ export default class AdminPlanController extends BaseController {
         const features = (this.body as { features?: unknown }).features
         if (!Array.isArray(features)) return
 
-        // arkormx `.delete()` removes only the first match, so clear each existing row.
-        for (const existing of (await PlanFeature.query().where({ planId: plan.id }).get()).all()) {
-            await existing.delete()
-        }
+        await PlanFeature.query().where({ planId: plan.id }).delete()
 
         let order = 0
         for (const raw of features as FeatureInput[]) {

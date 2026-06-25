@@ -85,9 +85,7 @@ export default class CartController extends BaseController {
 
     /** DELETE /me/cart — empty the cart. */
     async clear () {
-        // arkormx `.delete()` removes only the first match, so delete each row.
-        const items = (await CartItem.query().where({ userId: this.ctx.req.user!.id }).get()).all()
-        for (const item of items) await item.delete()
+        await CartItem.query().where({ userId: this.ctx.req.user!.id }).delete()
 
         return this.cartResponse('Cart cleared')
     }
