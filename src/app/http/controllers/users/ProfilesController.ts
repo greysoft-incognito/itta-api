@@ -4,19 +4,27 @@ import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { RequestException } from '@arkstack/common'
+import { SELF_SERVE_ROLES } from '@app/support/roles'
+import type { SelfServeRole } from '@app/support/roles'
 import { User } from '@app/models/User'
 
-type Role = 'client' | 'tailor'
+type Role = SelfServeRole
 type Profile = ClientProfile | TailorProfile
+
+/** `in:` rule listing the roles a person can self-link/switch (Phase 13D). */
+const SELF_SERVE_IN = `in:${SELF_SERVE_ROLES.join(',')}`
 
 /**
  * ProfilesController
  *
- * A User (the auth identity) may own a client and/or a tailor profile; the
- * active `role` decides which one is the runtime owner. Lists the user's
- * profiles, creates the other-role profile ("link an account"), and switches the
- * active role. Switching mutates `role`, which `requireRole` and profile
- * resolution already read — so it takes effect on the next request.
+ * A User (the auth identity) may own one profile per self-serve role
+ * (`SELF_SERVE_ROLES` — client/tailor today; seller joins in Phase 14). Cardinality
+ * is one profile per `(user, role)`, enforced by the unique `(user_id)` on each
+ * profile table plus the duplicate guard in `create`. The active `role` decides
+ * which profile is the runtime owner. Lists the user's profiles, creates the
+ * other-role profile ("link an account"), and switches the active role. Switching
+ * mutates `role`, which `requireRole` and profile resolution read — so it takes
+ * effect on the next request.
  */
 export default class ProfilesController extends BaseController {
     /** GET /me/profiles — the user's profiles and which one is active. */
@@ -46,7 +54,7 @@ export default class ProfilesController extends BaseController {
     async create () {
         const user = this.user()
         const data = await this.validate({
-            role: ['required', 'in:client,tailor'],
+            role: ['required', SELF_SERVE_IN],
             location: ['nullable', 'string'],
             specialisms: ['nullable', 'array'],
             bio: ['nullable', 'string'],
@@ -79,7 +87,7 @@ export default class ProfilesController extends BaseController {
     /** POST /me/profiles/switch — make an owned profile the active one. */
     async switch () {
         const user = this.user()
-        const data = await this.validate({ role: ['required', 'in:client,tailor'] })
+        const data = await this.validate({ role: ['required', SELF_SERVE_IN] })
         const role = data.role as Role
 
         const builder = role === 'tailor' ? user.tailorProfile() : user.clientProfile()

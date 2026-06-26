@@ -70,10 +70,21 @@ export class User extends use(HasFashionId, Model) {
         return this.hasMany(UserNotification, 'userId')
     }
 
+    /**
+     * Each role maps to its own profile relation (one per `(user, role)`). Roles
+     * without a dedicated profile yet — `seller` (Phase 14), `curator` (Phase 15),
+     * `admin` — resolve to the client profile. Extend this map as those land.
+     */
+    private static readonly PROFILE_RELATIONS: Partial<Record<UserRole, 'clientProfile' | 'tailorProfile'>> = {
+        client: 'clientProfile',
+        tailor: 'tailorProfile',
+    }
+
+    /** The profile for the user's currently active `role`. */
     profile (): HasOneRelation<this, (TailorProfile | ClientProfile)> {
-        return this.role === 'tailor'
-            ? this.tailorProfile() as never
-            : this.clientProfile() as never
+        const relation = User.PROFILE_RELATIONS[this.role] ?? 'clientProfile'
+
+        return this[relation]() as never
     }
 
     clientProfile () {
