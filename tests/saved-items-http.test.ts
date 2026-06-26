@@ -9,9 +9,9 @@ import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
-const created: { creatorId?: string, clientId?: string, designId?: string } = {}
+const created: { providerId?: string, clientId?: string, designId?: string } = {}
 
-async function makeUser (role: 'client' | 'creator') {
+async function makeUser (role: 'client' | 'tailor') {
     return await new User().fill({
         firstName: role === 'client' ? 'Amina' : 'Esther',
         lastName: 'Saver',
@@ -26,20 +26,20 @@ describe('Saved items HTTP', () => {
         if (created.designId) await Like.query().where({ likeableId: created.designId }).delete()
         if (created.designId) await (await Design.query().find(created.designId))?.delete()
         if (created.clientId) await (await User.query().find(created.clientId))?.delete()
-        if (created.creatorId) await (await User.query().find(created.creatorId))?.delete()
-        created.creatorId = created.clientId = created.designId = undefined
+        if (created.providerId) await (await User.query().find(created.providerId))?.delete()
+        created.providerId = created.clientId = created.designId = undefined
     })
 
     it('lists a design after it is saved, and drops it after unsave (idempotent)', async () => {
-        const creator = await makeUser('creator')
-        created.creatorId = creator.id
+        const tailor = await makeUser('tailor')
+        created.providerId = tailor.id
         const client = await makeUser('client')
         created.clientId = client.id
         const token = (await auth.create(client)).token
 
         const design = await new Design().fill({
-            userId: creator.id,
-            designerName: creator.getAttribute('name'),
+            userId: tailor.id,
+            designerName: tailor.getAttribute('name'),
             title: `Saveable ${randomUUID().slice(0, 6)}`,
             price: 45000,
         }).save()

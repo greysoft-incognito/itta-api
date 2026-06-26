@@ -17,7 +17,7 @@ export default class ConversationResource extends Resource {
             contextType: this.contextType,
             contextId: this.contextId,
             clientId: this.clientId,
-            creatorId: this.creatorId,
+            providerId: this.providerId,
             lastMessageAt: this.lastMessageAt ?? null,
             lastMessage: lastMessageId
                 ? {

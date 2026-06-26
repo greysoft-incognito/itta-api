@@ -3,7 +3,7 @@ import { app } from 'src/core/bootstrap'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { Media } from 'src/app/models/Media'
@@ -49,19 +49,19 @@ describe('milestone progress photos via attachments', () => {
         userIds.push(clientUser.id)
         const clientProfile = await new ClientProfile().fill({ userId: clientUser.id }).save()
 
-        const creatorUser = await new User().fill({
+        const tailorUser = await new User().fill({
             firstName: 'Mak', lastName: `Er ${randomUUID().slice(0, 8)}`,
             email: `ms-m-${randomUUID()}@example.com`,
-            password: await Hash.make('password123'), role: 'creator',
+            password: await Hash.make('password123'), role: 'tailor',
         }).save()
-        userIds.push(creatorUser.id)
-        const creatorProfile = await new CreatorProfile().fill({
-            userId: creatorUser.id, specialisms: [], rating: 0, reviewCount: 0,
+        userIds.push(tailorUser.id)
+        const tailorProfile = await new TailorProfile().fill({
+            userId: tailorUser.id, specialisms: [], rating: 0, reviewCount: 0,
         }).save()
-        const token = (await auth.create(creatorUser)).token
+        const token = (await auth.create(tailorUser)).token
 
         const order = await new Job().fill({
-            clientId: clientProfile.id, creatorId: creatorProfile.id, creatorName: 'Maker',
+            clientId: clientProfile.id, providerId: tailorProfile.id, providerName: 'Maker',
             title: 'Kaftan', price: 40000, status: 'active', currentStage: 'request-accepted',
         }).save()
         await order.makeFashionId()
@@ -69,7 +69,7 @@ describe('milestone progress photos via attachments', () => {
             orderId: order.id, stage: 'fabric-received', label: 'Fabric received', position: 1,
         }).save()
 
-        const m1 = await makeMedia(creatorUser.id)
+        const m1 = await makeMedia(tailorUser.id)
 
         const res = await apiRequest(app).patch(`/api/orders/${order.id}/milestones`).auth(token).send({
             stage: 'fabric-received', note: 'Got the ankara', photos: [m1.id],

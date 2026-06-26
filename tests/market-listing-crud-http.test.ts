@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const listingIds: string[] = []
 
-async function makeUser (role: 'client' | 'creator') {
+async function makeUser (role: 'client' | 'tailor') {
     const user = await new User().fill({
         firstName: 'Tunde', lastName: 'Seller',
         email: `listing-${randomUUID()}@example.com`,
@@ -38,8 +38,8 @@ describe('Marketplace listing CRUD HTTP', () => {
         listingIds.length = userIds.length = 0
     })
 
-    it('lets a creator create, read, update and delete a ready-made listing', async () => {
-        const { token } = await makeUser('creator')
+    it('lets a tailor create, read, update and delete a ready-made listing', async () => {
+        const { token } = await makeUser('tailor')
 
         const created = await apiRequest(app).post('/api/marketplace/listings').auth(token).send({
             kind: 'ready-made', name: 'Ankara Two-Piece', category: 'women',
@@ -87,11 +87,11 @@ describe('Marketplace listing CRUD HTTP', () => {
         expect(gone.status).toBe(404)
     })
 
-    it('creates an accessory listing and rejects non-creators', async () => {
-        const { token: creatorToken } = await makeUser('creator')
+    it('creates an accessory listing and rejects non-tailors', async () => {
+        const { token: tailorToken } = await makeUser('tailor')
         const { token: clientToken } = await makeUser('client')
 
-        const created = await apiRequest(app).post('/api/marketplace/listings').auth(creatorToken).send({
+        const created = await apiRequest(app).post('/api/marketplace/listings').auth(tailorToken).send({
             kind: 'accessory', name: 'Beaded Clutch', category: 'bags', price: 38000, sellerLocation: 'Abuja',
         })
         expect(created.status, created.text).toBe(201)
@@ -110,7 +110,7 @@ describe('Marketplace listing CRUD HTTP', () => {
     })
 
     it('rejects an unsupported listing kind', async () => {
-        const { token } = await makeUser('creator')
+        const { token } = await makeUser('tailor')
 
         const response = await apiRequest(app).post('/api/marketplace/listings').auth(token).send({
             kind: 'fabric', name: 'Adire', price: 5000,

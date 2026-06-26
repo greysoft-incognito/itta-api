@@ -10,7 +10,7 @@ export default class ReviewResource extends Resource {
         return {
             id: this.id,
             orderId: this.orderId,
-            creatorId: this.creatorId,
+            providerId: this.providerId,
             clientName: this.clientName ?? null,
             clientInitials: this.clientInitials ?? null,
             rating: Number(this.rating ?? 0),
@@ -19,7 +19,7 @@ export default class ReviewResource extends Resource {
             garmentTag: this.garmentTag ?? null,
             // Resolved by the controller from the review's media attachments.
             photos: this.resource.getAttribute('photoUrls') ?? [],
-            creatorReply: this.creatorReply ?? null,
+            providerReply: this.providerReply ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

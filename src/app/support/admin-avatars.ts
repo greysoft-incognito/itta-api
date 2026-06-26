@@ -1,15 +1,15 @@
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { MarketListing } from '@app/models/MarketListing'
 
-/** Map of userId → avatar URL (client or creator profile), for admin listings/users. */
+/** Map of userId → avatar URL (client or tailor profile), for admin listings/users. */
 export async function avatarUrlsForUsers (userIds: string[]): Promise<Map<string, string>> {
     const map = new Map<string, string>()
     if (!userIds.length) return map
 
     const profiles = [
         ...(await ClientProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
-        ...(await CreatorProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
+        ...(await TailorProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
     ]
     for (const profile of profiles) {
         const url = (profile.getAttribute('avatarMedia') as { url?: string } | null)?.url

@@ -36,10 +36,10 @@ export class Job extends use(HasFashionId, Model) {
     declare hardStopDate?: string
     declare progress?: number
     declare clientName?: string
-    declare creatorName?: string
+    declare providerName?: string
     declare selectedBidId?: string
     declare clientId?: string
-    declare creatorId?: string
+    declare providerId?: string
     declare durationDays?: number
     declare endDate?: string
     declare progressUpdates?: Record<string, unknown>[]

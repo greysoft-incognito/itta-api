@@ -15,7 +15,7 @@ const listingIds: string[] = []
 const detailIds: string[] = []
 const orderIds: string[] = []
 
-async function makeUser (role: 'client' | 'creator' | 'admin') {
+async function makeUser (role: 'client' | 'tailor' | 'admin') {
     const model = await new User().fill({
         firstName: 'Mk', lastName: role, email: `mk-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -48,7 +48,7 @@ describe('Admin marketplace oversight HTTP', () => {
 
     it('unpublishes a listing (hides it from the marketplace) then republishes', async () => {
         const admin = await makeUser('admin')
-        const seller = await makeUser('creator')
+        const seller = await makeUser('tailor')
         const list = await listing(seller.model.id)
 
         const sellerListings = (status: string) =>
@@ -74,7 +74,7 @@ describe('Admin marketplace oversight HTTP', () => {
     it('inspects any marketplace order', async () => {
         const admin = await makeUser('admin')
         const buyer = await makeUser('client')
-        const seller = await makeUser('creator')
+        const seller = await makeUser('tailor')
         const order = await new MarketplaceOrder().fill({
             buyerId: buyer.model.id, sellerId: seller.model.id, total: 5000, subtotal: 5000,
             shippingFee: 0, currency: 'NGN', status: 'paid', fulfilmentStatus: 'processing',

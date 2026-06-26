@@ -19,7 +19,7 @@ export interface BidGateSpec {
 /**
  * SewRequest (public sew post)
  *
- * A client's open call for bids — distinct from a direct, creator-targeted
+ * A client's open call for bids — distinct from a direct, tailor-targeted
  * request ([[DirectSewRequest]]). Carries the body, tags, budget spec, tagged
  * public styles, and optional eligibility gates that decide who may bid.
  */

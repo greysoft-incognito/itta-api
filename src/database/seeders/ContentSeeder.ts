@@ -41,9 +41,9 @@ export class ContentSeeder extends Seeder {
             {
                 type: 'hero_slide', slug: 'hero-royal-agbada',
                 data: {
-                    tag: '⚡ Featured creator', tagTone: 'gold',
+                    tag: '⚡ Featured tailor', tagTone: 'gold',
                     title: 'Royal Agbada Collection', sub: '12 new designs · Agbada · Kaftan specialist',
-                    bg: 'linear-gradient(135deg, #2A1A08, #4A3018, #8A6030)', href: '/creators?filter=top',
+                    bg: 'linear-gradient(135deg, #2A1A08, #4A3018, #8A6030)', href: '/tailors?filter=top',
                 },
             },
             {
@@ -59,7 +59,7 @@ export class ContentSeeder extends Seeder {
                 data: {
                     tag: 'Trusted makers', tagTone: 'teal',
                     title: 'Made-to-measure, delivered', sub: 'Verified tailors · escrow-protected orders',
-                    bg: 'linear-gradient(135deg, #08231F, #0E4A3A)', href: '/creators',
+                    bg: 'linear-gradient(135deg, #08231F, #0E4A3A)', href: '/tailors',
                 },
             },
         ]
@@ -81,19 +81,19 @@ export class ContentSeeder extends Seeder {
         const items = [
             {
                 question: 'How do I order a custom outfit?',
-                answer: 'Browse creators or designs, pick a style, share your measurements, and place a request. Your payment is held in escrow until you confirm delivery.',
+                answer: 'Browse tailors or designs, pick a style, share your measurements, and place a request. Your payment is held in escrow until you confirm delivery.',
             },
             {
                 question: 'How does payment and escrow work?',
-                answer: 'We hold your payment securely until the order is delivered and approved, so funds are only released to the creator once you are satisfied.',
+                answer: 'We hold your payment securely until the order is delivered and approved, so funds are only released to the tailor once you are satisfied.',
             },
             {
                 question: 'What is Itta Plus?',
                 answer: 'Itta Plus unlocks premium catalogs and designs, early access to drops, and member-only pricing across the marketplace.',
             },
             {
-                question: 'How are creators verified?',
-                answer: 'Creators complete identity verification and build a track record of completed, on-time orders that feeds their reliability score.',
+                question: 'How are tailors verified?',
+                answer: 'Tailors complete identity verification and build a track record of completed, on-time orders that feeds their reliability score.',
             },
         ]
 
@@ -102,7 +102,7 @@ export class ContentSeeder extends Seeder {
 
     private trustMetrics (): ContentSeed[] {
         const metrics = [
-            { label: 'Verified creators', value: '1,200+' },
+            { label: 'Verified tailors', value: '1,200+' },
             { label: 'Orders delivered', value: '48k+' },
             { label: 'Average rating', value: '4.8/5' },
             { label: 'Cities covered', value: '36' },

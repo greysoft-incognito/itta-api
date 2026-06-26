@@ -12,7 +12,7 @@ import { assertOwner } from 'src/app/http/authorization'
 type Listable = ReadyMadeProduct | Accessory
 
 /**
- * Maps a creator-facing `kind` to its per-kind detail model and morph type.
+ * Maps a tailor-facing `kind` to its per-kind detail model and morph type.
  * `fabric` listings are managed through the fabrics endpoint, so they are
  * intentionally absent here.
  */
@@ -24,7 +24,7 @@ const KINDS = {
 /**
  * MarketListingController
  *
- * Creator-facing CRUD over the polymorphic marketplace. A listing is two rows
+ * Tailor-facing CRUD over the polymorphic marketplace. A listing is two rows
  * written together: the per-kind detail (ReadyMadeProduct / Accessory) that owns
  * the product fields and Fashion ID, and the MarketListing index that points at
  * it and carries the columns the marketplace filters/sorts/searches on. The two

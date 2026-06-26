@@ -6,7 +6,7 @@ import { Hash } from '@arkstack/common'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Entitlement } from 'src/app/models/Entitlement'
 import { FashionId } from 'src/app/models/FashionId'
 import FashionIdResolutionResource from 'src/app/http/resources/FashionIdResolutionResource'
@@ -165,11 +165,11 @@ describe('Phase 1 identity contracts', () => {
         await expect(new ClientProfile().fill({ userId: client.id }).save()).rejects.toThrow()
 
         // The other-role profile is allowed — a User can own both (multi-account).
-        await new CreatorProfile().fill({ userId: client.id }).save()
-        expect(await CreatorProfile.query().where({ userId: client.id }).first()).toBeTruthy()
+        await new TailorProfile().fill({ userId: client.id }).save()
+        expect(await TailorProfile.query().where({ userId: client.id }).first()).toBeTruthy()
 
         // ...but only one of that role, too.
-        await expect(new CreatorProfile().fill({ userId: client.id }).save()).rejects.toThrow()
+        await expect(new TailorProfile().fill({ userId: client.id }).save()).rejects.toThrow()
     })
 
     it('persists onboarding and ignores cross-account ownership fields', async () => {
@@ -205,9 +205,9 @@ describe('Phase 1 identity contracts', () => {
         expect(response.body.data.profile.onboardingCompleted).toBe(true)
     })
 
-    it('rejects client control of creator aggregate fields', async () => {
-        const { user, token } = await createAccount('creator')
-        const before = await CreatorProfile.query().where({ userId: user.id }).firstOrFail()
+    it('rejects client control of tailor aggregate fields', async () => {
+        const { user, token } = await createAccount('tailor')
+        const before = await TailorProfile.query().where({ userId: user.id }).firstOrFail()
 
         const updateResponse = await apiRequest(app)
             .put('/api/me/profile')
@@ -225,7 +225,7 @@ describe('Phase 1 identity contracts', () => {
 
         expect(updateResponse.status, updateResponse.text).toBe(202)
 
-        const after = await CreatorProfile.query().findOrFail(before.id)
+        const after = await TailorProfile.query().findOrFail(before.id)
 
         expect(after.location).toBe('Lagos')
         expect(after.rating).toBe(before.rating)

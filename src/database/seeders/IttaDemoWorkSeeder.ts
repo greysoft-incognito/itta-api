@@ -1,6 +1,6 @@
 import { Bid } from 'src/app/models/Bid'
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Job } from 'src/app/models/Job'
 import { JobFactory } from '../factories/JobFactory'
 import { MILESTONE_STAGES, stageIndex } from 'src/app/support/orders'
@@ -23,8 +23,8 @@ export class IttaDemoWorkSeeder extends Seeder {
     public async run (): Promise<void> {
         await SewRequest.transaction(async () => {
             const clients = (await ClientProfile.query().with('user').get()).all()
-            const creators = (await CreatorProfile.query().with('user').get()).all()
-            if (!clients.length || !creators.length) return
+            const tailors = (await TailorProfile.query().with('user').get()).all()
+            if (!clients.length || !tailors.length) return
 
             // One client plays the demo "poster" with public posts + resulting orders.
             const clientProfile = clients[0]
@@ -44,19 +44,19 @@ export class IttaDemoWorkSeeder extends Seeder {
                 }).save()
                 await post.makeFashionId()
 
-                // A handful of creators bid on the post.
-                const bidders = faker.helpers.arrayElements(creators, Math.min(creators.length, faker.number.int({ min: 1, max: 3 })))
+                // A handful of tailors bid on the post.
+                const bidders = faker.helpers.arrayElements(tailors, Math.min(tailors.length, faker.number.int({ min: 1, max: 3 })))
                 const bids: Bid[] = []
-                for (const creatorProfile of bidders) {
-                    const creator = creatorProfile.getAttribute('user') as User
+                for (const tailorProfile of bidders) {
+                    const tailor = tailorProfile.getAttribute('user') as User
                     const bid = await new Bid().fill({
                         postId: post.id,
-                        creatorId: creatorProfile.id,
-                        creatorName: String(creator.getAttribute('name') ?? ''),
-                        creatorRating: Number(creatorProfile.getAttribute('rating') ?? 0),
-                        creatorProSubscriber: false,
-                        creatorAvatarSwatch: avatarSwatchFor(creatorProfile.id),
-                        portfolioSampleSwatches: json([avatarSwatchFor(creatorProfile.id)]),
+                        providerId: tailorProfile.id,
+                        providerName: String(tailor.getAttribute('name') ?? ''),
+                        providerRating: Number(tailorProfile.getAttribute('rating') ?? 0),
+                        providerProSubscriber: false,
+                        providerAvatarSwatch: avatarSwatchFor(tailorProfile.id),
+                        portfolioSampleSwatches: json([avatarSwatchFor(tailorProfile.id)]),
                         amount: faker.number.int({ min: 40000, max: 140000 }),
                         estimatedDays: faker.number.int({ min: 10, max: 28 }),
                         message: faker.lorem.sentence(),
@@ -78,10 +78,10 @@ export class IttaDemoWorkSeeder extends Seeder {
         post: SewRequest,
         bid: Bid,
         clientProfile: ClientProfile,
-        creatorProfile: CreatorProfile,
+        tailorProfile: TailorProfile,
         client: User,
     ): Promise<void> {
-        const creator = creatorProfile.getAttribute('user') as User
+        const tailor = tailorProfile.getAttribute('user') as User
 
         // The factory generates the whole order state (status, dates, stage,
         // progress, delivery). We only wire the relationships + party names.
@@ -89,9 +89,9 @@ export class IttaDemoWorkSeeder extends Seeder {
             postId: post.id,
             selectedBidId: bid.id,
             clientId: clientProfile.id,
-            creatorId: creatorProfile.id,
+            providerId: tailorProfile.id,
             clientName: String(client.getAttribute('name') ?? ''),
-            creatorName: String(creator.getAttribute('name') ?? ''),
+            providerName: String(tailor.getAttribute('name') ?? ''),
         } as never)
 
         await bid.fill({ status: 'accepted' }).save()

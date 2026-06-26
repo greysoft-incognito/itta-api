@@ -38,16 +38,16 @@ describe('design images via media attachments', () => {
     })
 
     it('attaches uploaded images by id, serves resolved URLs, and survives the sweep', async () => {
-        const creator = await new User().fill({
+        const tailor = await new User().fill({
             firstName: 'Dee', lastName: `Signer ${randomUUID().slice(0, 8)}`,
             email: `dz-${randomUUID()}@example.com`,
-            password: await Hash.make('password123'), role: 'creator',
+            password: await Hash.make('password123'), role: 'tailor',
         }).save()
-        userIds.push(creator.id)
-        const token = (await auth.create(creator)).token
+        userIds.push(tailor.id)
+        const token = (await auth.create(tailor)).token
 
-        const m1 = await makeMedia(creator.id)
-        const m2 = await makeMedia(creator.id)
+        const m1 = await makeMedia(tailor.id)
+        const m2 = await makeMedia(tailor.id)
 
         const res = await apiRequest(app).post('/api/designs').auth(token).send({
             title: 'Embroidered agbada', price: 45000, images: [m1.id, m2.id],

@@ -1,7 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 
-import { CreatorProfile } from './CreatorProfile'
+import { TailorProfile } from './TailorProfile'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { MoneyCast } from './Casts/MoneyCast'
 
@@ -10,7 +10,7 @@ export type BidStatus = 'pending' | 'shortlisted' | 'accepted' | 'declined'
 /**
  * Bid
  *
- * A creator's offer on a public sew post. The creator identity fields
+ * A tailor's offer on a public sew post. The tailor identity fields
  * (name, rating, Pro state, avatar, portfolio swatches) are snapshotted at
  * placement so the bid stays evidential if the profile later changes.
  */
@@ -19,11 +19,11 @@ export class Bid extends use(HasFashionId, Model) {
 
     declare id: string
     declare postId: string
-    declare creatorId: string
-    declare creatorName: string
-    declare creatorRating: number
-    declare creatorProSubscriber: boolean
-    declare creatorAvatarSwatch?: string | null
+    declare providerId: string
+    declare providerName: string
+    declare providerRating: number
+    declare providerProSubscriber: boolean
+    declare providerAvatarSwatch?: string | null
     declare portfolioSampleSwatches?: string[] | null
     declare amount: number
     declare estimatedDays: number
@@ -35,11 +35,11 @@ export class Bid extends use(HasFashionId, Model) {
 
     protected static columns = {
         postId: 'post_id',
-        creatorId: 'creator_id',
-        creatorName: 'creator_name',
-        creatorRating: 'creator_rating',
-        creatorProSubscriber: 'creator_pro_subscriber',
-        creatorAvatarSwatch: 'creator_avatar_swatch',
+        providerId: 'provider_id',
+        providerName: 'provider_name',
+        providerRating: 'provider_rating',
+        providerProSubscriber: 'provider_pro_subscriber',
+        providerAvatarSwatch: 'provider_avatar_swatch',
         portfolioSampleSwatches: 'portfolio_sample_swatches',
         estimatedDays: 'estimated_days',
         viewedByClient: 'viewed_by_client',
@@ -48,7 +48,7 @@ export class Bid extends use(HasFashionId, Model) {
     protected override casts: CastMap = {
         amount: MoneyCast,
         portfolioSampleSwatches: 'json',
-        creatorProSubscriber: 'boolean',
+        providerProSubscriber: 'boolean',
         viewedByClient: 'boolean',
     }
 
@@ -56,7 +56,7 @@ export class Bid extends use(HasFashionId, Model) {
         callTraitMethods(Bid, 'boot')
     }
 
-    creatorProfile () {
-        return this.belongsTo(CreatorProfile, 'creatorId', 'id')
+    tailorProfile () {
+        return this.belongsTo(TailorProfile, 'providerId', 'id')
     }
 }

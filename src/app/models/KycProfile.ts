@@ -7,7 +7,7 @@ export type KycStatus = 'unverified' | 'pending' | 'verified' | 'rejected'
  * KycProfile
  *
  * Identity verification state owned by a runtime profile (ClientProfile or
- * CreatorProfile) via a polymorphic `owner`. `tier` is the highest verified
+ * TailorProfile) via a polymorphic `owner`. `tier` is the highest verified
  * level; `status`/`rejectionReason` reflect the latest attempt. Tier 1 holds
  * identity (NIN, selfie); Tier 2 adds bank (BVN) and address.
  */

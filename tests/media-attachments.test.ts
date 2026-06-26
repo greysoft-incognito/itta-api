@@ -3,7 +3,7 @@ import { app } from 'src/core/bootstrap'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { Media } from 'src/app/models/Media'
@@ -50,22 +50,22 @@ describe('media attachments lifecycle', () => {
         const clientProfile = await new ClientProfile().fill({ userId: clientUser.id }).save()
         const token = (await auth.create(clientUser)).token
 
-        const creatorUser = await new User().fill({
+        const tailorUser = await new User().fill({
             firstName: 'Ada', lastName: `Maker ${randomUUID().slice(0, 8)}`, email: `c-${randomUUID()}@example.com`,
-            password: await Hash.make('password123'), role: 'creator',
+            password: await Hash.make('password123'), role: 'tailor',
         }).save()
-        userIds.push(creatorUser.id)
-        const creatorProfile = await new CreatorProfile().fill({
-            userId: creatorUser.id, specialisms: [], rating: 0, reviewCount: 0,
+        userIds.push(tailorUser.id)
+        const tailorProfile = await new TailorProfile().fill({
+            userId: tailorUser.id, specialisms: [], rating: 0, reviewCount: 0,
         }).save()
 
         const order = await new Job().fill({
-            clientId: clientProfile.id, creatorId: creatorProfile.id, creatorName: 'Ada Maker',
+            clientId: clientProfile.id, providerId: tailorProfile.id, providerName: 'Ada Maker',
             title: 'Gown', price: 50000, status: 'completed', currentStage: 'review-rating',
         }).save()
         await order.makeFashionId()
 
-        return { clientUser, token, order, creatorProfile }
+        return { clientUser, token, order, tailorProfile }
     }
 
     it('attaches uploaded media by id and serializes resolved URLs', async () => {
@@ -89,7 +89,7 @@ describe('media attachments lifecycle', () => {
     })
 
     it('drops a photo from the resource when its media is deleted (cascade)', async () => {
-        const { clientUser, token, order, creatorProfile } = await reviewableOrder()
+        const { clientUser, token, order, tailorProfile } = await reviewableOrder()
         const m1 = await makeMedia(clientUser.id)
         const m2 = await makeMedia(clientUser.id)
         await apiRequest(app).post(`/api/orders/${order.id}/reviews`).auth(token).send({
@@ -100,7 +100,7 @@ describe('media attachments lifecycle', () => {
         await m1.delete()
         expect(Number(await MediaAttachment.query().where({ mediaId: m1.id }).count())).toBe(0)
 
-        const list = await apiRequest(app).get(`/api/creators/${creatorProfile.id}/reviews`)
+        const list = await apiRequest(app).get(`/api/tailors/${tailorProfile.id}/reviews`)
         expect(list.status, list.text).toBe(200)
         expect(list.body.data[0].photos).toHaveLength(1)
     })

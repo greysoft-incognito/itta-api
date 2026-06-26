@@ -1,12 +1,12 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
-export default class CreateCreatorProfilesTableMigration extends Migration {
+export default class CreateTailorProfilesTableMigration extends Migration {
     public async up (schema: SchemaBuilder): Promise<void> {
-        schema.createTable('creator_profiles', (table) => {
+        schema.createTable('tailor_profiles', (table) => {
             table.id('id', 'uuid').primary()
             table.uuid('userId').unique().map('user_id')
                 .foreign().references('users', 'id').onDelete('cascade').as('user')
-                .inverseAlias('creatorProfile')
+                .inverseAlias('tailorProfile')
             table.string('location').nullable()
             table.uuid('avatarMediaId').nullable().map('avatar_media_id')
                 .foreign().references('media', 'id').onDelete('setNull').as('avatar_media')
@@ -26,6 +26,6 @@ export default class CreateCreatorProfilesTableMigration extends Migration {
     }
 
     public async down (schema: SchemaBuilder): Promise<void> {
-        schema.dropTable('creator_profiles')
+        schema.dropTable('tailor_profiles')
     }
 }

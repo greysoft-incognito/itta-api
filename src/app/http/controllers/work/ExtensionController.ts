@@ -1,6 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { Job } from '@app/models/Job'
 import { OrderExtension } from '@app/models/OrderExtension'
 import OrderResource from 'src/app/http/resources/OrderResource'
@@ -11,19 +11,19 @@ import { orderParticipantUserIds } from 'src/app/support/order-participants'
 /**
  * ExtensionController
  *
- * The deadline-extension workflow on an order: the creator requests, the client
- * approves or denies, the creator withdraws. At most one extension is pending
+ * The deadline-extension workflow on an order: the tailor requests, the client
+ * approves or denies, the tailor withdraws. At most one extension is pending
  * per order, and an approval shifts the order's live promised date (and
  * optionally its hard stop) transactionally — the original promise stays
  * immutable.
  */
 export default class ExtensionController extends BaseController {
-    /** Creator requests an extension (one pending at a time). */
+    /** Tailor requests an extension (one pending at a time). */
     async request () {
         const order = await this.resolveOrder()
-        const creatorProfile = await this.creatorProfile()
-        if (!creatorProfile || order.creatorId !== creatorProfile.id) {
-            throw new RequestException('Only the assigned creator can request an extension', 403)
+        const tailorProfile = await this.tailorProfile()
+        if (!tailorProfile || order.providerId !== tailorProfile.id) {
+            throw new RequestException('Only the assigned tailor can request an extension', 403)
         }
         if (order.status !== 'active') throw new RequestException('Only active orders can be extended', 422)
 
@@ -43,14 +43,14 @@ export default class ExtensionController extends BaseController {
             status: 'pending',
         }).save()
 
-        // The creator asked; the client decides — notify the client.
+        // The tailor asked; the client decides — notify the client.
         const { clientUserId } = await orderParticipantUserIds(order)
         if (clientUserId) {
             await notify({
                 userId: clientUserId,
                 type: 'EXTENSION_REQUESTED',
                 title: 'Extension requested',
-                description: `The creator requested more time on "${order.title}".`,
+                description: `The tailor requested more time on "${order.title}".`,
                 meta: { orderId: order.id, extensionId: extension.id, side: 'client' },
                 dedupeKey: `extension-requested:${extension.id}`,
             })
@@ -82,7 +82,7 @@ export default class ExtensionController extends BaseController {
             if (data.newHardStopDate) changes.hardStopDate = data.newHardStopDate
             await order.fill(changes).save()
         })
-        await this.notifyCreatorOfDecision(order, extension.id, 'approved')
+        await this.notifyProviderOfDecision(order, extension.id, 'approved')
 
         return this.orderResponse(order, 'Extension approved')
     }
@@ -99,30 +99,30 @@ export default class ExtensionController extends BaseController {
             respondedAt: new Date().toISOString(),
             sewerNote: data.sewerNote ?? null,
         }).save()
-        await this.notifyCreatorOfDecision(order, extension.id, 'denied')
+        await this.notifyProviderOfDecision(order, extension.id, 'denied')
 
         return this.orderResponse(order, 'Extension denied')
     }
 
-    /** Creator withdraws their own pending request. */
+    /** Tailor withdraws their own pending request. */
     async withdraw () {
         const order = await this.resolveOrder()
-        const creatorProfile = await this.creatorProfile()
-        if (!creatorProfile || order.creatorId !== creatorProfile.id) {
-            throw new RequestException('Only the assigned creator can withdraw this request', 403)
+        const tailorProfile = await this.tailorProfile()
+        if (!tailorProfile || order.providerId !== tailorProfile.id) {
+            throw new RequestException('Only the assigned tailor can withdraw this request', 403)
         }
         const extension = await this.resolvePendingExtension(order.id)
 
         await extension.fill({ status: 'withdrawn', respondedAt: new Date().toISOString() }).save()
 
-        // The creator withdrew their own request — let the client know it's gone.
+        // The tailor withdrew their own request — let the client know it's gone.
         const { clientUserId } = await orderParticipantUserIds(order)
         if (clientUserId) {
             await notify({
                 userId: clientUserId,
                 type: 'EXTENSION_WITHDRAWN',
                 title: 'Extension withdrawn',
-                description: `The creator withdrew their extension request on "${order.title}".`,
+                description: `The tailor withdrew their extension request on "${order.title}".`,
                 meta: { orderId: order.id, extensionId: extension.id, side: 'client' },
                 dedupeKey: `extension-withdrawn:${extension.id}`,
             })
@@ -131,8 +131,8 @@ export default class ExtensionController extends BaseController {
         return this.orderResponse(order, 'Extension withdrawn')
     }
 
-    /** The client approved/denied an extension — notify the requesting creator. */
-    private async notifyCreatorOfDecision (order: Job, extensionId: string, outcome: 'approved' | 'denied'): Promise<void> {
+    /** The client approved/denied an extension — notify the requesting tailor. */
+    private async notifyProviderOfDecision (order: Job, extensionId: string, outcome: 'approved' | 'denied'): Promise<void> {
         await recordActivity({
             userId: this.ctx.req.user!.id,
             type: 'EXTENSION_DECIDED',
@@ -143,14 +143,14 @@ export default class ExtensionController extends BaseController {
             dedupeKey: `extension-${outcome}:${extensionId}`,
         })
 
-        const { creatorUserId } = await orderParticipantUserIds(order)
-        if (!creatorUserId) return
+        const { providerUserId } = await orderParticipantUserIds(order)
+        if (!providerUserId) return
         await notify({
-            userId: creatorUserId,
+            userId: providerUserId,
             type: 'EXTENSION_DECIDED',
             title: `Extension ${outcome}`,
             description: `The client ${outcome} your extension request on "${order.title}".`,
-            meta: { orderId: order.id, extensionId, side: 'creator' },
+            meta: { orderId: order.id, extensionId, side: 'provider' },
             dedupeKey: `extension-${outcome}:${extensionId}`,
         })
     }
@@ -174,8 +174,8 @@ export default class ExtensionController extends BaseController {
         }
     }
 
-    private creatorProfile () {
-        return CreatorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+    private tailorProfile () {
+        return TailorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
     }
 
     private async orderResponse (order: Job, message: string) {

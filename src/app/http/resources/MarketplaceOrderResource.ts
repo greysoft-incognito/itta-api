@@ -34,7 +34,7 @@ export default class MarketplaceOrderResource extends Resource {
             buyerId: this.buyerId,
             sellerId: this.sellerId,
             addressId: this.addressId ?? null,
-            shipToCreatorId: this.shipToCreatorId ?? null,
+            shipToProviderId: this.shipToProviderId ?? null,
             sewRequestId: this.sewRequestId ?? null,
             subtotal: Number(this.subtotal ?? 0),
             shippingFee: Number(this.shippingFee ?? 0),

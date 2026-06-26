@@ -7,7 +7,7 @@ export class BidFactory extends ModelFactory<Bid> {
 
     protected definition (_sequence: number) {
         return {
-            creatorName: faker.person.fullName(),
+            providerName: faker.person.fullName(),
             amount: faker.number.int({ min: 25000, max: 150000 }),
             durationDays: faker.number.int({ min: 7, max: 30 }),
             message: faker.lorem.sentence(),

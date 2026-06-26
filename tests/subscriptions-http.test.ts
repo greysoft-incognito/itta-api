@@ -16,7 +16,7 @@ import { syncPlanCatalog } from 'src/app/support/features'
 const SECRET = 'sk_test_itta_subs'
 const userIds: string[] = []
 
-async function makeUser (role: 'client' | 'creator') {
+async function makeUser (role: 'client' | 'tailor') {
     const model = await new User().fill({
         firstName: 'Sub', lastName: role, email: `sub-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -112,7 +112,7 @@ describe('Premium subscriptions HTTP', () => {
 
     it('rejects subscribing to a plan whose audience does not match the role', async () => {
         const { token } = await makeUser('client')
-        const proPlan = await Plan.query().where({ code: 'creator_pro' }).firstOrFail()
+        const proPlan = await Plan.query().where({ code: 'tailor_pro' }).firstOrFail()
 
         const res = await apiRequest(app).post('/api/subscriptions').auth(token).send({ planId: proPlan.id })
         expect(res.status).toBe(422)

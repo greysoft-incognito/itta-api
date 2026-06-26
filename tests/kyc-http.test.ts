@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto'
 
 const cleanups: Array<() => Promise<void>> = []
 
-async function user (role: 'client' | 'creator') {
+async function user (role: 'client' | 'tailor') {
     const model = await new User().fill({
         firstName: 'Kyc', lastName: role, email: `kyc-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -76,7 +76,7 @@ describe('KYC HTTP', () => {
 
     it('enforces validation and gating', async () => {
         const client = await user('client')
-        const creator = await user('creator')
+        const tailor = await user('tailor')
 
         // Invalid NIN length.
         const badNin = await apiRequest(app).post('/api/me/kyc/tier-1').auth(client.token).send({ ...TIER1, nin: '123' })
@@ -86,9 +86,9 @@ describe('KYC HTTP', () => {
         const early = await apiRequest(app).post('/api/me/kyc/tier-2').auth(client.token).send({ bvn: '22345678901' })
         expect(early.status).toBe(422)
 
-        // Creator Tier 2 needs a business address.
-        await apiRequest(app).post('/api/me/kyc/tier-1').auth(creator.token).send(TIER1)
-        const noBiz = await apiRequest(app).post('/api/me/kyc/tier-2').auth(creator.token).send({ bvn: '22345678901' })
+        // Tailor Tier 2 needs a business address.
+        await apiRequest(app).post('/api/me/kyc/tier-1').auth(tailor.token).send(TIER1)
+        const noBiz = await apiRequest(app).post('/api/me/kyc/tier-2').auth(tailor.token).send({ bvn: '22345678901' })
         expect(noBiz.status).toBe(422)
     })
 })

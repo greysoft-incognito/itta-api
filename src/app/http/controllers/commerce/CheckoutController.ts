@@ -2,7 +2,7 @@ import { listableFor, stockOf } from 'src/app/support/checkout'
 
 import { Address } from '@app/models/Address'
 import { BaseController } from '@controllers/BaseController'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { MarketListing } from '@app/models/MarketListing'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import MarketplaceOrderCollection from '../../resources/MarketplaceOrderCollection'
@@ -20,8 +20,8 @@ interface ResolvedItem {
  * CheckoutController
  *
  * Turns a cart into pending-payment marketplace orders — one per seller —
- * validating stock and the destination (a shipping address, or a creator for
- * shipped-to-creator fabric). Payment is initialized separately.
+ * validating stock and the destination (a shipping address, or a tailor for
+ * shipped-to-tailor fabric). Payment is initialized separately.
  */
 export default class CheckoutController extends BaseController {
     async create () {
@@ -29,7 +29,7 @@ export default class CheckoutController extends BaseController {
         const data = await this.validate({
             items: ['required', 'array'],
             addressId: ['nullable', 'string'],
-            shipToCreatorId: ['nullable', 'string'],
+            shipToProviderId: ['nullable', 'string'],
             sewRequestId: ['nullable', 'string'],
         })
 
@@ -37,8 +37,8 @@ export default class CheckoutController extends BaseController {
         if (!items.length) throw new RequestException('Your cart is empty', 422)
 
         const address = await this.resolveAddress(data.addressId, buyerId)
-        const shipToCreatorId = await this.resolveShipToCreator(data.shipToCreatorId)
-        if (!address && !shipToCreatorId) throw new RequestException('A shipping address is required', 422)
+        const shipToProviderId = await this.resolveShipToProvider(data.shipToProviderId)
+        if (!address && !shipToProviderId) throw new RequestException('A shipping address is required', 422)
 
         const resolved = await this.resolveItems(items)
 
@@ -50,7 +50,7 @@ export default class CheckoutController extends BaseController {
                     buyerId,
                     sellerId,
                     addressId: address?.id ?? null,
-                    shipToCreatorId,
+                    shipToProviderId,
                     sewRequestId: (data.sewRequestId as string) ?? null,
                     subtotal,
                     shippingFee: 0,
@@ -133,13 +133,13 @@ export default class CheckoutController extends BaseController {
         return address
     }
 
-    private async resolveShipToCreator (creatorId: unknown): Promise<string | null> {
-        if (!creatorId) return null
+    private async resolveShipToProvider (providerId: unknown): Promise<string | null> {
+        if (!providerId) return null
 
-        const creator = await CreatorProfile.query().find(String(creatorId))
-        if (!creator) throw new RequestException('The selected creator is unavailable', 422)
+        const tailor = await TailorProfile.query().find(String(providerId))
+        if (!tailor) throw new RequestException('The selected tailor is unavailable', 422)
 
-        return creator.id
+        return tailor.id
     }
 
     private userId (): string {

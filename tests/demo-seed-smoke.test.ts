@@ -15,16 +15,16 @@ describe('IttaDemoSeeder (faker population, query-by-role)', () => {
         void app
 
         const all = (await User.query().get()).all()
-        const demoCreator = all.find(u => u.getAttribute('email') === 'creator@itta.demo.ng')
-        expect(demoCreator, 'demo creator account exists').toBeTruthy()
+        const demoTailor = all.find(u => u.getAttribute('email') === 'tailor@itta.demo.ng')
+        expect(demoTailor, 'demo tailor account exists').toBeTruthy()
         expect(all.some(u => u.getAttribute('email') === 'client@itta.demo.ng')).toBe(true)
 
-        // The demo creator owns a catalog + faker designs (no picsum placeholders).
-        const designs = (await Design.query().where({ userId: demoCreator!.id }).get()).all()
+        // The demo tailor owns a catalog + faker designs (no picsum placeholders).
+        const designs = (await Design.query().where({ userId: demoTailor!.id }).get()).all()
         expect(designs.length).toBeGreaterThan(0)
         expect(new Set(designs.map(d => d.getAttribute('title'))).size).toBeGreaterThan(0)
         expect(String(designs[0].getAttribute('imageUrl'))).not.toMatch(/picsum\.photos\/id\//)
-        expect((await Catalog.query().where({ userId: demoCreator!.id }).get()).all().length).toBeGreaterThan(0)
+        expect((await Catalog.query().where({ userId: demoTailor!.id }).get()).all().length).toBeGreaterThan(0)
 
         // Marketplace + work queries run and have seeded rows.
         expect((await MarketListing.query().get()).all().length).toBeGreaterThan(0)

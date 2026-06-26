@@ -1,16 +1,16 @@
 import { BaseController } from '@controllers/BaseController'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Follow } from '@app/models/Follow'
 import { OrderReview } from '@app/models/OrderReview'
-import PublicCreatorProfileCollection from 'src/app/http/resources/PublicCreatorProfileCollection'
-import PublicCreatorProfileResource from 'src/app/http/resources/PublicCreatorProfileResource'
+import PublicTailorProfileCollection from 'src/app/http/resources/PublicTailorProfileCollection'
+import PublicTailorProfileResource from 'src/app/http/resources/PublicTailorProfileResource'
 import { perPage } from '@arkstack/common'
 
-export default class CreatorProfileController extends BaseController {
+export default class TailorProfileController extends BaseController {
     async index () {
         const viewerId = this.ctx.req.user?.id
 
-        const query = CreatorProfile.query()
+        const query = TailorProfile.query()
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
             .with({
                 jobs: q => q.where({ status: 'completed' }),
@@ -31,19 +31,19 @@ export default class CreatorProfileController extends BaseController {
                 return q.orderBy({ createdAt: 'asc', id: 'asc' })
             })
 
-        return new PublicCreatorProfileCollection(await query.paginate(perPage(this.query))).additional({
+        return new PublicTailorProfileCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success',
             message: 'OK',
             code: 200,
         })
     }
 
-    // GET /creators/:creator — resolve by creator-profile id.
+    // GET /tailors/:tailor — resolve by tailor-profile id.
     async show () {
-        return this.profileResponse({ id: String(this.params.creator) })
+        return this.profileResponse({ id: String(this.params.tailor) })
     }
 
-    // GET /creators/handle/:handle — resolve by the public username handle.
+    // GET /tailors/handle/:handle — resolve by the public username handle.
     async showByHandle () {
         return this.profileResponse({ username: String(this.params.handle) })
     }
@@ -51,7 +51,7 @@ export default class CreatorProfileController extends BaseController {
     private async profileResponse (where: Record<string, unknown>) {
         const viewerId = this.ctx.req.user?.id
 
-        const profile = await CreatorProfile.query()
+        const profile = await TailorProfile.query()
             .where(where)
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
             .with({
@@ -60,7 +60,7 @@ export default class CreatorProfileController extends BaseController {
             .scope('withFollowStats', viewerId)
             .firstOrFail()
 
-        return new PublicCreatorProfileResource(profile).additional({
+        return new PublicTailorProfileResource(profile).additional({
             status: 'success',
             message: 'OK',
             code: 200,
@@ -69,14 +69,14 @@ export default class CreatorProfileController extends BaseController {
 
     /** Public reputation stats and the 5→1 star rating breakdown. */
     async stats () {
-        const profile = await CreatorProfile.query().findOrFail(String(this.params.creator))
+        const profile = await TailorProfile.query().findOrFail(String(this.params.tailor))
 
         const followerCount = Number(
-            await Follow.query().where({ followableType: 'CreatorProfile', followableId: profile.id }).count(),
+            await Follow.query().where({ followableType: 'TailorProfile', followableId: profile.id }).count(),
         )
         const ratingBreakdown = await Promise.all(
             [5, 4, 3, 2, 1].map(rating =>
-                OrderReview.query().where({ creatorId: profile.id, rating }).count().then(Number)),
+                OrderReview.query().where({ providerId: profile.id, rating }).count().then(Number)),
         )
 
         return {

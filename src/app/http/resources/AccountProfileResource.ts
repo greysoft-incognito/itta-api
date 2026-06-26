@@ -20,7 +20,7 @@ export default class AccountProfileResource extends Resource {
             onboardingCompleted: !!this.onboardingCompletedAt,
         }
 
-        if (role === 'creator') {
+        if (role === 'tailor') {
             return {
                 ...base,
                 specialisms: this.specialisms ?? [],

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Bid } from 'src/app/models/Bid'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { SewRequest } from 'src/app/models/SewRequest'
@@ -25,14 +25,14 @@ async function freshClient () {
     return (await auth.create(user)).token
 }
 
-async function freshCreator () {
+async function freshTailor () {
     const user = await new User().fill({
         firstName: 'Bid', lastName: `Maker ${randomUUID().slice(0, 8)}`,
         email: `bid-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role: 'creator',
+        password: await Hash.make('password123'), role: 'tailor',
     }).save()
     userIds.push(user.id)
-    await new CreatorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
+    await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
 
     return (await auth.create(user)).token
 }
@@ -50,8 +50,8 @@ describe('Public sew posts + bidding HTTP', () => {
 
     it('runs the post → bid → accept lifecycle transactionally', async () => {
         const client = await freshClient()
-        const esther = await freshCreator()
-        const kelechi = await freshCreator()
+        const esther = await freshTailor()
+        const kelechi = await freshTailor()
 
         // create a public post
         const created = await apiRequest(app).post('/api/sew-posts').auth(client).send({
@@ -72,13 +72,13 @@ describe('Public sew posts + bidding HTTP', () => {
         const list = await apiRequest(app).get('/api/sew-posts?tag=Bridal')
         expect(list.body.data.some((p: { id: string }) => p.id === postId)).toBe(true)
 
-        // two creators bid
+        // two tailors bid
         const bid1 = await apiRequest(app).post(`/api/sew-posts/${postId}/bids`).auth(esther).send({
             amount: 60000, estimatedDays: 18, message: 'Specialist in bridal aso-oke.',
         })
         expect(bid1.status, bid1.text).toBe(201)
         expect(bid1.body.data.status).toBe('pending')
-        expect(bid1.body.data.creatorName).toBeTruthy()
+        expect(bid1.body.data.providerName).toBeTruthy()
         expect(bid1.body.data.fashionId).toMatch(/^ITT-P-/)
         const bid1Id = bid1.body.data.id
 
@@ -88,7 +88,7 @@ describe('Public sew posts + bidding HTTP', () => {
         expect(bid2.status).toBe(201)
         const bid2Id = bid2.body.data.id
 
-        // one active bid per creator
+        // one active bid per tailor
         const duplicate = await apiRequest(app).post(`/api/sew-posts/${postId}/bids`).auth(esther).send({
             amount: 61000, estimatedDays: 17, message: 'Revised.',
         })
@@ -129,9 +129,9 @@ describe('Public sew posts + bidding HTTP', () => {
 
     it('enforces bid gates and authorization', async () => {
         const client = await freshClient()
-        const esther = await freshCreator()
+        const esther = await freshTailor()
 
-        // a gate no creator can satisfy
+        // a gate no tailor can satisfy
         const gated = await apiRequest(app).post('/api/sew-posts').auth(client).send({
             body: 'Gated couture commission.',
             tags: ['Couture'],
@@ -147,7 +147,7 @@ describe('Public sew posts + bidding HTTP', () => {
         })
         expect(blocked.status).toBe(403)
 
-        // a client cannot place a bid (creator-only)
+        // a client cannot place a bid (tailor-only)
         const wrongRole = await apiRequest(app).post(`/api/sew-posts/${gatedId}/bids`).auth(client).send({
             amount: 40000, estimatedDays: 20, message: 'x',
         })

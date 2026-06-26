@@ -27,7 +27,7 @@ describe('Fashion ID resolution for marketplace products', () => {
     it('resolves a ready-made product through the listing() morph relation', async () => {
         const seller = await new User().fill({
             firstName: 'Fid', lastName: 'Seller', email: `fid-${randomUUID()}@example.com`,
-            password: await Hash.make('password123'), role: 'creator',
+            password: await Hash.make('password123'), role: 'tailor',
         }).save()
         userIds.push(seller.id)
 

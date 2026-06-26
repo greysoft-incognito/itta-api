@@ -101,7 +101,7 @@ function applyDirectCoins (p: GamificationProfile, event: GamificationEvent, at:
             break
         }
         case 'order-completed':
-            if (p.role === 'creator') {
+            if (p.role === 'tailor') {
                 if (event.meta?.early) addCoins(p, COIN_RULES.onTimeDelivery + COIN_RULES.earlyDeliveryBonus, 'delivery-early', at, false)
                 else if (event.meta?.onTime) addCoins(p, COIN_RULES.onTimeDelivery, 'delivery-ontime', at, false)
             }
@@ -275,7 +275,7 @@ export interface MaintenanceResult {
  * Time-based maintenance for a single profile (the scheduled counterpart to the
  * lazy, event-driven resets): drop boosts past their window, reset daily/weekly
  * quests whose period has rolled over, and recompute the tier (which can decay
- * when a creator no longer meets a tier's gates). Pure — returns a new profile
+ * when a tailor no longer meets a tier's gates). Pure — returns a new profile
  * plus what changed. Milestone/seasonal quests are never period-reset.
  */
 export function maintainProfile (profile: GamificationProfile, at: string = new Date().toISOString()): MaintenanceResult {
@@ -327,8 +327,8 @@ export function grantCosmetic (profile: GamificationProfile, cosmeticId: string,
     return p
 }
 
-/** Add an active boost (post or creator-listing) for `hours` from now. */
-export function activateBoost (profile: GamificationProfile, kind: 'sew-post' | 'creator-listing', targetId: string, hours: number): GamificationProfile {
+/** Add an active boost (post or tailor-listing) for `hours` from now. */
+export function activateBoost (profile: GamificationProfile, kind: 'sew-post' | 'tailor-listing', targetId: string, hours: number): GamificationProfile {
     const p = clone(profile)
     const now = Date.now()
     p.inventory.activeBoosts.push({

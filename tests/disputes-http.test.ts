@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Dispute } from 'src/app/models/Dispute'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
@@ -15,16 +15,16 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const orderIds: string[] = []
 
-async function participant (role: 'client' | 'creator' | 'admin') {
+async function participant (role: 'client' | 'tailor' | 'admin') {
     const user = await new User().fill({
-        firstName: role === 'creator' ? 'Dami' : role === 'admin' ? 'Admin' : 'Chidi', lastName: 'Dis',
+        firstName: role === 'tailor' ? 'Dami' : role === 'admin' ? 'Admin' : 'Chidi', lastName: 'Dis',
         email: `dis-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
     }).save()
     userIds.push(user.id)
 
     let profileId: string | null = null
-    if (role === 'creator') profileId = (await new CreatorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()).id
+    if (role === 'tailor') profileId = (await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()).id
     if (role === 'client') profileId = (await new ClientProfile().fill({ userId: user.id }).save()).id
 
     return { user, profileId, token: (await auth.create(user)).token }
@@ -37,17 +37,17 @@ describe('Disputes + cancellation HTTP', () => {
             await Job.query().where({ id }).delete()
         }
         for (const id of userIds) {
-            await CreatorProfile.query().where({ userId: id }).delete()
+            await TailorProfile.query().where({ userId: id }).delete()
             await ClientProfile.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
         }
         orderIds.length = userIds.length = 0
     })
 
-    async function order (clientProfileId: string, creatorProfileId: string) {
+    async function order (clientProfileId: string, tailorProfileId: string) {
         const created = await createOrder({
             title: 'Disputed agbada', price: 60000,
-            clientProfileId, creatorProfileId, clientName: 'Chidi Dis', creatorName: 'Dami Dis', promisedDays: 10,
+            clientProfileId, tailorProfileId, clientName: 'Chidi Dis', providerName: 'Dami Dis', promisedDays: 10,
         })
         orderIds.push(created.id)
 
@@ -56,9 +56,9 @@ describe('Disputes + cancellation HTTP', () => {
 
     it('opens, threads, and resolves a dispute', async () => {
         const client = await participant('client')
-        const creator = await participant('creator')
+        const tailor = await participant('tailor')
         const admin = await participant('admin')
-        const job = await order(client.profileId!, creator.profileId!)
+        const job = await order(client.profileId!, tailor.profileId!)
 
         // a non-participant cannot open a dispute
         const outsider = await participant('client')
@@ -81,15 +81,15 @@ describe('Disputes + cancellation HTTP', () => {
             .send({ category: 'other', body: 'Another one.' })
         expect(again.status).toBe(409)
 
-        // the creator posts a reply into the thread
-        const replied = await apiRequest(app).post(`/api/disputes/${disputeId}/messages`).auth(creator.token)
+        // the tailor posts a reply into the thread
+        const replied = await apiRequest(app).post(`/api/disputes/${disputeId}/messages`).auth(tailor.token)
             .send({ body: 'Fabric supplier failed me; finishing this week.' })
         expect(replied.status, replied.text).toBe(201)
         expect(replied.body.data.messages).toHaveLength(2)
-        expect(replied.body.data.messages[1].party).toBe('creator')
+        expect(replied.body.data.messages[1].party).toBe('provider')
 
         // participants can read the dispute; a non-admin cannot resolve
-        const view = await apiRequest(app).get(`/api/orders/${job.id}/dispute`).auth(creator.token)
+        const view = await apiRequest(app).get(`/api/orders/${job.id}/dispute`).auth(tailor.token)
         expect(view.body.data.id).toBe(disputeId)
         const nonAdmin = await apiRequest(app).post(`/api/disputes/${disputeId}/resolve`).auth(client.token)
             .send({ outcome: 'refund', notes: 'Refund me.' })
@@ -110,8 +110,8 @@ describe('Disputes + cancellation HTTP', () => {
 
     it('cancels an active order', async () => {
         const client = await participant('client')
-        const creator = await participant('creator')
-        const job = await order(client.profileId!, creator.profileId!)
+        const tailor = await participant('tailor')
+        const job = await order(client.profileId!, tailor.profileId!)
 
         const cancelled = await apiRequest(app).patch(`/api/orders/${job.id}/cancel`).auth(client.token)
         expect(cancelled.status, cancelled.text).toBe(200)
@@ -124,9 +124,9 @@ describe('Disputes + cancellation HTTP', () => {
 
     it('lists disputes for an admin and gates the queue', async () => {
         const client = await participant('client')
-        const creator = await participant('creator')
+        const tailor = await participant('tailor')
         const admin = await participant('admin')
-        const job = await order(client.profileId!, creator.profileId!)
+        const job = await order(client.profileId!, tailor.profileId!)
         const opened = await apiRequest(app).post(`/api/orders/${job.id}/dispute`).auth(client.token)
             .send({ category: 'quality-issue', body: 'Stitching came apart.' })
         const disputeId = opened.body.data.id

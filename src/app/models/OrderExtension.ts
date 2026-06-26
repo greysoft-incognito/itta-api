@@ -5,7 +5,7 @@ export type ExtensionStatus = 'pending' | 'approved' | 'denied' | 'withdrawn'
 /**
  * OrderExtension
  *
- * A creator's request to push an order's promised date, plus the client's
+ * A tailor's request to push an order's promised date, plus the client's
  * decision. The original promised date stays immutable on the order; only the
  * live promised date moves when an extension is approved.
  */

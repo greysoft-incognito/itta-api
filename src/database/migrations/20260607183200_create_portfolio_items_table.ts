@@ -1,16 +1,16 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Creator portfolio pieces: media (swatch/image), caption, garment tag, and an
+ * Tailor portfolio pieces: media (swatch/image), caption, garment tag, and an
  * explicit display order.
  */
 export default class CreatePortfolioItemsTableMigration extends Migration {
     public async up (schema: SchemaBuilder): Promise<void> {
         schema.createTable('portfolio_items', (table) => {
             table.id('id', 'uuid').primary()
-            table.uuid('creatorId').map('creator_id')
-                .foreign().references('creator_profiles', 'id').onDelete('cascade')
-                .as('creatorProfile').inverseAlias('portfolioItems')
+            table.uuid('providerId').map('provider_id')
+                .foreign().references('tailor_profiles', 'id').onDelete('cascade')
+                .as('tailorProfile').inverseAlias('portfolioItems')
             table.string('swatch').nullable()
             table.string('imageUrl').nullable().map('image_url')
             table.text('caption').nullable()
@@ -18,7 +18,7 @@ export default class CreatePortfolioItemsTableMigration extends Migration {
             table.integer('position').default(0)
             table.timestamps('camel', 'snake')
 
-            table.index(['creatorId', 'position'])
+            table.index(['providerId', 'position'])
         })
     }
 

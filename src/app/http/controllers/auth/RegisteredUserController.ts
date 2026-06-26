@@ -25,7 +25,7 @@ export default class RegisteredUserController extends BaseController {
             email: ['required', 'email', 'unique:users,email'],
             phone: ['nullable', 'string'],
             password: 'required|string|min:8|confirmed',
-            role: ['nullable', 'in:client,creator'],
+            role: ['nullable', 'in:client,tailor'],
             referralCode: ['nullable', 'string'],
         })
 

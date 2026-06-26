@@ -13,7 +13,7 @@ import { RequestException } from '@arkstack/common'
  */
 const AUTHORITATIVE_EVENTS = new Set<GamificationEventType>([
     'order-placed', 'order-completed', 'five-star-received', 'referral-signup', 'referral-converted',
-    'review-left', 'creator-followed',
+    'review-left', 'tailor-followed',
 ])
 
 /**
@@ -103,7 +103,7 @@ export default class GamificationController extends BaseController {
         if (item.category === 'cosmetic') return grantCosmetic(profile, item.id, true)
         if (item.id === 'util:freeze') return addStreakFreeze(profile, 1)
         if (item.category === 'boost') {
-            const kind = item.id === 'boost:listing' ? 'creator-listing' : 'sew-post'
+            const kind = item.id === 'boost:listing' ? 'tailor-listing' : 'sew-post'
 
             return activateBoost(profile, kind, targetId ?? 'pending', 24)
         }

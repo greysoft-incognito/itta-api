@@ -37,7 +37,7 @@ export default class DesignController extends BaseController {
             .when(category && category === 'kids', q => q.where({ audience: 'kids' }))
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
-            .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
+            .when(this.query.providerId, q => q.where({ userId: this.query.providerId }))
             .when(this.query.catalogId, q => q.where({ catalogId: this.query.catalogId }))
             .when(this.query.search, q => q.whereFullText(['title', 'description', 'category', 'tag'], String(this.query.search)))
             .when(this.query.location, q => q.whereKey('location', String(this.query.location)))
@@ -76,7 +76,7 @@ export default class DesignController extends BaseController {
     }
 
     /**
-     * Designs related to a given design: those sharing its catalog or creator
+     * Designs related to a given design: those sharing its catalog or tailor
      * rank first, then the next most engaging designs fill the rail. A single
      * affinity-then-engagement ordering keeps the fallback predictable.
      *
@@ -84,10 +84,10 @@ export default class DesignController extends BaseController {
      */
     @Bind()
     async related (design: Design) {
-        const creator = sqlLiteral(design.userId)
+        const owner = sqlLiteral(design.userId)
         const affinity = design.catalogId
-            ? `(case when "designs"."user_id" = '${creator}' or "designs"."catalog_id" = '${sqlLiteral(design.catalogId)}' then 0 else 1 end)`
-            : `(case when "designs"."user_id" = '${creator}' then 0 else 1 end)`
+            ? `(case when "designs"."user_id" = '${owner}' or "designs"."catalog_id" = '${sqlLiteral(design.catalogId)}' then 0 else 1 end)`
+            : `(case when "designs"."user_id" = '${owner}' then 0 else 1 end)`
 
         const designs = await Design.query()
             .with('fashionId')
@@ -112,7 +112,7 @@ export default class DesignController extends BaseController {
      */
     @Bind()
     async show (design: Design) {
-        await design.load(['fashionId', 'user.creatorProfile'])
+        await design.load(['fashionId', 'user.tailorProfile'])
 
         const viewerId = this.ctx.req.user?.id
         const locked = Boolean(design.isPremium)
@@ -241,7 +241,7 @@ export default class DesignController extends BaseController {
     }
 
     /**
-     * Ensure a design can only be filed under a catalog the creator owns.
+     * Ensure a design can only be filed under a catalog the tailor owns.
      */
     private async assertCatalogOwnership (catalogId: string | null | undefined, userId: string) {
         if (!catalogId) return

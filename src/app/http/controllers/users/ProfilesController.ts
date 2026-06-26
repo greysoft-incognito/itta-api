@@ -2,17 +2,17 @@ import AccountProfileCollection from '../../resources/AccountProfileCollection'
 import AccountProfileResource from '../../resources/AccountProfileResource'
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 
-type Role = 'client' | 'creator'
-type Profile = ClientProfile | CreatorProfile
+type Role = 'client' | 'tailor'
+type Profile = ClientProfile | TailorProfile
 
 /**
  * ProfilesController
  *
- * A User (the auth identity) may own a client and/or a creator profile; the
+ * A User (the auth identity) may own a client and/or a tailor profile; the
  * active `role` decides which one is the runtime owner. Lists the user's
  * profiles, creates the other-role profile ("link an account"), and switches the
  * active role. Switching mutates `role`, which `requireRole` and profile
@@ -21,10 +21,10 @@ type Profile = ClientProfile | CreatorProfile
 export default class ProfilesController extends BaseController {
     /** GET /me/profiles — the user's profiles and which one is active. */
     async index () {
-        const user = await this.user().load(['clientProfile', 'creatorProfile'])
-        const [client, creator] = [user.getAttribute('clientProfile'), user.getAttribute('creatorProfile')]
+        const user = await this.user().load(['clientProfile', 'tailorProfile'])
+        const [client, tailor] = [user.getAttribute('clientProfile'), user.getAttribute('tailorProfile')]
 
-        for (const [role, profile] of [['client', client], ['creator', creator]] as const) {
+        for (const [role, profile] of [['client', client], ['tailor', tailor]] as const) {
             if (profile) {
                 profile.setAttribute('user', user)
                 profile.setAttribute('role', role)
@@ -33,7 +33,7 @@ export default class ProfilesController extends BaseController {
 
         return new AccountProfileCollection([
             client!,
-            creator!
+            tailor!
         ].filter(Boolean)).additional({
             activeRole: user.role,
             status: 'success',
@@ -46,7 +46,7 @@ export default class ProfilesController extends BaseController {
     async create () {
         const user = this.user()
         const data = await this.validate({
-            role: ['required', 'in:client,creator'],
+            role: ['required', 'in:client,tailor'],
             location: ['nullable', 'string'],
             specialisms: ['nullable', 'array'],
             bio: ['nullable', 'string'],
@@ -54,13 +54,13 @@ export default class ProfilesController extends BaseController {
         })
         const role = data.role as Role
 
-        const builder = role === 'creator' ? user.creatorProfile() : user.clientProfile()
+        const builder = role === 'tailor' ? user.tailorProfile() : user.clientProfile()
         if (await builder.first()) throw new RequestException(`You already have a ${role} profile`, 409)
 
-        const profile = user[role === 'creator' ? 'creatorProfile' : 'clientProfile']().with('user').make() as Profile
+        const profile = user[role === 'tailor' ? 'tailorProfile' : 'clientProfile']().with('user').make() as Profile
         profile.fill({
             location: (data.location as string) ?? null,
-            ...(role === 'creator'
+            ...(role === 'tailor'
                 ? { specialisms: data.specialisms ?? null, bio: (data.bio as string) ?? null, startingPrice: (data.startingPrice as number) ?? null }
                 : {}),
         } as never)
@@ -79,10 +79,10 @@ export default class ProfilesController extends BaseController {
     /** POST /me/profiles/switch — make an owned profile the active one. */
     async switch () {
         const user = this.user()
-        const data = await this.validate({ role: ['required', 'in:client,creator'] })
+        const data = await this.validate({ role: ['required', 'in:client,tailor'] })
         const role = data.role as Role
 
-        const builder = role === 'creator' ? user.creatorProfile() : user.clientProfile()
+        const builder = role === 'tailor' ? user.tailorProfile() : user.clientProfile()
         if (!(await builder.first())) throw new RequestException(`You do not have a ${role} profile`, 422)
 
         await user.fill({ role }).save()

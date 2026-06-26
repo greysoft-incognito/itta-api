@@ -7,7 +7,7 @@ import { UserNotification } from './UserNotification'
 import { UserTwoFactor } from './UserTwoFactor'
 import type { UserRole } from 'src/app/support/roles'
 import { ClientProfile } from './ClientProfile'
-import { CreatorProfile } from './CreatorProfile'
+import { TailorProfile } from './TailorProfile'
 import { Entitlement } from './Entitlement'
 import { Media } from './Media'
 import { Subscription } from './Subscription'
@@ -70,9 +70,9 @@ export class User extends use(HasFashionId, Model) {
         return this.hasMany(UserNotification, 'userId')
     }
 
-    profile (): HasOneRelation<this, (CreatorProfile | ClientProfile)> {
-        return this.role === 'creator'
-            ? this.creatorProfile() as never
+    profile (): HasOneRelation<this, (TailorProfile | ClientProfile)> {
+        return this.role === 'tailor'
+            ? this.tailorProfile() as never
             : this.clientProfile() as never
     }
 
@@ -80,8 +80,8 @@ export class User extends use(HasFashionId, Model) {
         return this.hasOne(ClientProfile, 'userId')
     }
 
-    creatorProfile () {
-        return this.hasOne(CreatorProfile, 'userId')
+    tailorProfile () {
+        return this.hasOne(TailorProfile, 'userId')
     }
 
     media () {
@@ -124,15 +124,15 @@ export class User extends use(HasFashionId, Model) {
             profile: (query) => {
                 query.with('avatarMedia')
 
-                if (this.role === 'creator') {
+                if (this.role === 'tailor') {
                     query.with({
-                        jobs: (q: QueryBuilder<CreatorProfile, any>) => q.where({ status: 'completed' }),
+                        jobs: (q: QueryBuilder<TailorProfile, any>) => q.where({ status: 'completed' }),
                     } as never)
                 }
             },
         })
 
-        const profile = this.getAttribute('profile') as ClientProfile | CreatorProfile | null
+        const profile = this.getAttribute('profile') as ClientProfile | TailorProfile | null
 
         if (profile) {
             const { profile: _profile, ...userAttributes } = this.getRawAttributes()

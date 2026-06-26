@@ -17,7 +17,7 @@ const SECRET = 'sk_test_itta_refunds'
 const userIds: string[] = []
 const orderIds: string[] = []
 
-async function makeUser (role: 'client' | 'creator' | 'admin') {
+async function makeUser (role: 'client' | 'tailor' | 'admin') {
     const model = await new User().fill({
         firstName: 'Ref', lastName: role, email: `ref-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -80,7 +80,7 @@ describe('Refunds + reconciliation HTTP', () => {
     it('issues a refund, is idempotent, and notifies the buyer', async () => {
         const stub = mockRefundCall('pending')
         const buyer = await makeUser('client')
-        const seller = await makeUser('creator')
+        const seller = await makeUser('tailor')
         const admin = await makeUser('admin')
         const { order } = await paidOrder(buyer.model.id, seller.model.id)
 
@@ -107,7 +107,7 @@ describe('Refunds + reconciliation HTTP', () => {
 
     it('rejects refunding an unpaid order', async () => {
         const buyer = await makeUser('client')
-        const seller = await makeUser('creator')
+        const seller = await makeUser('tailor')
         const admin = await makeUser('admin')
         const { order } = await paidOrder(buyer.model.id, seller.model.id, 5000, 'pending_payment')
 
@@ -118,7 +118,7 @@ describe('Refunds + reconciliation HTTP', () => {
     it('reconciles, then the refund webhook finalises the refund', async () => {
         mockRefundCall('pending')
         const buyer = await makeUser('client')
-        const seller = await makeUser('creator')
+        const seller = await makeUser('tailor')
         const admin = await makeUser('admin')
         const { order, reference } = await paidOrder(buyer.model.id, seller.model.id)
 
@@ -145,7 +145,7 @@ describe('Refunds + reconciliation HTTP', () => {
 
     it('gates the admin refund routes', async () => {
         const buyer = await makeUser('client')
-        const seller = await makeUser('creator')
+        const seller = await makeUser('tailor')
         const { order } = await paidOrder(buyer.model.id, seller.model.id)
 
         expect((await apiRequest(app).post(`/api/admin/marketplace-orders/${order.id}/refund`).auth(buyer.token).send({})).status).toBe(403)

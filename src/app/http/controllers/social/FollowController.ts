@@ -1,30 +1,30 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import PublicClientProfileCollection from 'src/app/http/resources/PublicClientProfileCollection'
-import PublicCreatorProfileCollection from 'src/app/http/resources/PublicCreatorProfileCollection'
+import PublicTailorProfileCollection from 'src/app/http/resources/PublicTailorProfileCollection'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { awardGamification } from '@app/support/gamification/award'
 import { notify, recordActivity } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
-type FollowTarget = CreatorProfile | ClientProfile
+type FollowTarget = TailorProfile | ClientProfile
 
 /**
  * FollowController
  *
- * Follow / unfollow creator and client profiles, and list who the viewer
+ * Follow / unfollow tailor and client profiles, and list who the viewer
  * follows. The follow behaviour lives on the [[Followable]] trait; this
  * controller orchestrates authorization, events, and responses.
  */
 export default class FollowController extends BaseController {
-    async followCreator () {
-        return this.follow(await this.creatorTarget(), true)
+    async followTailor () {
+        return this.follow(await this.tailorTarget(), true)
     }
 
-    async unfollowCreator () {
-        return this.unfollow(await this.creatorTarget())
+    async unfollowTailor () {
+        return this.unfollow(await this.tailorTarget())
     }
 
     async followClient () {
@@ -37,13 +37,13 @@ export default class FollowController extends BaseController {
 
     /**
      * Profiles the viewer follows, paginated. `?type=clients` switches to followed
-     * clients (default: creators). The follow filter runs in the database via
+     * clients (default: tailors). The follow filter runs in the database via
      * `whereHas`, never by loading every follow row.
      */
     async following () {
         const me = this.userId()
 
-        if (String(this.query.type ?? 'creators') === 'clients') {
+        if (String(this.query.type ?? 'tailors') === 'clients') {
             const clients = await ClientProfile.query()
                 .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
                 .whereHas('followers', q => q.where({ followerId: me }))
@@ -54,26 +54,26 @@ export default class FollowController extends BaseController {
             return new PublicClientProfileCollection(clients).additional({ status: 'success', message: 'OK', code: 200 })
         }
 
-        const creators = await CreatorProfile.query()
+        const tailors = await TailorProfile.query()
             .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
             .whereHas('followers', q => q.where({ followerId: me }))
             .scope('withFollowStats', me)
             .orderBy([{ createdAt: 'desc' }, { id: 'asc' }])
             .paginate(perPage(this.query))
 
-        return new PublicCreatorProfileCollection(creators).additional({ status: 'success', message: 'OK', code: 200 })
+        return new PublicTailorProfileCollection(tailors).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
-    private async follow (target: FollowTarget, isCreator = false) {
+    private async follow (target: FollowTarget, isTailor = false) {
         const followerId = this.userId()
         if (target.userId === followerId) throw new RequestException('You cannot follow yourself', 422)
 
         if (await target.follow(followerId)) {
             await this.emitFollowEvents(target, followerId)
-            // Only following a creator advances the "follow 3 creators" quest; keyed per
-            // target so a follow/unfollow/refollow counts that creator just once.
-            if (isCreator) {
-                await awardGamification(followerId, { type: 'creator-followed', key: `creator-followed:${followerId}:${target.id}` })
+            // Only following a tailor advances the "follow 3 tailors" quest; keyed per
+            // target so a follow/unfollow/refollow counts that tailor just once.
+            if (isTailor) {
+                await awardGamification(followerId, { type: 'tailor-followed', key: `tailor-followed:${followerId}:${target.id}` })
             }
         }
 
@@ -97,13 +97,13 @@ export default class FollowController extends BaseController {
 
     private async emitFollowEvents (target: FollowTarget, followerId: string): Promise<void> {
         const type = target.constructor.name
-        const label = target instanceof CreatorProfile ? 'creator' : 'client'
+        const label = target instanceof TailorProfile ? 'tailor' : 'client'
         const follower = await User.query().find(followerId)
         const followerName = String(follower?.getAttribute('name') ?? 'Someone')
 
         await recordActivity({
             userId: followerId,
-            type: 'CREATOR_FOLLOWED',
+            type: 'TAILOR_FOLLOWED',
             title: 'Followed',
             description: `You followed a ${label}`,
             icon: 'person_add',
@@ -120,8 +120,8 @@ export default class FollowController extends BaseController {
         })
     }
 
-    private async creatorTarget (): Promise<CreatorProfile> {
-        return CreatorProfile.query().findOrFail(String(this.params.creator))
+    private async tailorTarget (): Promise<TailorProfile> {
+        return TailorProfile.query().findOrFail(String(this.params.tailor))
     }
 
     private async clientTarget (): Promise<ClientProfile> {

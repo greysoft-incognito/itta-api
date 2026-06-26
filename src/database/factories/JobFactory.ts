@@ -11,7 +11,7 @@ export class JobFactory extends ModelFactory<Job> {
     /**
      * A complete, internally-consistent order: a random active/completed state
      * with matching dates, milestone stage, progress, and delivery. Seeders only
-     * override the relationships (post, bid, client, creator) and denormalized
+     * override the relationships (post, bid, client, tailor) and denormalized
      * party names — everything else is generated here.
      */
     protected definition (_sequence: number) {

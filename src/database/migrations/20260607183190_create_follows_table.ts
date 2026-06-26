@@ -1,7 +1,7 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Polymorphic follows: a user follows a creator or client profile. Unique per
+ * Polymorphic follows: a user follows a tailor or client profile. Unique per
  * (follower, target) so a follow is idempotent; follower counts are derived from
  * this table, never stored.
  */

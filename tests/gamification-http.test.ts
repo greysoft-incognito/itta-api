@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
 
-async function user (role: 'client' | 'creator') {
+async function user (role: 'client' | 'tailor') {
     const model = await new User().fill({
         firstName: 'Game', lastName: role, email: `game-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -39,8 +39,8 @@ describe('Gamification HTTP', () => {
         expect(profile.status).toBe(200)
         expect(profile.body.data).toMatchObject({ role: 'client', tierKey: 'gold', coins: 140, xp: 360 })
 
-        const creator = await user('creator')
-        const cp = await apiRequest(app).get('/api/me/gamification').auth(creator.token)
+        const tailor = await user('tailor')
+        const cp = await apiRequest(app).get('/api/me/gamification').auth(tailor.token)
         expect(cp.body.data.tierKey).toBe('master') // xp 2300 + gates met
 
         const config = await apiRequest(app).get('/api/me/gamification/config').auth(token)

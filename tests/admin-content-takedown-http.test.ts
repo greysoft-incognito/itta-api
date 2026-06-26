@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { OrderReview } from 'src/app/models/OrderReview'
@@ -13,12 +13,12 @@ import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { createOrder } from 'src/app/support/create-order'
 import { randomUUID } from 'node:crypto'
-import { recomputeCreatorRating } from 'src/app/support/reliability'
+import { recomputeProviderRating } from 'src/app/support/reliability'
 
 const userIds: string[] = []
 const orderIds: string[] = []
 
-async function makeUser (role: 'client' | 'creator' | 'admin') {
+async function makeUser (role: 'client' | 'tailor' | 'admin') {
     const user = await new User().fill({
         firstName: 'Ct', lastName: role, email: `ct-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -26,7 +26,7 @@ async function makeUser (role: 'client' | 'creator' | 'admin') {
     userIds.push(user.id)
 
     let profileId: string | null = null
-    if (role === 'creator') profileId = (await new CreatorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()).id
+    if (role === 'tailor') profileId = (await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()).id
     if (role === 'client') profileId = (await new ClientProfile().fill({ userId: user.id }).save()).id
 
     return { user, profileId, token: (await auth.create(user)).token }
@@ -41,7 +41,7 @@ describe('Admin content takedown HTTP', () => {
         for (const id of userIds) {
             await Report.query().where({ reporterId: id }).delete()
             await SewRequest.query().where({ userId: id }).delete()
-            await CreatorProfile.query().where({ userId: id }).delete()
+            await TailorProfile.query().where({ userId: id }).delete()
             await ClientProfile.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
         }
@@ -80,28 +80,28 @@ describe('Admin content takedown HTTP', () => {
         expect((await apiRequest(app).get(`/api/sew-posts/${postId}`)).status).toBe(200)
     })
 
-    it('takes down a review and recomputes the creator rating', async () => {
+    it('takes down a review and recomputes the tailor rating', async () => {
         const client = await makeUser('client')
-        const creator = await makeUser('creator')
+        const tailor = await makeUser('tailor')
         const admin = await makeUser('admin')
 
         const order = await createOrder({
             title: 'Order', price: 30000,
-            clientProfileId: client.profileId, creatorProfileId: creator.profileId!,
-            clientName: 'Ct client', creatorName: 'Ct creator', promisedDays: 10,
+            clientProfileId: client.profileId, tailorProfileId: tailor.profileId!,
+            clientName: 'Ct client', providerName: 'Ct tailor', promisedDays: 10,
         })
         orderIds.push(order.id)
         const review = await new OrderReview().fill({
-            orderId: order.id, creatorId: creator.profileId!, rating: 5, body: 'Great', clientName: 'Ct client', clientInitials: 'CC',
+            orderId: order.id, providerId: tailor.profileId!, rating: 5, body: 'Great', clientName: 'Ct client', clientInitials: 'CC',
         }).save()
-        await recomputeCreatorRating(creator.profileId!)
-        expect(Number((await CreatorProfile.query().findOrFail(creator.profileId!)).rating)).toBe(5)
+        await recomputeProviderRating(tailor.profileId!)
+        expect(Number((await TailorProfile.query().findOrFail(tailor.profileId!)).rating)).toBe(5)
 
         const down = await apiRequest(app).post(`/api/admin/content/review/${review.id}/takedown`).auth(admin.token).send({})
         expect([200, 201]).toContain(down.status)
-        // the rating drops (only review removed) and it's hidden from the creator's list
-        expect(Number((await CreatorProfile.query().findOrFail(creator.profileId!)).rating)).toBe(0)
-        const list = await apiRequest(app).get(`/api/creators/${creator.profileId}/reviews`)
+        // the rating drops (only review removed) and it's hidden from the tailor's list
+        expect(Number((await TailorProfile.query().findOrFail(tailor.profileId!)).rating)).toBe(0)
+        const list = await apiRequest(app).get(`/api/tailors/${tailor.profileId}/reviews`)
         expect(list.body.data.some((r: { id: string }) => r.id === review.id)).toBe(false)
     })
 

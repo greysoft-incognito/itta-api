@@ -9,9 +9,9 @@ import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
-const created: { creatorId?: string, clientId?: string, designId?: string } = {}
+const created: { providerId?: string, clientId?: string, designId?: string } = {}
 
-async function makeUser (role: 'client' | 'creator', first: string) {
+async function makeUser (role: 'client' | 'tailor', first: string) {
     const user = await new User().fill({
         firstName: first,
         lastName: 'Reviewer',
@@ -29,20 +29,20 @@ describe('Product reviews HTTP', () => {
             .where({ reviewableType: 'Design', reviewableId: created.designId }).delete()
         if (created.designId) await (await Design.query().find(created.designId))?.delete()
         if (created.clientId) await (await User.query().find(created.clientId))?.delete()
-        if (created.creatorId) await (await User.query().find(created.creatorId))?.delete()
-        created.creatorId = created.clientId = created.designId = undefined
+        if (created.providerId) await (await User.query().find(created.providerId))?.delete()
+        created.providerId = created.clientId = created.designId = undefined
     })
 
     it('creates, lists, aggregates and de-duplicates product reviews', async () => {
-        const creator = await makeUser('creator', 'Esther')
-        created.creatorId = creator.id
+        const tailor = await makeUser('tailor', 'Esther')
+        created.providerId = tailor.id
         const client = await makeUser('client', 'Tunde')
         created.clientId = client.id
         const token = (await auth.create(client)).token
 
         const design = await new Design().fill({
-            userId: creator.id,
-            designerName: creator.getAttribute('name'),
+            userId: tailor.id,
+            designerName: tailor.getAttribute('name'),
             title: `Reviewable ${randomUUID().slice(0, 6)}`,
             price: 45000,
         }).save()

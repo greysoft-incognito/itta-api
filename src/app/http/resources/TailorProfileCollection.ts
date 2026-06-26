@@ -1,18 +1,18 @@
-import CreatorProfileResource from './CreatorProfileResource'
+import TailorProfileResource from './TailorProfileResource'
 import { ResourceCollection } from 'resora'
 
 /**
- * CreatorProfileCollection
+ * TailorProfileCollection
  */
-export default class CreatorProfileCollection extends ResourceCollection {
+export default class TailorProfileCollection extends ResourceCollection {
     /**
  * The resource that this collection collects.
  */
-    collects = CreatorProfileResource
+    collects = TailorProfileResource
     /**
      * Transform the resource into a plain JavaScript object.
      *
-     * @memberof CreatorProfileCollection
+     * @memberof TailorProfileCollection
      */
     data () {
         return this.toObject()

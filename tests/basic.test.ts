@@ -89,9 +89,9 @@ describe('starter template', () => {
     it('does not expose independent profile creation or deletion', async () => {
         const removedMutations = await Promise.all([
             apiRequest(app).post('/api/clients').send({ location: 'Lagos' }),
-            apiRequest(app).post('/api/creators').send({ location: 'Lagos' }),
+            apiRequest(app).post('/api/tailors').send({ location: 'Lagos' }),
             apiRequest(app).delete('/api/clients/profile-id'),
-            apiRequest(app).delete('/api/creators/profile-id'),
+            apiRequest(app).delete('/api/tailors/profile-id'),
         ])
 
         for (const route of removedMutations) {

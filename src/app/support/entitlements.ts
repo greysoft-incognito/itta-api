@@ -13,11 +13,11 @@ export async function hasActiveEntitlement (userId: string | undefined, plan: En
 }
 
 export const hasPlus = (userId?: string): Promise<boolean> => hasActiveEntitlement(userId, 'itta_plus')
-export const hasPro = (userId?: string): Promise<boolean> => hasActiveEntitlement(userId, 'creator_pro')
+export const hasPro = (userId?: string): Promise<boolean> => hasActiveEntitlement(userId, 'tailor_pro')
 
-/** The audience a plan applies to (Plus → client, Pro → creator). */
-export function planAudience (plan: EntitlementPlan): 'client' | 'creator' {
-    return plan === 'creator_pro' ? 'creator' : 'client'
+/** The audience a plan applies to (Plus → client, Pro → tailor). */
+export function planAudience (plan: EntitlementPlan): 'client' | 'tailor' {
+    return plan === 'tailor_pro' ? 'tailor' : 'client'
 }
 
 interface GrantOptions {

@@ -1,11 +1,11 @@
-import { CreatorEligibility, avatarSwatchFor, bidGateFailure } from 'src/app/support/sew-posts'
+import { TailorEligibility, avatarSwatchFor, bidGateFailure } from 'src/app/support/sew-posts'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bid } from '@app/models/Bid'
 import BidCollection from 'src/app/http/resources/BidCollection'
 import BidResource from 'src/app/http/resources/BidResource'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { Job } from '@app/models/Job'
 import OrderResource from 'src/app/http/resources/OrderResource'
 import { RequestException } from '@arkstack/common'
@@ -24,7 +24,7 @@ import { notify, recordActivity } from 'src/app/support/events'
  */
 export default class BidController extends BaseController {
     /**
-     * List bids on a post. The post owner sees every bid; a creator sees only
+     * List bids on a post. The post owner sees every bid; a tailor sees only
      * their own.
      *
      * @param sewRequest
@@ -35,8 +35,8 @@ export default class BidController extends BaseController {
         const query = Bid.query().where({ postId: sewRequest.id }).orderBy({ id: 'asc' })
 
         if (sewRequest.userId !== user.id) {
-            const profile = await user.creatorProfile().first()
-            query.where({ creatorId: profile?.id ?? user.id })
+            const profile = await user.tailorProfile().first()
+            query.where({ providerId: profile?.id ?? user.id })
         }
 
         return new BidCollection(await query.get()).additional({ status: 'success', message: 'OK', code: 200 })
@@ -58,7 +58,7 @@ export default class BidController extends BaseController {
 
     /**
      * Place a bid on an open post. Enforces the post's eligibility gates and one
-     * active bid per creator; the creator identity is snapshotted onto the bid.
+     * active bid per tailor; the tailor identity is snapshotted onto the bid.
      *
      * @param sewRequest
      */
@@ -67,14 +67,14 @@ export default class BidController extends BaseController {
         if (sewRequest.status !== 'open') throw new RequestException('This post is no longer accepting bids', 422)
 
         const user = await User.query().findOrFail(this.ctx.req.user!.id)
-        // Can't bid on your own post (same person's client + creator accounts).
+        // Can't bid on your own post (same person's client + tailor accounts).
         if (sewRequest.userId === user.id) {
             throw new RequestException('You cannot bid on your own post', 422)
         }
-        const profile = await user.creatorProfile().firstOrFail()
+        const profile = await user.tailorProfile().firstOrFail()
         const pro = await hasPro(user.id)
 
-        const eligibility: CreatorEligibility = {
+        const eligibility: TailorEligibility = {
             rating: Number(profile.rating ?? 0),
             reliabilityScore: Number(profile.reliabilityScore ?? 0),
             completedJobs: Number(profile.completedJobs ?? 0),
@@ -85,7 +85,7 @@ export default class BidController extends BaseController {
         if (gateFailure) throw new RequestException(gateFailure, 403)
 
         const existing = await Bid.query()
-            .where({ postId: sewRequest.id, creatorId: profile.id })
+            .where({ postId: sewRequest.id, providerId: profile.id })
             .whereIn('status', ['pending', 'shortlisted'])
             .first()
         if (existing) throw new RequestException('You already have an active bid on this post', 409)
@@ -98,11 +98,11 @@ export default class BidController extends BaseController {
 
         const bid = await new Bid().fill({
             postId: sewRequest.id,
-            creatorId: profile.id,
-            creatorName: String(user.getAttribute('name') ?? ''),
-            creatorRating: eligibility.rating,
-            creatorProSubscriber: pro,
-            creatorAvatarSwatch: avatarSwatchFor(profile.id),
+            providerId: profile.id,
+            providerName: String(user.getAttribute('name') ?? ''),
+            providerRating: eligibility.rating,
+            providerProSubscriber: pro,
+            providerAvatarSwatch: avatarSwatchFor(profile.id),
             portfolioSampleSwatches: [avatarSwatchFor(profile.id), avatarSwatchFor(`${profile.id}-x`)],
             amount: data.amount,
             estimatedDays: data.estimatedDays,
@@ -147,14 +147,14 @@ export default class BidController extends BaseController {
     }
 
     /**
-     * Withdraw a bid (the bidding creator), unless it is already accepted.
+     * Withdraw a bid (the bidding tailor), unless it is already accepted.
      *
      * @param bid
      */
     async withdraw () {
         const bid = await this.resolveBid()
-        const profile = await CreatorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
-        if (!profile || profile.id !== bid.creatorId) {
+        const profile = await TailorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        if (!profile || profile.id !== bid.providerId) {
             throw new RequestException('You are not allowed to withdraw this bid', 403)
         }
         if (bid.status === 'accepted') throw new RequestException('An accepted bid cannot be withdrawn', 422)
@@ -242,9 +242,9 @@ export default class BidController extends BaseController {
             title,
             price: bid.amount,
             clientProfileId: clientProfile?.id ?? null,
-            creatorProfileId: bid.creatorId,
+            tailorProfileId: bid.providerId,
             clientName: (client?.getAttribute('name') as string) ?? null,
-            creatorName: bid.creatorName,
+            providerName: bid.providerName,
             promisedDays: bid.estimatedDays,
             hardStopDate,
             postId: post.id,
@@ -253,25 +253,25 @@ export default class BidController extends BaseController {
     }
 
     private async emitAcceptanceEvents (post: SewRequest, bid: Bid): Promise<void> {
-        const creatorProfile = await CreatorProfile.query().find(bid.creatorId)
-        const creatorUserId = creatorProfile?.userId
+        const tailorProfile = await TailorProfile.query().find(bid.providerId)
+        const providerUserId = tailorProfile?.userId
 
         await recordActivity({
             userId: post.userId,
             type: 'BID_ACCEPTED',
             title: 'Bid accepted',
-            description: `You accepted ${bid.creatorName}'s bid`,
+            description: `You accepted ${bid.providerName}'s bid`,
             icon: 'handshake',
             meta: { bidId: bid.id, postId: post.id, side: 'client' },
             dedupeKey: `bid-accepted:${bid.id}`,
         })
-        if (creatorUserId) {
+        if (providerUserId) {
             await notify({
-                userId: creatorUserId,
+                userId: providerUserId,
                 type: 'BID_ACCEPTED',
                 title: 'Your bid was accepted',
                 description: 'A client accepted your bid. The order has been created.',
-                meta: { bidId: bid.id, postId: post.id, side: 'creator' },
+                meta: { bidId: bid.id, postId: post.id, side: 'provider' },
                 dedupeKey: `bid-accepted:${bid.id}`,
             })
         }

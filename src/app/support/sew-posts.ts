@@ -20,7 +20,7 @@ export interface PostVisual {
     fashionId?: string
 }
 
-/** A stable avatar gradient derived from a seed (e.g. a creator id). */
+/** A stable avatar gradient derived from a seed (e.g. a tailor id). */
 export function avatarSwatchFor (seed: string): string {
     let hash = 0
     for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
@@ -67,7 +67,7 @@ export async function resolvePostVisuals (
     return visuals
 }
 
-export interface CreatorEligibility {
+export interface TailorEligibility {
     rating: number
     reliabilityScore: number
     completedJobs: number
@@ -76,30 +76,30 @@ export interface CreatorEligibility {
 }
 
 /**
- * Evaluate a post's bid gates against a creator. Returns a human-readable
- * reason when the creator is ineligible, or null when they may bid.
+ * Evaluate a post's bid gates against a tailor. Returns a human-readable
+ * reason when the tailor is ineligible, or null when they may bid.
  */
 export function bidGateFailure (
     gates: BidGateSpec | null | undefined,
-    creator: CreatorEligibility,
+    tailor: TailorEligibility,
     postTags: string[],
 ): string | null {
     if (!gates) return null
 
-    if (gates.minRating != null && creator.rating < gates.minRating) {
-        return `This post is open to creators rated ${gates.minRating}+`
+    if (gates.minRating != null && tailor.rating < gates.minRating) {
+        return `This post is open to tailors rated ${gates.minRating}+`
     }
-    if (gates.minReliability != null && creator.reliabilityScore < gates.minReliability) {
+    if (gates.minReliability != null && tailor.reliabilityScore < gates.minReliability) {
         return `This post requires a reliability score of ${gates.minReliability}+`
     }
-    if (gates.minCompletedJobs != null && creator.completedJobs < gates.minCompletedJobs) {
+    if (gates.minCompletedJobs != null && tailor.completedJobs < gates.minCompletedJobs) {
         return `This post requires at least ${gates.minCompletedJobs} completed jobs`
     }
-    if (gates.proOnly && !creator.pro) {
-        return 'This post is open to Itta Pro creators only'
+    if (gates.proOnly && !tailor.pro) {
+        return 'This post is open to Itta Pro tailors only'
     }
     if (gates.specialismMatchRequired) {
-        const specialisms = creator.specialisms.map(value => value.toLowerCase())
+        const specialisms = tailor.specialisms.map(value => value.toLowerCase())
         const tags = postTags.map(value => value.toLowerCase())
         const overlaps = tags.some(tag => specialisms.some(spec => spec.includes(tag) || tag.includes(spec)))
         if (!overlaps) return 'This post requires a matching specialism'

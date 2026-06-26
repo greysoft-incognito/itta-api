@@ -21,11 +21,11 @@ export default class OrderResource extends Resource {
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             sewRequestId: this.postId ?? null,
             clientId: this.clientId ?? null,
-            creatorId: this.creatorId ?? null,
-            creatorName: this.creatorName ?? null,
-            creatorAvatarInitials: this.initialsOf(String(this.creatorName ?? '')),
-            // Creator's avatar URL, hydrated by the controller (null if unset).
-            creatorAvatar: (this.resource.getAttribute?.('creatorAvatar') ?? null) as string | null,
+            providerId: this.providerId ?? null,
+            providerName: this.providerName ?? null,
+            tailorAvatarInitials: this.initialsOf(String(this.providerName ?? '')),
+            // Tailor's avatar URL, hydrated by the controller (null if unset).
+            tailorAvatar: (this.resource.getAttribute?.('tailorAvatar') ?? null) as string | null,
             title: this.title,
             price: this.price ?? null,
             status: this.status,

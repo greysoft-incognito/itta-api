@@ -2,7 +2,7 @@ import { Activity } from 'src/app/models/Activity'
 import { ActivityFactory } from '../factories/ActivityFactory'
 import { Bid } from 'src/app/models/Bid'
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Job } from 'src/app/models/Job'
 import { Measurement } from 'src/app/models/Measurement'
 import { MeasurementFactory } from '../factories/MeasurementFactory'
@@ -21,7 +21,7 @@ export class IttaDemoEngagementSeeder extends Seeder {
     public async run (): Promise<void> {
         await Activity.transaction(async () => {
             const clients = (await ClientProfile.query().with('user').get()).all()
-            const creators = (await CreatorProfile.query().with('user').get()).all()
+            const tailors = (await TailorProfile.query().with('user').get()).all()
             if (!clients.length) return
 
             // A default measurement profile per client.
@@ -51,8 +51,8 @@ export class IttaDemoEngagementSeeder extends Seeder {
             }
 
             if (bid) {
-                const bidderProfileId = bid.getAttribute('creatorId')
-                const bidder = creators.find(c => c.id === bidderProfileId)?.getAttribute('user') as User | undefined
+                const bidderProfileId = bid.getAttribute('providerId')
+                const bidder = tailors.find(c => c.id === bidderProfileId)?.getAttribute('user') as User | undefined
                 if (bidder) {
                     events.push(this.notification({
                         userId: bidder.id, type: 'BID_VIEWED', title: 'Bid viewed',
@@ -62,7 +62,7 @@ export class IttaDemoEngagementSeeder extends Seeder {
                 }
                 events.push(this.activity({
                     userId: demo.id, type: 'BID_RECEIVED', title: 'New bid received',
-                    description: `${bid.getAttribute('creatorName')} placed a bid`, icon: 'local_offer',
+                    description: `${bid.getAttribute('providerName')} placed a bid`, icon: 'local_offer',
                     meta: json({ bidId: bid.getAttribute('id') }),
                 }))
             }

@@ -2,13 +2,13 @@ import { KycProfile, KycStatus, KycTier } from '@app/models/KycProfile'
 
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
 import { kycAutoVerify } from 'src/app/support/kyc'
 import { syncMedia } from 'src/app/support/media'
 
-type Profile = ClientProfile | CreatorProfile
+type Profile = ClientProfile | TailorProfile
 
 const NIN_RE = /^\d{11}$/
 const BVN_RE = /^2\d{10}$/
@@ -120,8 +120,8 @@ export default class KycController extends BaseController {
             state: ['nullable', 'string'],
         })
         if (!BVN_RE.test(String(data.bvn).trim())) throw new RequestException('BVN must be 11 digits, starting with 2.', 422)
-        if (user.role === 'creator' && !String(data.businessAddress ?? '').trim()) {
-            throw new RequestException('Business address is required for Creator Pro.', 422)
+        if (user.role === 'tailor' && !String(data.businessAddress ?? '').trim()) {
+            throw new RequestException('Business address is required for Tailor Pro.', 422)
         }
 
         const now = new Date().toISOString()

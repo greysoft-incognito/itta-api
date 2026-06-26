@@ -4,14 +4,14 @@
  * plain {@link GamificationProfile} object so the rules stay pure and testable.
  */
 
-export type GamificationRole = 'client' | 'creator'
+export type GamificationRole = 'client' | 'tailor'
 
 export type ClientTierKey = 'silver' | 'gold' | 'diamond'
-export type CreatorTierKey = 'apprentice' | 'tailor' | 'master' | 'couturier' | 'atelier'
-export type TierKey = ClientTierKey | CreatorTierKey
+export type TailorTierKey = 'apprentice' | 'tailor' | 'master' | 'couturier' | 'atelier'
+export type TierKey = ClientTierKey | TailorTierKey
 export type TierTone = 'gold' | 'teal' | 'coral' | 'navy' | 'plum'
 
-/** Maintenance gates a creator must currently meet to hold a tier (losable). */
+/** Maintenance gates a tailor must currently meet to hold a tier (losable). */
 export interface TierGates {
     reliability?: number
     rating?: number
@@ -33,8 +33,8 @@ export type GamificationEventType =
     | 'app-open'
     | 'design-saved'
     | 'marketplace-viewed'
-    | 'creator-viewed'
-    | 'creator-followed'
+    | 'tailor-viewed'
+    | 'tailor-followed'
     | 'measurement-updated'
     | 'measurement-profile-completed'
     | 'profile-completed'
@@ -131,7 +131,7 @@ export interface MomentPrompt {
 
 export interface ActiveBoost {
     id: string
-    kind: 'sew-post' | 'creator-listing'
+    kind: 'sew-post' | 'tailor-listing'
     targetId: string
     startedAt: string
     expiresAt: string

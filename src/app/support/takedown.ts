@@ -1,7 +1,7 @@
 import { OrderReview } from '@app/models/OrderReview'
 import { Report } from '@app/models/Report'
 import { SewRequest } from '@app/models/SewRequest'
-import { recomputeCreatorRating } from './reliability'
+import { recomputeProviderRating } from './reliability'
 
 /** Content types a moderator can take down (mirrors the reportable content types). */
 export type TakedownType = 'sew-post' | 'review'
@@ -21,7 +21,7 @@ async function applyTakenDownAt (type: TakedownType, id: string, value: Date | n
 
     await content.fill({ takenDownAt: value }).save()
     // A review's rating no longer counts (or counts again) — recompute the aggregate.
-    if (type === 'review') await recomputeCreatorRating(String((content as OrderReview).creatorId))
+    if (type === 'review') await recomputeProviderRating(String((content as OrderReview).providerId))
 
     return true
 }

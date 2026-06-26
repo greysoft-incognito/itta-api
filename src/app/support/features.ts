@@ -38,25 +38,25 @@ export interface PlanFeatureBlueprint {
  * so the client never hard-codes the list). `audience` hints which plan kind a
  * feature is meant for; `label`/`description` seed the row when a key is picked.
  */
-export const FEATURE_CATALOG: { key: FeatureKey, label: string, description: string, audience: 'client' | 'creator' }[] = [
+export const FEATURE_CATALOG: { key: FeatureKey, label: string, description: string, audience: 'client' | 'tailor' }[] = [
     { key: FEATURE_KEYS.PREMIUM_CATALOGS, label: 'Premium catalogs', description: 'See and request designs from premium-only catalogs.', audience: 'client' },
     { key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS, label: 'Unlimited measurement profiles', description: 'Save as many bodies as you need.', audience: 'client' },
-    { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top creators.', audience: 'client' },
+    { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top tailors.', audience: 'client' },
     { key: FEATURE_KEYS.REDUCED_FEES, label: 'Reduced marketplace fees', description: '0% platform fee on fabric orders.', audience: 'client' },
     { key: FEATURE_KEYS.EXPANDED_WISHLIST, label: 'Expanded wishlist', description: 'Save unlimited designs across catalogs.', audience: 'client' },
-    { key: FEATURE_KEYS.BOOSTED_VISIBILITY, label: 'Boosted search visibility', description: 'Your profile ranks higher in client discovery.', audience: 'creator' },
-    { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO creators 3× more often.', audience: 'creator' },
-    { key: FEATURE_KEYS.GATED_PORTFOLIO, label: 'Premium catalogs', description: 'Gate part of your portfolio behind Itta Plus.', audience: 'creator' },
-    { key: FEATURE_KEYS.ADVANCED_ANALYTICS, label: 'Advanced analytics', description: 'See profile views, conversion and churn in one place.', audience: 'creator' },
-    { key: FEATURE_KEYS.FEATURED_PLACEMENT, label: 'Featured placement', description: 'Periodic placement on the home carousel.', audience: 'creator' },
-    { key: FEATURE_KEYS.UNLIMITED_BIDS, label: 'Unlimited bids', description: 'Bid on as many public posts as you want.', audience: 'creator' },
+    { key: FEATURE_KEYS.BOOSTED_VISIBILITY, label: 'Boosted search visibility', description: 'Your profile ranks higher in client discovery.', audience: 'tailor' },
+    { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO tailors 3× more often.', audience: 'tailor' },
+    { key: FEATURE_KEYS.GATED_PORTFOLIO, label: 'Premium catalogs', description: 'Gate part of your portfolio behind Itta Plus.', audience: 'tailor' },
+    { key: FEATURE_KEYS.ADVANCED_ANALYTICS, label: 'Advanced analytics', description: 'See profile views, conversion and churn in one place.', audience: 'tailor' },
+    { key: FEATURE_KEYS.FEATURED_PLACEMENT, label: 'Featured placement', description: 'Periodic placement on the home carousel.', audience: 'tailor' },
+    { key: FEATURE_KEYS.UNLIMITED_BIDS, label: 'Unlimited bids', description: 'Bid on as many public posts as you want.', audience: 'tailor' },
 ]
 
 export interface PlanBlueprint {
     code: string
     name: string
     description: string
-    audience: 'client' | 'creator'
+    audience: 'client' | 'tailor'
     entitlementPlan: EntitlementPlan
     amount: number
     interval: 'monthly' | 'quarterly' | 'yearly'
@@ -82,23 +82,23 @@ export const PLAN_BLUEPRINTS: PlanBlueprint[] = [
         features: [
             { key: FEATURE_KEYS.PREMIUM_CATALOGS, label: 'Premium catalogs', description: 'See and request designs from premium-only catalogs.' },
             { key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS, label: 'Unlimited measurement profiles', description: 'Save as many bodies as you need.' },
-            { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top creators.' },
+            { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top tailors.' },
             { key: FEATURE_KEYS.REDUCED_FEES, label: 'Reduced marketplace fees', description: '0% platform fee on fabric orders.' },
             { key: FEATURE_KEYS.EXPANDED_WISHLIST, label: 'Expanded wishlist', description: 'Save unlimited designs across catalogs.' },
         ],
     },
     {
-        code: 'creator_pro',
+        code: 'tailor_pro',
         name: 'Itta Pro',
-        description: 'More visibility and the tools to manage scale for creators.',
-        audience: 'creator',
-        entitlementPlan: 'creator_pro',
+        description: 'More visibility and the tools to manage scale for tailors.',
+        audience: 'tailor',
+        entitlementPlan: 'tailor_pro',
         amount: 4500,
         interval: 'monthly',
         sortOrder: 2,
         features: [
             { key: FEATURE_KEYS.BOOSTED_VISIBILITY, label: 'Boosted search visibility', description: 'Your profile ranks higher in client discovery.' },
-            { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO creators 3× more often.' },
+            { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO tailors 3× more often.' },
             { key: FEATURE_KEYS.GATED_PORTFOLIO, label: 'Premium catalogs', description: 'Gate part of your portfolio behind Itta Plus.' },
             { key: FEATURE_KEYS.ADVANCED_ANALYTICS, label: 'Advanced analytics', description: 'See profile views, conversion and churn in one place.' },
             { key: FEATURE_KEYS.FEATURED_PLACEMENT, label: 'Featured placement', description: 'Periodic placement on the home carousel.' },

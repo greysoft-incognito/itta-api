@@ -16,7 +16,7 @@ export default class ProfileController extends BaseController {
 
     async update () {
         const user = this.ctx.req.user as User
-        const data = user.role === 'creator'
+        const data = user.role === 'tailor'
             ? await this.validate({
                 name: ['nullable', 'string', 'min:2'],
                 location: ['nullable', 'string'],
@@ -24,7 +24,7 @@ export default class ProfileController extends BaseController {
                 'specialisms.*': ['string'],
                 bio: ['nullable', 'string'],
                 startingPrice: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-                creatorType: ['nullable', 'in:tailor,designer,seller,stylist,fabric-vendor'],
+                tailorType: ['nullable', 'in:tailor,designer,seller,stylist,fabric-vendor'],
                 onboardingCompleted: ['nullable', 'boolean'],
             })
             : await this.validate({

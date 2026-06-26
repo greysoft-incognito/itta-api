@@ -12,9 +12,9 @@ import { randomUUID } from 'node:crypto'
 
 const ids: { users: string[], catalogId?: string, designId?: string, premiumDesignId?: string } = { users: [] }
 
-async function makeUser (role: 'client' | 'creator') {
+async function makeUser (role: 'client' | 'tailor') {
     const user = await new User().fill({
-        firstName: role === 'creator' ? 'Esther' : 'Amina',
+        firstName: role === 'tailor' ? 'Esther' : 'Amina',
         lastName: 'Premium',
         email: `prem-${randomUUID()}@example.com`,
         password: await Hash.make('password123'),
@@ -39,22 +39,22 @@ describe('Premium gating HTTP', () => {
     })
 
     it('locks premium catalogs and designs for viewers without Itta Plus', async () => {
-        const creator = await makeUser('creator')
+        const tailor = await makeUser('tailor')
 
         const catalog = await new Catalog().fill({
-            userId: creator.id, name: 'Premium Couture', visibility: 'premium',
+            userId: tailor.id, name: 'Premium Couture', visibility: 'premium',
         }).save()
         await catalog.makeFashionId()
         ids.catalogId = catalog.id
 
         const design = await new Design().fill({
-            userId: creator.id, catalogId: catalog.id, title: 'Catalog Design', price: 90000,
+            userId: tailor.id, catalogId: catalog.id, title: 'Catalog Design', price: 90000,
         }).save()
         await design.makeFashionId()
         ids.designId = design.id
 
         const premium = await new Design().fill({
-            userId: creator.id, title: 'Premium Design', price: 120000, isPremium: true,
+            userId: tailor.id, title: 'Premium Design', price: 120000, isPremium: true,
             images: JSON.stringify(['a.jpg', 'b.jpg']) as never, description: 'Hand-beaded.',
         }).save()
         await premium.makeFashionId()
@@ -79,7 +79,7 @@ describe('Premium gating HTTP', () => {
         expect(anonPremium.body.data.title).toBe('Premium Design') // teaser still present
 
         // owner sees everything
-        const ownerToken = (await auth.create(creator)).token
+        const ownerToken = (await auth.create(tailor)).token
         const ownerCatalog = await apiRequest(app).get(`/api/catalogs/${catalog.id}`).auth(ownerToken)
         expect(ownerCatalog.body.data.locked).toBe(false)
         expect(ownerCatalog.body.data.designs).toHaveLength(1)

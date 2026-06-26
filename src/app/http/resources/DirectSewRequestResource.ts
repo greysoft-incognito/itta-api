@@ -13,7 +13,7 @@ export default class DirectSewRequestResource extends Resource {
             id: this.id,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             clientId: this.clientId,
-            creatorId: this.creatorId,
+            providerId: this.providerId,
             designReference: this.designReference ?? null,
             measurementProfileId: this.measurementProfileId ?? null,
             measurementSnapshot: {

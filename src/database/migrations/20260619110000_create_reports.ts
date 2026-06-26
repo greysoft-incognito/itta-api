@@ -1,7 +1,7 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Content reports: a user flags a target (creator/client profile, sew post, or
+ * Content reports: a user flags a target (tailor/client profile, sew post, or
  * review) for moderation. Owner is the reporter; an admin triages via `status`
  * and an optional `resolution`. The target is a loose polymorphic reference
  * (`targetType` + `targetId`) — reports survive their target's deletion.

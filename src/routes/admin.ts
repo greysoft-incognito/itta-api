@@ -93,7 +93,7 @@ Router.group('admin/', () => {
   Router.post('/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
   Router.post('/kyc/:kyc/reject', [AdminKycController, 'reject'], kyc)
 
-  // Entitlement administration: grant/revoke Itta Plus / Creator Pro.
+  // Entitlement administration: grant/revoke Itta Plus / Tailor Pro.
   const entitlements = [requirePermission('entitlements.manage')]
   Router.post('/users/:user/entitlements', [AdminEntitlementController, 'grant'], entitlements)
   Router.delete('/users/:user/entitlements/:plan', [AdminEntitlementController, 'revoke'], entitlements)

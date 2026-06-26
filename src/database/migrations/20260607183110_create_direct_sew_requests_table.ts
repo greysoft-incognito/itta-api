@@ -7,8 +7,8 @@ export default class CreateDirectSewRequestsTableMigration extends Migration {
             table.uuid('clientId').map('client_id')
                 .foreign().references('users', 'id').onDelete('cascade').as('client')
                 .inverseAlias('directSewRequests')
-            table.uuid('creatorId').map('creator_id')
-                .foreign().references('users', 'id').onDelete('cascade').as('creator')
+            table.uuid('providerId').map('provider_id')
+                .foreign().references('users', 'id').onDelete('cascade').as('provider')
                 .inverseAlias('directSewRequestsReceived')
 
             // What the client wants made, as a typed reference (catalog design,
@@ -31,11 +31,11 @@ export default class CreateDirectSewRequestsTableMigration extends Migration {
             table.text('notes').nullable()
 
             table.string('status').default('pending')
-            table.timestamp('creatorRepliedAt').nullable().map('creator_replied_at')
+            table.timestamp('providerRepliedAt').nullable().map('provider_replied_at')
             table.timestamps()
 
             table.index(['clientId', 'status'])
-            table.index(['creatorId', 'status'])
+            table.index(['providerId', 'status'])
         })
     }
 

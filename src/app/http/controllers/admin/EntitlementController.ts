@@ -6,12 +6,12 @@ import { User } from '@app/models/User'
 import { grantEntitlement, revokeEntitlement } from '@app/support/entitlements'
 import { recordAdminAction } from '@app/support/admin-audit'
 
-const PLANS = ['itta_plus', 'creator_pro']
+const PLANS = ['itta_plus', 'tailor_pro']
 
 /**
  * Admin/EntitlementController
  *
- * Administratively grant/revoke subscription entitlements (Itta Plus / Creator
+ * Administratively grant/revoke subscription entitlements (Itta Plus / Tailor
  * Pro) — the operator surface for what Phase 1 left as "initially administrative"
  * activation. Gated by `entitlements.manage`, host-gated, audited.
  */

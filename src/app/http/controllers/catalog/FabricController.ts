@@ -20,7 +20,7 @@ export default class FabricController extends BaseController {
             .with(['user', 'fashionId', 'listing'])
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
-            .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
+            .when(this.query.providerId, q => q.where({ userId: this.query.providerId }))
             .when(this.query.category, q => q.where({ category: String(this.query.category) }))
             .when(this.query.search, q => q.whereFullText(['name', 'description', 'category', 'tag'], String(this.query.search)))
             .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))

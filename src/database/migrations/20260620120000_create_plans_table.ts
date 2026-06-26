@@ -3,7 +3,7 @@ import { Migration, SchemaBuilder } from '@arkstack/database'
 /**
  * Subscription plans — the admin-managed catalogue of premium products. `code`
  * is the stable key the rest of the app references; `entitlementPlan` is the
- * entitlement a successful subscription grants (Plus → client, Pro → creator).
+ * entitlement a successful subscription grants (Plus → client, Pro → tailor).
  * Amounts are whole naira (kobo only crosses the Paystack wire).
  */
 export default class CreatePlansTableMigration extends Migration {

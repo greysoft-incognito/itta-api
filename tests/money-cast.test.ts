@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { Bid } from 'src/app/models/Bid'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Job } from 'src/app/models/Job'
 import { MoneyCast } from 'src/app/models/Casts/MoneyCast'
 import { Design } from 'src/app/models/Design'
@@ -46,13 +46,13 @@ describe('MoneyCast', () => {
         const bid = new Bid().setAttribute('amount', '25000')
         const sewRequest = new SewRequest().setAttribute('budgetAmount', '20000')
         const job = new Job().setAttribute('price', '90000')
-        const creatorProfile = new CreatorProfile().setAttribute('startingPrice', '15000')
+        const tailorProfile = new TailorProfile().setAttribute('startingPrice', '15000')
 
         expect(design.getAttribute('price')).toBe(50_000)
         expect(fabric.getAttribute('pricePerUnit')).toBe(4_500)
         expect(bid.getAttribute('amount')).toBe(25_000)
         expect(sewRequest.getAttribute('budgetAmount')).toBe(20_000)
         expect(job.getAttribute('price')).toBe(90_000)
-        expect(creatorProfile.getAttribute('startingPrice')).toBe(15_000)
+        expect(tailorProfile.getAttribute('startingPrice')).toBe(15_000)
     })
 })

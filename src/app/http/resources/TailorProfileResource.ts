@@ -1,6 +1,6 @@
 import { Resource } from 'resora'
 
-export default class CreatorProfileResource extends Resource {
+export default class TailorProfileResource extends Resource {
     data () {
         const user = this.user
         const entitlements = user?.getAttribute('entitlements')?.all?.() ?? []
@@ -13,14 +13,14 @@ export default class CreatorProfileResource extends Resource {
             id: this.id,
             userId: this.userId,
             username: this.username ?? null,
-            role: 'creator',
+            role: 'tailor',
             fashionId: user?.getAttribute('fashionId')?.value ?? null,
             name: user?.getAttribute('name') ?? null,
             email: user?.getAttribute('email') ?? null,
             avatarUrl: this.avatarMedia?.url ?? null,
             location: this.location ?? null,
             specialisms: this.specialisms ?? [],
-            creatorType: this.creatorType ?? null,
+            tailorType: this.tailorType ?? null,
             bio: this.bio ?? null,
             startingPrice: this.startingPrice ?? null,
             rating: Number(this.rating ?? 0),
@@ -34,7 +34,7 @@ export default class CreatorProfileResource extends Resource {
             followerCount: Number(this.followerCount ?? 0),
             verified: Boolean(this.verified),
             proSubscriber: entitlements.some((item: any) => {
-                return item.plan === 'creator_pro' && item.active
+                return item.plan === 'tailor_pro' && item.active
             }),
             onboardingCompleted: Boolean(this.onboardingCompletedAt),
             onboardingCompletedAt: this.onboardingCompletedAt ?? null,

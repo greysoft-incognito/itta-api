@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
 
-async function user (role: 'client' | 'creator') {
+async function user (role: 'client' | 'tailor') {
     const model = await new User().fill({
         firstName: 'Ord', lastName: role, email: `ord-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -47,7 +47,7 @@ describe('Marketplace order views + fulfilment HTTP', () => {
 
     it('lists and shows the buyer their own orders, scoped from others', async () => {
         const buyer = await user('client')
-        const seller = await user('creator')
+        const seller = await user('tailor')
         const stranger = await user('client')
         const made = await order(buyer.id, seller.id, 'paid')
         const buyerToken = (await auth.create(buyer)).token
@@ -68,7 +68,7 @@ describe('Marketplace order views + fulfilment HTTP', () => {
 
     it('advances fulfilment paid → shipped → delivered and notifies the buyer', async () => {
         const buyer = await user('client')
-        const seller = await user('creator')
+        const seller = await user('tailor')
         const made = await order(buyer.id, seller.id, 'paid')
         const sellerToken = (await auth.create(seller)).token
 
@@ -94,7 +94,7 @@ describe('Marketplace order views + fulfilment HTTP', () => {
 
     it('rejects fulfilment by a non-seller and out-of-order transitions', async () => {
         const buyer = await user('client')
-        const seller = await user('creator')
+        const seller = await user('tailor')
         const made = await order(buyer.id, seller.id, 'paid')
 
         // Buyer cannot ship their own order.

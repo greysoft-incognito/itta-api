@@ -10,11 +10,11 @@ import { randomUUID } from 'node:crypto'
 
 const ids: { users: string[], designs: string[] } = { users: [], designs: [] }
 
-async function creator (lastName: string) {
+async function tailor (lastName: string) {
     const user = await new User().fill({
         firstName: 'Search', lastName,
         email: `search-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role: 'creator',
+        password: await Hash.make('password123'), role: 'tailor',
     }).save()
     ids.users.push(user.id)
 
@@ -30,7 +30,7 @@ describe('Full-text search HTTP', () => {
     })
 
     it('matches designs on any indexed field and survives a later update', async () => {
-        const { user, token } = await creator('Designer')
+        const { user, token } = await tailor('Designer')
         const token1 = `zephyrwicket${randomUUID().slice(0, 6)}` // unlikely to appear in seed data
         const token2 = `marigoldweave${randomUUID().slice(0, 6)}`
 
@@ -59,15 +59,15 @@ describe('Full-text search HTTP', () => {
         expect(updated.body.data.title).toBe(`Gown ${token1} Deluxe`)
     })
 
-    it('searches creators by name', async () => {
-        // Use seeded creator profiles: pick one, then search by its first-name token.
-        const all = await apiRequest(app).get('/api/creators')
+    it('searches tailors by name', async () => {
+        // Use seeded tailor profiles: pick one, then search by its first-name token.
+        const all = await apiRequest(app).get('/api/tailors')
         expect(all.status, all.text).toBe(200)
         const sample = all.body.data.find((c: { name?: string }) => (c.name ?? '').trim().length > 0)
-        expect(sample, 'expected at least one seeded creator').toBeTruthy()
+        expect(sample, 'expected at least one seeded tailor').toBeTruthy()
 
         const term = String(sample.name).split(' ')[0]
-        const hit = await apiRequest(app).get(`/api/creators?search=${encodeURIComponent(term)}`)
+        const hit = await apiRequest(app).get(`/api/tailors?search=${encodeURIComponent(term)}`)
         expect(hit.status, hit.text).toBe(200)
         expect(hit.body.data.some((c: { name?: string }) => String(c.name ?? '').includes(term))).toBe(true)
     })

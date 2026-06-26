@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import CreatorProfileResource from 'src/app/http/resources/CreatorProfileResource'
+import TailorProfileResource from 'src/app/http/resources/TailorProfileResource'
 import PublicClientProfileResource from 'src/app/http/resources/PublicClientProfileResource'
-import PublicCreatorProfileResource from 'src/app/http/resources/PublicCreatorProfileResource'
+import PublicTailorProfileResource from 'src/app/http/resources/PublicTailorProfileResource'
 
 const timestamp = new Date('2026-06-07T10:20:30.000Z')
 
 describe('Phase 1 profile contracts', () => {
-    it('keeps private creator aggregates output-only and normalized', () => {
-        const data = new CreatorProfileResource({
+    it('keeps private tailor aggregates output-only and normalized', () => {
+        const data = new TailorProfileResource({
             id: 'profile-1',
             userId: 'user-1',
             name: 'Tola Ade',
@@ -49,8 +49,8 @@ describe('Phase 1 profile contracts', () => {
         expect(data).not.toHaveProperty('onboardingCompletedAt')
     })
 
-    it('redacts private creator fields from public profiles', () => {
-        const data = new PublicCreatorProfileResource({
+    it('redacts private tailor fields from public profiles', () => {
+        const data = new PublicTailorProfileResource({
             id: 'profile-1',
             name: 'Tola Ade',
             email: 'tola@example.com',

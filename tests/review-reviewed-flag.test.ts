@@ -3,7 +3,7 @@ import { app } from 'src/core/bootstrap'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { User } from 'src/app/models/User'
@@ -32,17 +32,17 @@ describe('review persists photos and flips the order reviewed flag', () => {
         const clientProfile = await new ClientProfile().fill({ userId: clientUser.id }).save()
         const clientToken = (await auth.create(clientUser)).token
 
-        const creatorUser = await new User().fill({
+        const tailorUser = await new User().fill({
             firstName: 'Ada', lastName: `Maker ${randomUUID().slice(0, 8)}`, email: `rv-${randomUUID()}@example.com`,
-            password: await Hash.make('password123'), role: 'creator',
+            password: await Hash.make('password123'), role: 'tailor',
         }).save()
-        userIds.push(creatorUser.id)
-        const creatorProfile = await new CreatorProfile().fill({
-            userId: creatorUser.id, specialisms: [], rating: 0, reviewCount: 0,
+        userIds.push(tailorUser.id)
+        const tailorProfile = await new TailorProfile().fill({
+            userId: tailorUser.id, specialisms: [], rating: 0, reviewCount: 0,
         }).save()
 
         const order = await new Job().fill({
-            clientId: clientProfile.id, creatorId: creatorProfile.id, creatorName: 'Ada Maker',
+            clientId: clientProfile.id, providerId: tailorProfile.id, providerName: 'Ada Maker',
             title: 'Aso-ebi gown', price: 80000, status: 'completed', currentStage: 'review-rating',
         }).save()
         await order.makeFashionId()

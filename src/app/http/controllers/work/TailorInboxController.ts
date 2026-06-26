@@ -1,9 +1,9 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
-import CreatorInboxCollection from 'src/app/http/resources/CreatorInboxCollection'
-import CreatorInboxResource from 'src/app/http/resources/CreatorInboxResource'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import TailorInboxCollection from 'src/app/http/resources/TailorInboxCollection'
+import TailorInboxResource from 'src/app/http/resources/TailorInboxResource'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
@@ -17,24 +17,24 @@ import { perPage } from '@arkstack/common'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
- * CreatorInboxController
+ * TailorInboxController
  *
- * Creator side of direct sew requests. Lists incoming requests for the
- * authenticated creator and drives the accept/decline/reply state machine.
+ * Tailor side of direct sew requests. Lists incoming requests for the
+ * authenticated tailor and drives the accept/decline/reply state machine.
  * Cancelled requests are hidden from the inbox. Backs the frontend
- * `creatorInboxApi`.
+ * `tailorInboxApi`.
  */
-export default class CreatorInboxController extends BaseController {
-    /** Incoming requests for the creator, newest first, excluding cancelled. */
+export default class TailorInboxController extends BaseController {
+    /** Incoming requests for the tailor, newest first, excluding cancelled. */
     async index () {
         const query = DirectSewRequest.query()
             .with(['client', 'fashionId'])
-            .whereKey('creatorId', this.userId())
+            .whereKey('providerId', this.userId())
             .whereKeyNot('status', 'cancelled')
             .when(this.query.status, q => q.whereKey('status', String(this.query.status) as never))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new CreatorInboxCollection(await query.paginate(perPage(this.query))).additional({
+        return new TailorInboxCollection(await query.paginate(perPage(this.query))).additional({
             status: 'success', message: 'OK', code: 200,
         })
     }
@@ -44,7 +44,7 @@ export default class CreatorInboxController extends BaseController {
      */
     @Bind()
     async show (directSewRequest: DirectSewRequest) {
-        assertOwner(directSewRequest.creatorId, this.userId())
+        assertOwner(directSewRequest.providerId, this.userId())
         await directSewRequest.load(['client', 'fashionId'])
 
         return this.respond(directSewRequest)
@@ -55,7 +55,7 @@ export default class CreatorInboxController extends BaseController {
      */
     @Bind()
     async accept (directSewRequest: DirectSewRequest) {
-        assertOwner(directSewRequest.creatorId, this.userId())
+        assertOwner(directSewRequest.providerId, this.userId())
         if (directSewRequest.status !== 'pending') {
             throw new RequestException(`Cannot accept a ${directSewRequest.status} request`, 422)
         }
@@ -72,8 +72,8 @@ export default class CreatorInboxController extends BaseController {
     }
 
     /**
-     * A creator responded to a direct request (accept/decline/reply): notify the
-     * client and credit the creator's "respond to a request" quest. Idempotent on
+     * A tailor responded to a direct request (accept/decline/reply): notify the
+     * client and credit the tailor's "respond to a request" quest. Idempotent on
      * the request id + outcome.
      */
     private async emitResponseEvents (request: DirectSewRequest, outcome: 'accepted' | 'declined' | 'replied'): Promise<void> {
@@ -86,8 +86,8 @@ export default class CreatorInboxController extends BaseController {
                 type: outcome === 'accepted' ? 'REQUEST_ACCEPTED' : 'REQUEST_DECLINED',
                 title: outcome === 'accepted' ? 'Request accepted' : 'Request declined',
                 description: outcome === 'accepted'
-                    ? 'A creator accepted your sew request.'
-                    : 'A creator declined your sew request.',
+                    ? 'A tailor accepted your sew request.'
+                    : 'A tailor declined your sew request.',
                 meta: { requestId: request.id },
                 dedupeKey: `request-${outcome}:${request.id}`,
             })
@@ -96,21 +96,21 @@ export default class CreatorInboxController extends BaseController {
 
     /** Turn an accepted direct request into a canonical order. */
     private async createOrderFromRequest (request: DirectSewRequest): Promise<Job | null> {
-        const creatorProfile = await CreatorProfile.query().where({ userId: request.creatorId }).first()
-        if (!creatorProfile) return null
+        const tailorProfile = await TailorProfile.query().where({ userId: request.providerId }).first()
+        if (!tailorProfile) return null
 
         const clientProfile = await ClientProfile.query().where({ userId: request.clientId }).first()
         const client = await User.query().find(request.clientId)
-        const creator = await User.query().find(request.creatorId)
+        const tailor = await User.query().find(request.providerId)
         const description = request.designReference?.description
 
         return createOrder({
             title: (description?.slice(0, 40)) || 'Custom sew order',
             price: request.budgetKind === 'fixed' ? (request.budgetAmount ?? null) : null,
             clientProfileId: clientProfile?.id ?? null,
-            creatorProfileId: creatorProfile.id,
+            tailorProfileId: tailorProfile.id,
             clientName: (client?.getAttribute('name') as string) ?? null,
-            creatorName: (creator?.getAttribute('name') as string) ?? null,
+            providerName: (tailor?.getAttribute('name') as string) ?? null,
             promisedDays: this.promisedDays(request),
             hardStopDate: request.desiredDeliveryDate ? new Date(request.desiredDeliveryDate).toISOString() : null,
         })
@@ -148,7 +148,7 @@ export default class CreatorInboxController extends BaseController {
 
         const result = await this.transition(
             directSewRequest,
-            { creatorRepliedAt: new Date(), creatorReplyMessage: String(data.message) },
+            { providerRepliedAt: new Date(), providerReplyMessage: String(data.message) },
             'reply',
         )
 
@@ -156,7 +156,7 @@ export default class CreatorInboxController extends BaseController {
         await notify({
             userId: directSewRequest.clientId,
             type: 'REQUEST_REPLY',
-            title: 'Creator replied to your request',
+            title: 'Tailor replied to your request',
             description: String(data.message).slice(0, 140),
             meta: { requestId: directSewRequest.id },
         })
@@ -166,11 +166,11 @@ export default class CreatorInboxController extends BaseController {
     }
 
     /**
-     * Apply a creator command, guarding that the request is still pending (only
+     * Apply a tailor command, guarding that the request is still pending (only
      * pending requests can be accepted, declined, or replied to).
      */
     private async transition (request: DirectSewRequest, changes: Record<string, unknown>, action: string) {
-        assertOwner(request.creatorId, this.userId())
+        assertOwner(request.providerId, this.userId())
 
         if (request.status !== 'pending') {
             throw new RequestException(`Cannot ${action} a ${request.status} request`, 422)
@@ -187,6 +187,6 @@ export default class CreatorInboxController extends BaseController {
     }
 
     private respond (request: DirectSewRequest) {
-        return new CreatorInboxResource(request).additional({ status: 'success', message: 'OK', code: 200 })
+        return new TailorInboxResource(request).additional({ status: 'success', message: 'OK', code: 200 })
     }
 }

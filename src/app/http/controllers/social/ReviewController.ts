@@ -1,6 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { Job } from '@app/models/Job'
 import { OrderReview } from '@app/models/OrderReview'
 import { RequestException } from '@arkstack/common'
@@ -10,7 +10,7 @@ import { User } from '@app/models/User'
 import { awardGamification } from '@app/support/gamification/award'
 import { attachedMediaUrls, syncMedia } from 'src/app/support/media'
 import { notify, recordActivity } from 'src/app/support/events'
-import { recomputeCreatorRating } from 'src/app/support/reliability'
+import { recomputeProviderRating } from 'src/app/support/reliability'
 
 function initialsOf (name: string): string {
     return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('')
@@ -19,23 +19,23 @@ function initialsOf (name: string): string {
 /**
  * ReviewController
  *
- * Order reviews: a client reviews a completed order once; the creator may reply.
- * Publishing a review recomputes the creator's rating aggregates and emits an
+ * Order reviews: a client reviews a completed order once; the tailor may reply.
+ * Publishing a review recomputes the tailor's rating aggregates and emits an
  * activity + notification.
  */
 export default class ReviewController extends BaseController {
-    /** Public: a creator's reviews, newest first; filterable by rating/garment/replied. */
-    async forCreator () {
-        const creatorProfile = await CreatorProfile.query().findOrFail(String(this.params.creator))
+    /** Public: a tailor's reviews, newest first; filterable by rating/garment/replied. */
+    async forTailor () {
+        const tailorProfile = await TailorProfile.query().findOrFail(String(this.params.tailor))
         const replied = this.query.replied
 
         const reviews = await OrderReview.query()
-            .where({ creatorId: creatorProfile.id })
+            .where({ providerId: tailorProfile.id })
             .whereRaw('taken_down_at IS NULL')
             .when(this.query.rating, q => q.where({ rating: Number(this.query.rating) }))
             .when(this.query.garmentTag, q => q.where({ garmentTag: String(this.query.garmentTag) }))
-            .when(replied === 'true', q => q.where({ creatorReply: { not: null } }))
-            .when(replied === 'false', q => q.where({ creatorReply: null }))
+            .when(replied === 'true', q => q.where({ providerReply: { not: null } }))
+            .when(replied === 'false', q => q.where({ providerReply: null }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .get()
 
@@ -68,7 +68,7 @@ export default class ReviewController extends BaseController {
 
         const review = await new OrderReview().fill({
             orderId: order.id,
-            creatorId: order.creatorId,
+            providerId: order.providerId,
             clientName: name,
             clientInitials: initialsOf(name),
             rating: data.rating,
@@ -87,14 +87,14 @@ export default class ReviewController extends BaseController {
 
         await awardGamification(this.ctx.req.user!.id, { type: 'review-left', key: `review-left:${review.id}` })
 
-        if (order.creatorId) {
-            await recomputeCreatorRating(order.creatorId)
+        if (order.providerId) {
+            await recomputeProviderRating(order.providerId)
             await this.emitReviewEvents(order, review)
 
             if (Number(data.rating) === 5) {
-                const creatorProfile = await CreatorProfile.query().find(order.creatorId)
-                if (creatorProfile?.userId) {
-                    await awardGamification(creatorProfile.userId, { type: 'five-star-received', key: `five-star:${review.id}` })
+                const tailorProfile = await TailorProfile.query().find(order.providerId)
+                if (tailorProfile?.userId) {
+                    await awardGamification(tailorProfile.userId, { type: 'five-star-received', key: `five-star:${review.id}` })
                 }
             }
         }
@@ -113,16 +113,16 @@ export default class ReviewController extends BaseController {
         }
     }
 
-    /** Creator replies to a review of their order. */
+    /** Tailor replies to a review of their order. */
     async reply () {
         const review = await OrderReview.query().findOrFail(String(this.params.orderReview))
-        const creatorProfile = await CreatorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
-        if (!creatorProfile || review.creatorId !== creatorProfile.id) {
-            throw new RequestException('Only the reviewed creator can reply', 403)
+        const tailorProfile = await TailorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        if (!tailorProfile || review.providerId !== tailorProfile.id) {
+            throw new RequestException('Only the reviewed tailor can reply', 403)
         }
 
         const data = await this.validate({ reply: ['required', 'string'] })
-        await review.fill({ creatorReply: data.reply }).save()
+        await review.fill({ providerReply: data.reply }).save()
         await this.notifyClientOfReply(review)
         await this.hydratePhotos([review])
 
@@ -130,7 +130,7 @@ export default class ReviewController extends BaseController {
     }
 
     private async emitReviewEvents (order: Job, review: OrderReview): Promise<void> {
-        const creatorProfile = await CreatorProfile.query().find(String(order.creatorId))
+        const tailorProfile = await TailorProfile.query().find(String(order.providerId))
 
         await recordActivity({
             userId: this.ctx.req.user!.id,
@@ -141,13 +141,13 @@ export default class ReviewController extends BaseController {
             meta: { orderId: order.id, reviewId: review.id, side: 'client' },
             dedupeKey: `review-left:${review.id}`,
         })
-        if (creatorProfile?.userId) {
+        if (tailorProfile?.userId) {
             await notify({
-                userId: creatorProfile.userId,
+                userId: tailorProfile.userId,
                 type: 'REVIEW_RECEIVED',
                 title: 'New review',
                 description: `You received a ${review.rating}-star review.`,
-                meta: { orderId: order.id, reviewId: review.id, side: 'creator' },
+                meta: { orderId: order.id, reviewId: review.id, side: 'provider' },
                 dedupeKey: `review-received:${review.id}`,
             })
         }
@@ -161,8 +161,8 @@ export default class ReviewController extends BaseController {
         await notify({
             userId: clientProfile.userId,
             type: 'REVIEW_REPLY',
-            title: 'Creator replied to your review',
-            description: 'A creator replied to a review you left.',
+            title: 'Tailor replied to your review',
+            description: 'A tailor replied to a review you left.',
             meta: { reviewId: review.id },
             dedupeKey: `review-reply:${review.id}`,
         })

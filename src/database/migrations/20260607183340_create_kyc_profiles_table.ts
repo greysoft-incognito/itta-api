@@ -2,7 +2,7 @@ import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
  * Identity verification (KYC), owned by the runtime profile (ClientProfile or
- * CreatorProfile) via a polymorphic owner — not the auth `User`. `tier` is the
+ * TailorProfile) via a polymorphic owner — not the auth `User`. `tier` is the
  * highest verified level (0 unverified, 1 basic/NIN, 2 pro/BVN); `status` and
  * `rejectionReason` reflect the latest attempt. Identity fields back Tier 1,
  * bank/address fields Tier 2.

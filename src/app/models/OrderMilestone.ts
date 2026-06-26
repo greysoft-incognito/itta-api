@@ -4,7 +4,7 @@ import { CastMap, Model } from 'arkormx'
  * OrderMilestone
  *
  * One normalized milestone row for an order ([[Job]]). A milestone is reached
- * once `reachedAt` is set; `note`/`photos` capture the creator's update.
+ * once `reachedAt` is set; `note`/`photos` capture the tailor's update.
  */
 export class OrderMilestone extends Model {
     protected static table = 'order_milestones'

@@ -19,11 +19,11 @@ export interface DesignReference {
 /**
  * DirectSewRequest
  *
- * A client's private commission to a specific creator — distinct from a public
+ * A client's private commission to a specific tailor — distinct from a public
  * sew post that takes bids. Carries a typed design reference, the budget spec,
  * fabric handling, and an immutable snapshot of the client's measurements at
- * request time. Status follows pending → accepted/declined (creator) or
- * cancelled (client); `creatorRepliedAt` lets the creator inbox show "replied"
+ * request time. Status follows pending → accepted/declined (tailor) or
+ * cancelled (client); `providerRepliedAt` lets the tailor inbox show "replied"
  * without leaving the pending state.
  */
 export class DirectSewRequest extends use(HasFashionId, Model) {
@@ -31,7 +31,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
 
     declare id: string
     declare clientId: string
-    declare creatorId: string
+    declare providerId: string
     declare designReference: DesignReference
     declare measurementProfileId?: string | null
     declare snapshotLabel?: string | null
@@ -43,15 +43,15 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
     declare desiredDeliveryDate?: Date | string | null
     declare notes?: string | null
     declare status: DirectSewRequestStatus
-    declare creatorRepliedAt?: Date | null
-    declare creatorReplyMessage?: string | null
+    declare providerRepliedAt?: Date | null
+    declare providerReplyMessage?: string | null
     declare orderId?: string | null
     declare createdAt: Date
     declare updatedAt: Date
 
     protected static columns = {
         clientId: 'client_id',
-        creatorId: 'creator_id',
+        providerId: 'provider_id',
         designReference: 'design_reference',
         measurementProfileId: 'measurement_profile_id',
         snapshotLabel: 'snapshot_label',
@@ -61,8 +61,8 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
         budgetKind: 'budget_kind',
         budgetAmount: 'budget_amount',
         desiredDeliveryDate: 'desired_delivery_date',
-        creatorRepliedAt: 'creator_replied_at',
-        creatorReplyMessage: 'creator_reply_message',
+        providerRepliedAt: 'provider_replied_at',
+        providerReplyMessage: 'provider_reply_message',
         orderId: 'order_id',
     }
 
@@ -80,8 +80,8 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
         return this.belongsTo(User, 'clientId', 'id')
     }
 
-    creator () {
-        return this.belongsTo(User, 'creatorId', 'id')
+    provider () {
+        return this.belongsTo(User, 'providerId', 'id')
     }
 
     measurementProfile () {

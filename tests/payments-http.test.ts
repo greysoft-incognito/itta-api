@@ -20,7 +20,7 @@ const userIds: string[] = []
 const listingIds: string[] = []
 const detailIds: string[] = []
 
-async function user (role: 'client' | 'creator') {
+async function user (role: 'client' | 'tailor') {
     const { User } = await import('src/app/models/User')
     const model = await new User().fill({
         firstName: 'Pay', lastName: role, email: `pay-${randomUUID()}@example.com`,
@@ -89,7 +89,7 @@ describe('Paystack payments HTTP', () => {
         const paystack = stubPaystack()
 
         const buyer = await user('client')
-        const seller = await user('creator')
+        const seller = await user('tailor')
         const { listing: list } = await listing(seller.id, 5)
         const { order } = await pendingOrder(buyer.id, seller.id, list, 2)
         const token = (await auth.create(buyer)).token
@@ -107,7 +107,7 @@ describe('Paystack payments HTTP', () => {
 
     it('fulfils the order on a signed webhook, exactly once', async () => {
         const buyer = await user('client')
-        const seller = await user('creator')
+        const seller = await user('tailor')
         const { listing: list, detail } = await listing(seller.id, 5)
         const { order, reference } = await pendingOrder(buyer.id, seller.id, list, 2)
 
@@ -136,7 +136,7 @@ describe('Paystack payments HTTP', () => {
 
     it('rejects a webhook with an invalid signature', async () => {
         const buyer = await user('client')
-        const seller = await user('creator')
+        const seller = await user('tailor')
         const { listing: list } = await listing(seller.id, 5)
         const { order, reference } = await pendingOrder(buyer.id, seller.id, list, 1)
 

@@ -2,7 +2,7 @@ import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
  * Public sew posts: a client's open call for bids (distinct from a direct,
- * creator-targeted request). Obsolete per-fabric/colour/occasion columns from
+ * tailor-targeted request). Obsolete per-fabric/colour/occasion columns from
  * the earlier generic request shape are dropped in favour of the app's SewPost
  * contract — body, tags, a budget spec, tagged styles, and bid gates.
  */

@@ -1,5 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import PortfolioCollection from 'src/app/http/resources/PortfolioCollection'
 import PortfolioResource from 'src/app/http/resources/PortfolioResource'
 import { PortfolioItem } from '@app/models/PortfolioItem'
@@ -10,14 +10,14 @@ import { recordActivity } from 'src/app/support/events'
 /**
  * PortfolioController
  *
- * Public listing of a creator's portfolio plus the owning creator's
+ * Public listing of a tailor's portfolio plus the owning tailor's
  * create / update / delete / reorder flows.
  */
 export default class PortfolioController extends BaseController {
-    /** Public: a creator's portfolio in display order. */
+    /** Public: a tailor's portfolio in display order. */
     async index () {
         const items = await PortfolioItem.query()
-            .where({ creatorId: String(this.params.creator) })
+            .where({ providerId: String(this.params.tailor) })
             .orderBy([{ position: 'asc' }, { id: 'asc' }])
             .get()
 
@@ -28,9 +28,9 @@ export default class PortfolioController extends BaseController {
     async create () {
         const profile = await this.profile()
         const data = await this.validatePiece()
-        const position = data.position ?? Number(await PortfolioItem.query().where({ creatorId: profile.id }).count())
+        const position = data.position ?? Number(await PortfolioItem.query().where({ providerId: profile.id }).count())
 
-        const item = await new PortfolioItem().fill({ ...data, creatorId: profile.id, position }).save()
+        const item = await new PortfolioItem().fill({ ...data, providerId: profile.id, position }).save()
         await recordActivity({
             userId: this.userId(),
             type: 'PORTFOLIO_ADDED',
@@ -63,11 +63,11 @@ export default class PortfolioController extends BaseController {
         return this.ctx.res.status(204).send()
     }
 
-    /** Reorder the creator's portfolio to match the given id order. */
+    /** Reorder the tailor's portfolio to match the given id order. */
     async reorder () {
         const profile = await this.profile()
         const { order } = await this.validate({ order: ['required', 'array'] })
-        const owned = new Set((await PortfolioItem.query().where({ creatorId: profile.id }).get()).all().map(item => item.id))
+        const owned = new Set((await PortfolioItem.query().where({ providerId: profile.id }).get()).all().map(item => item.id))
 
         await PortfolioItem.transaction(async () => {
             let position = 0
@@ -78,7 +78,7 @@ export default class PortfolioController extends BaseController {
         })
 
         const items = await PortfolioItem.query()
-            .where({ creatorId: profile.id })
+            .where({ providerId: profile.id })
             .orderBy([{ position: 'asc' }, { id: 'asc' }])
             .get()
 
@@ -95,9 +95,9 @@ export default class PortfolioController extends BaseController {
         })
     }
 
-    private async profile (): Promise<CreatorProfile> {
-        const profile = await CreatorProfile.query().where({ userId: this.userId() }).first()
-        if (!profile) throw new RequestException('A creator profile is required', 403)
+    private async profile (): Promise<TailorProfile> {
+        const profile = await TailorProfile.query().where({ userId: this.userId() }).first()
+        if (!profile) throw new RequestException('A tailor profile is required', 403)
 
         return profile
     }
@@ -105,7 +105,7 @@ export default class PortfolioController extends BaseController {
     private async ownedItem (): Promise<PortfolioItem> {
         const profile = await this.profile()
         const item = await PortfolioItem.query()
-            .where({ id: String(this.params.portfolioItem), creatorId: profile.id })
+            .where({ id: String(this.params.portfolioItem), providerId: profile.id })
             .first()
         if (!item) throw new RequestException('Portfolio item not found', 404)
 

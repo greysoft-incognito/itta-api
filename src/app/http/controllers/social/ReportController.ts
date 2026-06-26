@@ -4,7 +4,7 @@ import ReportResource from 'src/app/http/resources/ReportResource'
 import { Report } from '@app/models/Report'
 import { perPage } from '@arkstack/common'
 
-const TARGET_TYPES = ['creator', 'client', 'sew-post', 'review']
+const TARGET_TYPES = ['tailor', 'client', 'sew-post', 'review']
 const REASONS = ['spam', 'inappropriate', 'scam', 'harassment', 'counterfeit', 'other']
 
 /**

@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const listingIds: string[] = []
 
-async function user (role: 'client' | 'creator') {
+async function user (role: 'client' | 'tailor') {
     const model = await new User().fill({
         firstName: 'Shop', lastName: role, email: `shop-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -56,8 +56,8 @@ describe('Marketplace checkout HTTP', () => {
 
     it('creates one order per seller with lines and validates stock + address', async () => {
         const buyer = await user('client')
-        const sellerA = await user('creator')
-        const sellerB = await user('creator')
+        const sellerA = await user('tailor')
+        const sellerB = await user('tailor')
         const token = (await auth.create(buyer)).token
 
         const a = await listing(sellerA.id, 'ready-made', 5000, 5)
@@ -93,22 +93,22 @@ describe('Marketplace checkout HTTP', () => {
         expect(orderB.total).toBe(3000)
     })
 
-    it('accepts fabric ship-to-creator without a buyer address', async () => {
-        const { CreatorProfile } = await import('src/app/models/CreatorProfile')
+    it('accepts fabric ship-to-tailor without a buyer address', async () => {
+        const { TailorProfile } = await import('src/app/models/TailorProfile')
         const buyer = await user('client')
-        const seller = await user('creator')
-        const dest = await user('creator')
-        const destProfile = await new CreatorProfile().fill({ userId: dest.id, specialisms: [], rating: 0 }).save()
+        const seller = await user('tailor')
+        const dest = await user('tailor')
+        const destProfile = await new TailorProfile().fill({ userId: dest.id, specialisms: [], rating: 0 }).save()
         const token = (await auth.create(buyer)).token
         const item = await listing(seller.id, 'accessory', 4000, null)
 
         const checkout = await apiRequest(app).post('/api/checkout').auth(token).send({
-            shipToCreatorId: destProfile.id,
+            shipToProviderId: destProfile.id,
             items: [{ listingId: item.listingId, quantity: 1 }],
         })
         expect([200, 201]).toContain(checkout.status)
-        expect(checkout.body.data[0].shipToCreatorId).toBe(destProfile.id)
+        expect(checkout.body.data[0].shipToProviderId).toBe(destProfile.id)
 
-        await CreatorProfile.query().where({ id: destProfile.id }).delete()
+        await TailorProfile.query().where({ id: destProfile.id }).delete()
     })
 })

@@ -1,6 +1,6 @@
 import { CastMap, Model } from 'arkormx'
 
-export type DisputeParty = 'client' | 'creator' | 'admin'
+export type DisputeParty = 'client' | 'provider' | 'admin'
 
 /**
  * DisputeMessage

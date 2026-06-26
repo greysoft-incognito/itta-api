@@ -9,7 +9,7 @@ export default class PortfolioResource extends Resource {
     data () {
         return {
             id: this.id,
-            creatorId: this.creatorId,
+            providerId: this.providerId,
             swatch: this.swatch ?? null,
             imageUrl: this.imageUrl ?? null,
             caption: this.caption ?? null,

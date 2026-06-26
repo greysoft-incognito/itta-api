@@ -1,13 +1,13 @@
-import CreatorInboxController from 'src/app/http/controllers/work/CreatorInboxController'
+import TailorInboxController from 'src/app/http/controllers/work/TailorInboxController'
 import DirectSewRequestController from 'src/app/http/controllers/work/DirectSewRequestController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from '@arkstack/driver-express/middlewares'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 const client = [auth, requireRole('client')]
-const creator = [auth, requireRole('creator')]
+const tailor = [auth, requireRole('tailor')]
 
-// Client side: create and manage direct sew requests to a creator.
+// Client side: create and manage direct sew requests to a tailor.
 Router.middleware(client, () => {
   Router.get('/sew-requests', [DirectSewRequestController, 'index'])
   Router.post('/sew-requests', [DirectSewRequestController, 'create'])
@@ -15,11 +15,11 @@ Router.middleware(client, () => {
   Router.get('/sew-requests/:directSewRequest', [DirectSewRequestController, 'show'])
 })
 
-// Creator side: inbox of incoming requests with accept/decline/reply.
-Router.middleware(creator, () => {
-  Router.get('/creator/inbox', [CreatorInboxController, 'index'])
-  Router.patch('/creator/inbox/:directSewRequest/accept', [CreatorInboxController, 'accept'])
-  Router.patch('/creator/inbox/:directSewRequest/decline', [CreatorInboxController, 'decline'])
-  Router.patch('/creator/inbox/:directSewRequest/reply', [CreatorInboxController, 'reply'])
-  Router.get('/creator/inbox/:directSewRequest', [CreatorInboxController, 'show'])
+// Tailor side: inbox of incoming requests with accept/decline/reply.
+Router.middleware(tailor, () => {
+  Router.get('/tailor/inbox', [TailorInboxController, 'index'])
+  Router.patch('/tailor/inbox/:directSewRequest/accept', [TailorInboxController, 'accept'])
+  Router.patch('/tailor/inbox/:directSewRequest/decline', [TailorInboxController, 'decline'])
+  Router.patch('/tailor/inbox/:directSewRequest/reply', [TailorInboxController, 'reply'])
+  Router.get('/tailor/inbox/:directSewRequest', [TailorInboxController, 'show'])
 })

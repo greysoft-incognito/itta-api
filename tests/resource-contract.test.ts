@@ -4,7 +4,7 @@ import ActivityResource from 'src/app/http/resources/ActivityResource'
 import AuthUserDataResource from 'src/app/http/resources/AuthUserDataResource'
 import BidResource from 'src/app/http/resources/BidResource'
 import ClientProfileResource from 'src/app/http/resources/ClientProfileResource'
-import CreatorProfileResource from 'src/app/http/resources/CreatorProfileResource'
+import TailorProfileResource from 'src/app/http/resources/TailorProfileResource'
 import DesignResource from 'src/app/http/resources/DesignResource'
 import FabricResource from 'src/app/http/resources/FabricResource'
 import JobResource from 'src/app/http/resources/JobResource'
@@ -58,8 +58,8 @@ describe('Phase 0 resource contracts', () => {
         ['bid', BidResource, {
             id: 'bid-1',
             requestId: 'request-1',
-            creatorId: 'creator-1',
-            creatorName: 'Tola',
+            providerId: 'tailor-1',
+            providerName: 'Tola',
             amount: 25000,
             durationDays: 7,
             viewedByClient: 1,
@@ -75,8 +75,8 @@ describe('Phase 0 resource contracts', () => {
             createdAt: timestamp,
             updatedAt: timestamp,
         }],
-        ['creatorProfile', CreatorProfileResource, {
-            id: 'creator-1',
+        ['tailorProfile', TailorProfileResource, {
+            id: 'tailor-1',
             userId: 'user-2',
             name: 'Tola',
             email: 'tola@example.com',
@@ -130,7 +130,7 @@ describe('Phase 0 resource contracts', () => {
             id: 'notification-1',
             userId: 'user-1',
             title: 'Bid received',
-            description: 'A creator submitted a bid.',
+            description: 'A tailor submitted a bid.',
             readAt: timestamp,
             createdAt: timestamp,
             updatedAt: timestamp,
@@ -152,8 +152,8 @@ describe('Phase 0 resource contracts', () => {
     })
 
     it('normalizes JSON, booleans, and missing optional values', () => {
-        const creator = new CreatorProfileResource({
-            id: 'creator-1',
+        const tailor = new TailorProfileResource({
+            id: 'tailor-1',
             userId: 'user-2',
             name: 'Tola',
             email: 'tola@example.com',
@@ -175,9 +175,9 @@ describe('Phase 0 resource contracts', () => {
             getAttribute: () => ({ fashionId: { value: 1 } })
         }).data()
 
-        expect(creator.specialisms).toEqual(['Agbada'])
-        expect(creator.verified).toBe(false)
-        expect(creator.avatarUrl).toBeNull()
+        expect(tailor.specialisms).toEqual(['Agbada'])
+        expect(tailor.verified).toBe(false)
+        expect(tailor.avatarUrl).toBeNull()
         expect(design.sizes).toEqual([])
         expect(design.images).toEqual([])
         expect(design.bookmarked).toBe(true)

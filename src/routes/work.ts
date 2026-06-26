@@ -14,7 +14,7 @@ import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 const client = [auth, requireRole('client')]
-const creator = [auth, requireRole('creator')]
+const tailor = [auth, requireRole('tailor')]
 
 // Public sew posts. Static/`mine` routes precede `:sewRequest` so they are not
 // captured as a post id.
@@ -28,10 +28,10 @@ Router.middleware(client, () => {
 })
 Router.get('/sew-posts/:sewRequest', [SewRequestController, 'show'], [optionalAuth])
 
-// Bids: post-scoped listing/placing, plus owner/creator commands.
+// Bids: post-scoped listing/placing, plus owner/tailor commands.
 Router.get('/me/shortlisted-bids', [BidController, 'shortlisted'], client)
 Router.get('/sew-posts/:sewRequest/bids', [BidController, 'index'], [auth])
-Router.post('/sew-posts/:sewRequest/bids', [BidController, 'create'], creator)
+Router.post('/sew-posts/:sewRequest/bids', [BidController, 'create'], tailor)
 Router.middleware([auth], () => {
   Router.patch('/bids/:bid/shortlist', [BidController, 'shortlist'])
   Router.patch('/bids/:bid/viewed', [BidController, 'markViewed'])
@@ -65,7 +65,7 @@ Router.post('/admin/media/sweep', [MaintenanceController, 'sweepMedia'], [auth, 
 Router.post('/admin/subscriptions/sweep', [MaintenanceController, 'sweepSubscriptions'], [auth, adminHost(), requirePermission('maintenance.run')])
 
 // Order reviews + dashboard.
-Router.get('/creators/:creator/reviews', [ReviewController, 'forCreator'], [optionalAuth])
+Router.get('/tailors/:tailor/reviews', [ReviewController, 'forTailor'], [optionalAuth])
 Router.middleware([auth], () => {
   Router.patch('/reviews/:orderReview/reply', [ReviewController, 'reply'])
   Router.get('/dashboard', [DashboardController, 'show'])

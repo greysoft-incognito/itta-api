@@ -21,7 +21,7 @@ export class Dispute extends Model {
 
     declare id: string
     declare orderId: string
-    declare openedBy: 'client' | 'creator'
+    declare openedBy: 'client' | 'provider'
     declare openedById: string
     declare category: DisputeCategory
     declare status: DisputeStatus

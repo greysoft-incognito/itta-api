@@ -32,7 +32,7 @@ export default class MessageController extends BaseController {
 
         const threads = await Conversation.query()
             .when(role === 'client', q => q.where({ clientId: userId }))
-            .when(role === 'creator', q => q.where({ creatorId: userId }))
+            .when(role === 'tailor', q => q.where({ providerId: userId }))
             .orderBy([{ lastMessageAt: 'desc' }, { id: 'desc' }])
             .scope('withCounts', userId)
             .scope('withLastMessage')
@@ -160,14 +160,14 @@ export default class MessageController extends BaseController {
     }
 
     private async markRead (conversation: Conversation, role: ParticipantRole) {
-        const field = role === 'client' ? 'clientLastReadAt' : 'creatorLastReadAt'
+        const field = role === 'client' ? 'clientLastReadAt' : 'providerLastReadAt'
         await conversation.fill({ [field]: new Date() }).save()
 
         return { status: 'success', message: 'Marked read', code: 200, data: { unread: 0 } }
     }
 
     private async notifyRecipient (conversation: Conversation, senderRole: ParticipantRole, body: string): Promise<void> {
-        const recipientId = senderRole === 'client' ? conversation.creatorId : conversation.clientId
+        const recipientId = senderRole === 'client' ? conversation.providerId : conversation.clientId
 
         // Each message is a distinct event, so no dedupe key.
         await notify({

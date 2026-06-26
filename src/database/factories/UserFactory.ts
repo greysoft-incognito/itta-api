@@ -12,7 +12,7 @@ export class UserFactory extends ModelFactory<User> {
             lastName: faker.person.lastName(),
             email: faker.internet.email(),
             phone: faker.phone.number({ style: 'international' }),
-            role: faker.helpers.arrayElement(['client', 'creator']),
+            role: faker.helpers.arrayElement(['client', 'tailor']),
             password: await Hash.make('password'),
         }
     }

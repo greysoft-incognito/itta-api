@@ -4,7 +4,7 @@ import AdminUserDetailResource from 'src/app/http/resources/AdminUserDetailResou
 import AdminUserResource from 'src/app/http/resources/AdminUserResource'
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { Dispute } from '@app/models/Dispute'
 import { Entitlement } from '@app/models/Entitlement'
 import { MarketListing } from '@app/models/MarketListing'
@@ -47,14 +47,14 @@ export default class AdminUsersController extends BaseController {
         return new AdminUserCollection(paginator).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
-    /** Attach each user's profile avatar (client or creator) for the directory. */
+    /** Attach each user's profile avatar (client or tailor) for the directory. */
     private async hydrateAvatars (users: User[]): Promise<void> {
         const ids = users.map(u => u.id)
         if (!ids.length) return
 
         const profiles = [
             ...(await ClientProfile.query().whereIn('userId', ids).with('avatarMedia').get()).all(),
-            ...(await CreatorProfile.query().whereIn('userId', ids).with('avatarMedia').get()).all(),
+            ...(await TailorProfile.query().whereIn('userId', ids).with('avatarMedia').get()).all(),
         ]
         const avatarOf = new Map<string, string>()
         for (const profile of profiles) {
@@ -67,32 +67,32 @@ export default class AdminUsersController extends BaseController {
 
     /**
      * A single account with its profiles (a user may hold both a client and a
-     * creator account — multi-account), entitlements, suspension state, and the
+     * tailor account — multi-account), entitlements, suspension state, and the
      * content they created / are associated with (support tickets, disputes,
      * listings).
      */
     async show () {
         const user = await this.resolveUser()
 
-        // Both profiles — multi-account: a user can be a client and a creator.
+        // Both profiles — multi-account: a user can be a client and a tailor.
         const client = await ClientProfile.query().where({ userId: user.id }).with('avatarMedia').first()
-        const creator = await CreatorProfile.query().where({ userId: user.id }).with('avatarMedia').first()
+        const tailor = await TailorProfile.query().where({ userId: user.id }).with('avatarMedia').first()
 
         const accounts: Array<Record<string, unknown>> = []
         if (client) {
             accounts.push({ type: 'client', id: client.id, avatarUrl: avatarUrlOf(client) })
         }
-        if (creator) {
+        if (tailor) {
             accounts.push({
-                type: 'creator',
-                id: creator.id,
-                avatarUrl: avatarUrlOf(creator),
-                rating: Number(creator.getAttribute('rating') ?? 0),
-                specialisms: (creator.getAttribute('specialisms') ?? []) as unknown,
+                type: 'tailor',
+                id: tailor.id,
+                avatarUrl: avatarUrlOf(tailor),
+                rating: Number(tailor.getAttribute('rating') ?? 0),
+                specialisms: (tailor.getAttribute('specialisms') ?? []) as unknown,
             })
         }
 
-        const primary = user.role === 'creator' ? (creator ?? client) : (client ?? creator)
+        const primary = user.role === 'tailor' ? (tailor ?? client) : (client ?? tailor)
         const profileIds = accounts.map(a => String(a.id))
 
         const entitlements = (await Entitlement.query().where({ userId: user.id }).get()).all()

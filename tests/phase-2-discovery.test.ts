@@ -32,7 +32,7 @@ describe('Phase 2 discovery contracts', () => {
         const data = new DesignResource({
             id: 'design-1',
             fashionId: 'ITT-D-1A2B3C4D5E',
-            userId: 'creator-1',
+            userId: 'tailor-1',
             catalogId: 'catalog-1',
             designerName: 'Esther Adebayo',
             title: 'Ankara Suit Jacket',
@@ -51,8 +51,8 @@ describe('Phase 2 discovery contracts', () => {
         }).data()
 
         expect(data.fashionId).toBe('ITT-D-1A2B3C4D5E')
-        expect(data.creatorId).toBe('creator-1')
-        expect(data.creatorName).toBe('Esther Adebayo')
+        expect(data.providerId).toBe('tailor-1')
+        expect(data.providerName).toBe('Esther Adebayo')
         expect(data.catalogId).toBe('catalog-1')
         expect(data.soldCount).toBe(128)
         expect(data.reviewCount).toBe(85)
@@ -97,7 +97,7 @@ describe('Phase 2 discovery contracts', () => {
         const data = new CatalogResource({
             id: 'catalog-1',
             fashionId: 'ITT-C-1122334455',
-            userId: 'creator-1',
+            userId: 'tailor-1',
             name: 'Esther Adebayo Signature',
             visibility: 'public',
             designsCount: 4,
@@ -107,7 +107,7 @@ describe('Phase 2 discovery contracts', () => {
         }).data()
 
         expect(data.fashionId).toBe('ITT-C-1122334455')
-        expect(data.creatorId).toBe('creator-1')
+        expect(data.providerId).toBe('tailor-1')
         expect(data.visibility).toBe('public')
         expect(data.designCount).toBe(4)
         expect(data.previewSwatches).toHaveLength(1)

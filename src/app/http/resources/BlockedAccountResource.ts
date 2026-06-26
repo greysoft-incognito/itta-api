@@ -9,7 +9,7 @@ export default class BlockedAccountResource extends Resource {
             id: b.id,
             userId: b.userId,
             name: b.name,
-            creatorId: b.creatorId ?? null,
+            providerId: b.providerId ?? null,
             clientId: b.clientId ?? null,
             createdAt: b.createdAt,
         }

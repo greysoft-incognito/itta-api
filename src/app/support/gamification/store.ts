@@ -4,9 +4,9 @@ import { DB } from 'arkormx'
 import { GamificationProfile as ProfileModel } from '@app/models/GamificationProfile'
 import { seedProfile } from './engine'
 
-/** Marketplace users are clients or creators; anything else (admin) plays as a client. */
+/** Marketplace users are clients or tailors; anything else (admin) plays as a client. */
 export function gamificationRole (role: string | null | undefined): GamificationRole {
-    return role === 'creator' ? 'creator' : 'client'
+    return role === 'tailor' ? 'tailor' : 'client'
 }
 
 function rowFrom (profile: GamificationProfile) {

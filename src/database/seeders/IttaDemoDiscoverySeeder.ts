@@ -2,7 +2,7 @@ import { Accessory } from 'src/app/models/Accessory'
 import { AccessoryFactory } from '../factories/AccessoryFactory'
 import { Catalog } from 'src/app/models/Catalog'
 import { CatalogFactory } from '../factories/CatalogFactory'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Design } from 'src/app/models/Design'
 import { DesignFactory } from '../factories/DesignFactory'
 import { Fabric } from 'src/app/models/Fabric'
@@ -19,10 +19,10 @@ import type { User } from 'src/app/models/User'
  *
  * Nothing about the CONTENT is hard-coded: titles, prices, images, categories,
  * descriptions etc. all come from the model factories (faker), so every fresh
- * seed produces different, realistic data. The creators are whoever the identity
+ * seed produces different, realistic data. The tailors are whoever the identity
  * seeder produced (queried by role, not by email); we just decide who owns what.
  */
-const DESIGNS_PER_CREATOR = 6
+const DESIGNS_PER_TAILOR = 6
 const FABRIC_COUNT = 8
 const READY_MADE_COUNT = 5
 const ACCESSORY_COUNT = 4
@@ -30,12 +30,12 @@ const ACCESSORY_COUNT = 4
 export class IttaDemoDiscoverySeeder extends Seeder {
     public async run (): Promise<void> {
         await Design.transaction(async () => {
-            const creators = (await CreatorProfile.query().with('user').get()).all()
-            const users = creators
+            const tailors = (await TailorProfile.query().with('user').get()).all()
+            const users = tailors
                 .map(profile => profile.getAttribute('user') as User | undefined)
                 .filter((user): user is User => Boolean(user))
 
-            // Every creator gets a signature catalog + a handful of faker designs.
+            // Every tailor gets a signature catalog + a handful of faker designs.
             for (const user of users) {
                 if (await Catalog.query().where({ userId: user.id }).first()) continue
 
@@ -46,7 +46,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 } as never)
                 await catalog.makeFashionId()
 
-                for (let i = 0; i < DESIGNS_PER_CREATOR; i++) {
+                for (let i = 0; i < DESIGNS_PER_TAILOR; i++) {
                     const design = await Design.factory<DesignFactory>().create({
                         userId: user.id,
                         catalogId: catalog.id,
@@ -56,7 +56,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
                 }
             }
 
-            // Spread the marketplace across the first few creators (one kind each).
+            // Spread the marketplace across the first few tailors (one kind each).
             const [fabricSeller, readyMadeSeller, accessorySeller] = [users[0], users[1] ?? users[0], users[2] ?? users[0]]
 
             if (fabricSeller && !(await Fabric.query().where({ userId: fabricSeller.id }).first())) {

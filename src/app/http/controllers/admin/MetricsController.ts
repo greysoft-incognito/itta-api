@@ -23,7 +23,7 @@ const n = (value: unknown): number => Number(value ?? 0)
 export default class AdminMetricsController extends BaseController {
     async overview () {
         const [
-            users, suspended, clients, creators,
+            users, suspended, clients, tailors,
             jobsActive, jobsCompleted, jobsDisputed,
             ordersPaid, ordersAwaiting, ordersRefunded,
             gmv, refundsProcessed, refundsTotal,
@@ -33,7 +33,7 @@ export default class AdminMetricsController extends BaseController {
             User.query().count().then(n),
             User.query().whereRaw('suspended_at IS NOT NULL').count().then(n),
             User.query().where({ role: 'client' }).count().then(n),
-            User.query().where({ role: 'creator' }).count().then(n),
+            User.query().where({ role: 'tailor' }).count().then(n),
             Job.query().where({ status: 'active' }).count().then(n),
             Job.query().where({ status: 'completed' }).count().then(n),
             Job.query().where({ status: 'disputed' }).count().then(n),
@@ -54,7 +54,7 @@ export default class AdminMetricsController extends BaseController {
             message: 'OK',
             code: 200,
             data: {
-                users: { total: users, suspended, clients, creators },
+                users: { total: users, suspended, clients, tailors },
                 sewOrders: { active: jobsActive, completed: jobsCompleted, disputed: jobsDisputed },
                 marketplaceOrders: { paid: ordersPaid, awaitingPayment: ordersAwaiting, refunded: ordersRefunded },
                 revenue: { gmv, refundedTotal: refundsTotal, net: gmv - refundsTotal, refundsProcessed },

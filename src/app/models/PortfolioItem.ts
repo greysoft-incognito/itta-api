@@ -3,13 +3,13 @@ import { Model } from 'arkormx'
 /**
  * PortfolioItem
  *
- * A piece in a creator's portfolio (owned by their CreatorProfile).
+ * A piece in a tailor's portfolio (owned by their TailorProfile).
  */
 export class PortfolioItem extends Model {
     protected static table = 'portfolio_items'
 
     declare id: string
-    declare creatorId: string
+    declare providerId: string
     declare swatch?: string | null
     declare imageUrl?: string | null
     declare caption?: string | null
@@ -19,7 +19,7 @@ export class PortfolioItem extends Model {
     declare updatedAt: Date
 
     protected static columns = {
-        creatorId: 'creator_id',
+        providerId: 'provider_id',
         imageUrl: 'image_url',
         garmentTag: 'garment_tag',
     }

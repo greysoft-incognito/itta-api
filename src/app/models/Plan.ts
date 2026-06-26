@@ -6,7 +6,7 @@ import { PlanFeature } from './PlanFeature'
 import { Subscription } from './Subscription'
 
 export type PlanInterval = 'monthly' | 'quarterly' | 'yearly'
-export type PlanAudience = 'client' | 'creator'
+export type PlanAudience = 'client' | 'tailor'
 export type PlanStatus = 'active' | 'inactive'
 
 /**

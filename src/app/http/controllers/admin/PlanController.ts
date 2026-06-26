@@ -8,10 +8,10 @@ import { RequestException } from '@arkstack/common'
 import { Subscription } from '@app/models/Subscription'
 import { recordAdminAction } from '@app/support/admin-audit'
 
-const AUDIENCES = ['client', 'creator']
+const AUDIENCES = ['client', 'tailor']
 const INTERVALS = ['monthly', 'quarterly', 'yearly']
 const STATUSES = ['active', 'inactive']
-const ENTITLEMENT_PLANS = ['itta_plus', 'creator_pro']
+const ENTITLEMENT_PLANS = ['itta_plus', 'tailor_pro']
 
 interface FeatureInput {
     key?: unknown

@@ -3,13 +3,13 @@ import { Resource } from 'resora'
 import { resolveFashionId } from 'src/core/utils'
 
 /**
- * CreatorInboxResource
+ * TailorInboxResource
  *
- * Creator-facing view of a direct sew request, mirroring the frontend
- * `CreatorInboxItem`: the design reference is flattened to a summary, the budget
+ * Tailor-facing view of a direct sew request, mirroring the frontend
+ * `TailorInboxItem`: the design reference is flattened to a summary, the budget
  * to a single amount, and the measurement snapshot to label + completion.
  */
-export default class CreatorInboxResource extends Resource {
+export default class TailorInboxResource extends Resource {
 
     static DAY_MS = 24 * 60 * 60 * 1000
 
@@ -30,8 +30,8 @@ export default class CreatorInboxResource extends Resource {
             measurementProfileLabel: this.snapshotLabel ?? null,
             measurementCompletion: Number(this.snapshotCompleteness ?? 0),
             notes: this.notes ?? null,
-            status: this.inboxStatus(String(this.status), this.creatorRepliedAt),
-            replyMessage: this.creatorReplyMessage ?? null,
+            status: this.inboxStatus(String(this.status), this.providerRepliedAt),
+            replyMessage: this.providerReplyMessage ?? null,
             orderId: this.orderId ?? null,
             createdAt: this.createdAt,
         }
@@ -59,10 +59,10 @@ export default class CreatorInboxResource extends Resource {
         const from = createdAt ? new Date(createdAt as string).getTime() : Date.now()
         if (Number.isNaN(target) || Number.isNaN(from)) return 0
 
-        return Math.max(0, Math.ceil((target - from) / CreatorInboxResource.DAY_MS))
+        return Math.max(0, Math.ceil((target - from) / TailorInboxResource.DAY_MS))
     }
 
-    /** Map the canonical status to the creator inbox's vocabulary. */
+    /** Map the canonical status to the tailor inbox's vocabulary. */
     inboxStatus (status: string, repliedAt: unknown): string {
         if (status === 'pending') return repliedAt ? 'replied' : 'new'
         if (status === 'cancelled') return 'declined'

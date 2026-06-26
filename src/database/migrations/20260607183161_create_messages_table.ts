@@ -1,7 +1,7 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Messages within a conversation thread, from the client or the creator, with
+ * Messages within a conversation thread, from the client or the tailor, with
  * optional photo attachments (media URLs).
  */
 export default class CreateMessagesTableMigration extends Migration {

@@ -20,20 +20,20 @@ export default class DesignResource extends Resource {
         // has Itta Plus.
         const locked = Boolean(this.locked)
 
-        // The owning creator's public handle, when `user.creatorProfile` is loaded
-        // (detail endpoints) — used to link to `/creators/@:handle`. Null on list
+        // The owning tailor's public handle, when `user.tailorProfile` is loaded
+        // (detail endpoints) — used to link to `/tailors/@:handle`. Null on list
         // endpoints that don't load the relation.
         const owner = this.resource.getAttribute?.('user') as { getAttribute?: (k: string) => any } | undefined
-        const creatorProfile = owner?.getAttribute?.('creatorProfile') as { getAttribute?: (k: string) => any, username?: string } | undefined
-        const creatorUsername = (creatorProfile?.getAttribute?.('username') ?? creatorProfile?.username ?? null) as string | null
+        const tailorProfile = owner?.getAttribute?.('tailorProfile') as { getAttribute?: (k: string) => any, username?: string } | undefined
+        const tailorUsername = (tailorProfile?.getAttribute?.('username') ?? tailorProfile?.username ?? null) as string | null
 
         return {
             id: this.id,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             catalogId: this.catalogId ?? null,
-            creatorId: this.userId,
-            creatorUsername,
-            creatorName: this.designerName ?? null,
+            providerId: this.userId,
+            tailorUsername,
+            providerName: this.designerName ?? null,
             title: this.title,
             price: this.price,
             rating: this.rating ?? null,

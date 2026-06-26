@@ -7,9 +7,9 @@ export interface CreateOrderInput {
     title: string
     price: number | null
     clientProfileId: string | null
-    creatorProfileId: string
+    tailorProfileId: string
     clientName: string | null
-    creatorName: string | null
+    providerName: string | null
     promisedDays: number
     hardStopDate?: string | null
     postId?: string | null
@@ -35,9 +35,9 @@ export async function createOrder (input: CreateOrderInput): Promise<Job> {
         postId: input.postId ?? null,
         selectedBidId: input.selectedBidId ?? null,
         clientId: input.clientProfileId,
-        creatorId: input.creatorProfileId,
+        providerId: input.tailorProfileId,
         clientName: input.clientName,
-        creatorName: input.creatorName,
+        providerName: input.providerName,
         durationDays: input.promisedDays,
         etaDays: input.promisedDays,
         startDate: startedAt,

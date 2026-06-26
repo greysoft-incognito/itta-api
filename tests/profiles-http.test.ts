@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
@@ -26,7 +26,7 @@ describe('User profiles (multi-account) HTTP', () => {
     afterEach(async () => {
         for (const id of userIds) {
             await ClientProfile.query().where({ userId: id }).delete()
-            await CreatorProfile.query().where({ userId: id }).delete()
+            await TailorProfile.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
         }
         userIds.length = 0
@@ -40,20 +40,20 @@ describe('User profiles (multi-account) HTTP', () => {
         expect(before.body.activeRole).toBe('client')
         expect(before.body.data).toHaveLength(1)
 
-        // Link a creator profile.
+        // Link a tailor profile.
         const created = await apiRequest(app).post('/api/me/profiles').auth(token)
-            .send({ role: 'creator', location: 'Lagos', specialisms: ['agbada'], startingPrice: 25000 })
+            .send({ role: 'tailor', location: 'Lagos', specialisms: ['agbada'], startingPrice: 25000 })
         expect([200, 201]).toContain(created.status)
-        expect(created.body.data).toMatchObject({ role: 'creator', specialisms: ['agbada'] })
+        expect(created.body.data).toMatchObject({ role: 'tailor', specialisms: ['agbada'] })
 
         const both = await apiRequest(app).get('/api/me/profiles').auth(token)
-        expect(both.body.data.map((p: { role: string }) => p.role).sort()).toEqual(['client', 'creator'])
+        expect(both.body.data.map((p: { role: string }) => p.role).sort()).toEqual(['client', 'tailor'])
 
         // Switch active role; a fresh request sees it (role is read per request).
-        const switched = await apiRequest(app).post('/api/me/profiles/switch').auth(token).send({ role: 'creator' })
-        expect(switched.body.data.activeRole).toBe('creator')
+        const switched = await apiRequest(app).post('/api/me/profiles/switch').auth(token).send({ role: 'tailor' })
+        expect(switched.body.data.activeRole).toBe('tailor')
         const after = await apiRequest(app).get('/api/me/profiles').auth(token)
-        expect(after.body.activeRole).toBe('creator')
+        expect(after.body.activeRole).toBe('tailor')
     })
 
     it('rejects duplicate profiles and switching to one you do not have', async () => {
@@ -63,8 +63,8 @@ describe('User profiles (multi-account) HTTP', () => {
         const dup = await apiRequest(app).post('/api/me/profiles').auth(token).send({ role: 'client' })
         expect(dup.status).toBe(409)
 
-        // No creator profile yet → switch 422.
-        const badSwitch = await apiRequest(app).post('/api/me/profiles/switch').auth(token).send({ role: 'creator' })
+        // No tailor profile yet → switch 422.
+        const badSwitch = await apiRequest(app).post('/api/me/profiles/switch').auth(token).send({ role: 'tailor' })
         expect(badSwitch.status).toBe(422)
     })
 })

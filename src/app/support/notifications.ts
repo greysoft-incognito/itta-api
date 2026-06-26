@@ -3,7 +3,7 @@ export type IconTone = 'gold' | 'teal' | 'coral' | 'navy'
 
 export type ActivityKind =
     | 'bid-received' | 'milestone-reached' | 'order-accepted' | 'order-completed'
-    | 'design-saved' | 'creator-followed' | 'post-new-bid' | 'review-published'
+    | 'design-saved' | 'tailor-followed' | 'post-new-bid' | 'review-published'
 
 /** Map a stored notification `type` to the app's notification kind. */
 export function notificationKind (type: string | null | undefined): NotificationKind {
@@ -29,19 +29,19 @@ export function iconToneFor (kind: NotificationKind): IconTone {
 export function notificationHref (meta: Record<string, unknown> | null | undefined): string | null {
     if (!meta) return null
 
-    // `side` ('client' | 'creator') is the recipient's role for this entity, set at
+    // `side` ('client' | 'provider') is the recipient's role for this entity, set at
     // record time. It picks the role-specific route; without it we emit the legacy
     // role-agnostic form and let the client map it (back-compat with old rows).
-    const side = meta.side === 'creator' ? 'creator' : meta.side === 'client' ? 'client' : null
+    const side = meta.side === 'provider' ? 'provider' : meta.side === 'client' ? 'client' : null
 
     const orderId = (meta.orderId ?? (meta.contextType === 'order' ? meta.contextId : null)) as string | null
     if (orderId) {
-        if (side === 'creator') return `/creator/jobs/${orderId}`
+        if (side === 'provider') return `/tailor/jobs/${orderId}`
         if (side === 'client') return `/client/orders/${orderId}`
         return `/orders/${orderId}`
     }
     if (meta.postId) {
-        if (side === 'creator') return `/creator/sew-posts/${meta.postId}`
+        if (side === 'provider') return `/tailor/sew-posts/${meta.postId}`
         if (side === 'client') return `/client/posts/${meta.postId}`
         return `/sew-posts/${meta.postId}`
     }
@@ -58,7 +58,7 @@ export function activityKind (type: string | null | undefined): ActivityKind {
     if (value.includes('complete')) return 'order-completed'
     if (value.includes('accept')) return 'order-accepted'
     if (value.includes('review')) return 'review-published'
-    if (value.includes('follow')) return 'creator-followed'
+    if (value.includes('follow')) return 'tailor-followed'
     if (value.includes('saved') || value.includes('design')) return 'design-saved'
 
     return 'milestone-reached'
@@ -67,7 +67,7 @@ export function activityKind (type: string | null | undefined): ActivityKind {
 const ACTIVITY_TONES: Record<string, IconTone> = {
     'bid-received': 'teal', 'post-new-bid': 'teal', 'milestone-reached': 'gold',
     'order-accepted': 'teal', 'order-completed': 'gold', 'design-saved': 'coral',
-    'creator-followed': 'navy', 'review-published': 'gold',
+    'tailor-followed': 'navy', 'review-published': 'gold',
 }
 
 export function activityTone (kind: ActivityKind): IconTone {

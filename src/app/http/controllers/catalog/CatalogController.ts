@@ -26,7 +26,7 @@ export default class CatalogController extends BaseController {
             .with('fashionId')
             .withCount('designs')
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
-            .when(this.query.creatorId, q => q.where({ userId: this.query.creatorId }))
+            .when(this.query.providerId, q => q.where({ userId: this.query.providerId }))
             .when(this.query.visibility, q => q.where({ visibility: String(this.query.visibility) }))
             .when(this.query.search, q => q.whereFullText(['name'], String(this.query.search)))
             .orderBy({ id: 'asc' })
@@ -51,7 +51,7 @@ export default class CatalogController extends BaseController {
     @Bind()
     async show (catalog: Catalog) {
         await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
-        await catalog.load(['fashionId', 'user.creatorProfile'])
+        await catalog.load(['fashionId', 'user.tailorProfile'])
 
         const locked = await this.isLocked(catalog)
         catalog.setAttribute('locked', locked)

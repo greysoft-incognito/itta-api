@@ -1,6 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { Job } from '@app/models/Job'
 
@@ -8,15 +8,15 @@ import { Job } from '@app/models/Job'
  * DashboardController
  *
  * A role-appropriate summary for the authenticated user: order/job counts plus,
- * for creators, inbox load, earnings, and reputation. Computed server-side so
+ * for tailors, inbox load, earnings, and reputation. Computed server-side so
  * the app no longer derives these from full list payloads.
  */
 export default class DashboardController extends BaseController {
     async show () {
         const user = this.ctx.req.user!
 
-        return user.role === 'creator'
-            ? this.creatorDashboard(user.id)
+        return user.role === 'tailor'
+            ? this.tailorDashboard(user.id)
             : this.clientDashboard(user.id)
     }
 
@@ -36,13 +36,13 @@ export default class DashboardController extends BaseController {
         }
     }
 
-    private async creatorDashboard (userId: string) {
-        const profile = await CreatorProfile.query().where({ userId }).first()
-        const active = profile ? Number(await Job.query().where({ creatorId: profile.id, status: 'active' }).count()) : 0
+    private async tailorDashboard (userId: string) {
+        const profile = await TailorProfile.query().where({ userId }).first()
+        const active = profile ? Number(await Job.query().where({ providerId: profile.id, status: 'active' }).count()) : 0
         const completedOrders = profile
-            ? (await Job.query().where({ creatorId: profile.id, status: 'completed' }).get()).all()
+            ? (await Job.query().where({ providerId: profile.id, status: 'completed' }).get()).all()
             : []
-        const newRequests = Number(await DirectSewRequest.query().where({ creatorId: userId, status: 'pending' }).count())
+        const newRequests = Number(await DirectSewRequest.query().where({ providerId: userId, status: 'pending' }).count())
         const earnings = completedOrders.reduce((total, order) => total + Number(order.price ?? 0), 0)
 
         return {
@@ -50,7 +50,7 @@ export default class DashboardController extends BaseController {
             message: 'OK',
             code: 200,
             data: {
-                role: 'creator',
+                role: 'tailor',
                 jobs: { active, completed: completedOrders.length, total: active + completedOrders.length },
                 newRequests,
                 earnings,

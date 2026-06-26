@@ -2,7 +2,7 @@ import { DesignReference, DirectSewRequest } from '@app/models/DirectSewRequest'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { Design } from '@app/models/Design'
 import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestCollection'
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
@@ -14,15 +14,15 @@ import { completenessOf } from 'src/app/support/measurement-zones'
 import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
-const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'creator-sources']
+const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'provider-sources']
 const DESIGN_REFERENCE_KINDS = ['catalog', 'fashion-id', 'upload', 'description']
 
 /**
  * DirectSewRequestController
  *
- * Client side of direct (creator-targeted) sew requests: create with a captured
+ * Client side of direct (tailor-targeted) sew requests: create with a captured
  * measurement snapshot, list/inspect one's own requests, and cancel a pending
- * one. Referenced creators, designs, and measurement profiles are validated for
+ * one. Referenced tailors, designs, and measurement profiles are validated for
  * existence and visibility to the requesting client.
  */
 export default class DirectSewRequestController extends BaseController {
@@ -53,7 +53,7 @@ export default class DirectSewRequestController extends BaseController {
     /** Create a request, snapshotting the client's measurement profile. */
     async create () {
         const data = await this.validate({
-            creatorId: ['required', 'string'],
+            providerId: ['required', 'string'],
             designReference: ['required', 'object'],
             measurementProfileId: ['nullable', 'string'],
             fabricHandling: ['required', `in:${FABRIC_HANDLING.join(',')}`],
@@ -63,17 +63,17 @@ export default class DirectSewRequestController extends BaseController {
         })
         const clientId = this.userId()
 
-        // The client sends the creator-profile id (the app's "creator id"); the
-        // request is stored against — and the inbox queries by — the creator's
+        // The client sends the tailor-profile id (the app's "tailor id"); the
+        // request is stored against — and the inbox queries by — the tailor's
         // user id, so resolve it here.
-        const creatorUserId = await this.resolveCreatorUserId(data.creatorId)
-        // Can't request from your own creator account (same person's two profiles).
-        if (creatorUserId === clientId) {
-            throw new RequestException('You cannot send a request to your own creator account', 422)
+        const providerUserId = await this.resolveProviderUserId(data.providerId)
+        // Can't request from your own tailor account (same person's two profiles).
+        if (providerUserId === clientId) {
+            throw new RequestException('You cannot send a request to your own tailor account', 422)
         }
-        // A block in either direction makes the creator unreachable.
-        if (await Block.blockedBetween(clientId, creatorUserId)) {
-            throw new RequestException('This creator is unavailable', 422)
+        // A block in either direction makes the tailor unreachable.
+        if (await Block.blockedBetween(clientId, providerUserId)) {
+            throw new RequestException('This tailor is unavailable', 422)
         }
         const designReference = this.parseDesignReference(data.designReference as Record<string, unknown>)
         await this.assertDesignVisible(designReference)
@@ -82,7 +82,7 @@ export default class DirectSewRequestController extends BaseController {
 
         const request = await new DirectSewRequest().fill({
             clientId,
-            creatorId: creatorUserId,
+            providerId: providerUserId,
             designReference,
             measurementProfileId: profile?.id ?? null,
             snapshotLabel: profile?.label ?? null,
@@ -98,9 +98,9 @@ export default class DirectSewRequestController extends BaseController {
 
         await request.load('fashionId')
 
-        // Let the targeted creator know a request is waiting in their inbox.
+        // Let the targeted tailor know a request is waiting in their inbox.
         await notify({
-            userId: creatorUserId,
+            userId: providerUserId,
             type: 'REQUEST_NEW',
             title: 'New sew request',
             description: 'A client sent you a direct sew request.',
@@ -138,10 +138,10 @@ export default class DirectSewRequestController extends BaseController {
         return this.ctx.req.user!.id
     }
 
-    /** Resolve a creator-profile id to the owning user id (the stored creatorId). */
-    private async resolveCreatorUserId (creatorProfileId: string): Promise<string> {
-        const profile = await CreatorProfile.query().where({ id: creatorProfileId }).first()
-        if (!profile) throw new RequestException('The selected creator is unavailable', 422)
+    /** Resolve a tailor-profile id to the owning user id (the stored providerId). */
+    private async resolveProviderUserId (tailorProfileId: string): Promise<string> {
+        const profile = await TailorProfile.query().where({ id: tailorProfileId }).first()
+        if (!profile) throw new RequestException('The selected tailor is unavailable', 422)
 
         return String(profile.getAttribute('userId'))
     }

@@ -9,7 +9,7 @@ export type ConversationContext = 'order' | 'bid'
 /**
  * Conversation
  *
- * A two-party thread between a client and a creator, scoped to an order or a bid
+ * A two-party thread between a client and a tailor, scoped to an order or a bid
  * context. Per-participant `*LastReadAt` marks drive unread counts.
  */
 export class Conversation extends Model {
@@ -19,9 +19,9 @@ export class Conversation extends Model {
     declare contextType: ConversationContext
     declare contextId: string
     declare clientId: string
-    declare creatorId: string
+    declare providerId: string
     declare clientLastReadAt?: Date | string | null
-    declare creatorLastReadAt?: Date | string | null
+    declare providerLastReadAt?: Date | string | null
     declare lastMessageAt?: Date | string | null
     declare createdAt: Date
     declare updatedAt: Date
@@ -31,9 +31,9 @@ export class Conversation extends Model {
         contextType: 'context_type',
         contextId: 'context_id',
         clientId: 'client_id',
-        creatorId: 'creator_id',
+        providerId: 'provider_id',
         clientLastReadAt: 'client_last_read_at',
-        creatorLastReadAt: 'creator_last_read_at',
+        providerLastReadAt: 'provider_last_read_at',
         lastMessageAt: 'last_message_at',
         unreadCount: 'unread_count'
     }
@@ -53,8 +53,8 @@ export class Conversation extends Model {
         return this.belongsTo(User, 'clientId', 'id')
     }
 
-    creator () {
-        return this.belongsTo(User, 'creatorId', 'id')
+    provider () {
+        return this.belongsTo(User, 'providerId', 'id')
     }
 
     scopeWithCounts (query: QueryBuilder<this>, userId: string) {
@@ -62,8 +62,8 @@ export class Conversation extends Model {
             'messages as unread_count': (q) => {
                 q.whereRaw(`
                     messages.from_role = CASE
-                        WHEN conversations.client_id = ? THEN 'creator'
-                        WHEN conversations.creator_id = ? THEN 'client'
+                        WHEN conversations.client_id = ? THEN 'provider'
+                        WHEN conversations.provider_id = ? THEN 'client'
                     END
                 `, [userId, userId]
                 ).whereRaw(`
@@ -71,7 +71,7 @@ export class Conversation extends Model {
                     (
                         CASE
                             WHEN conversations.client_id = ? THEN conversations.client_last_read_at
-                            WHEN conversations.creator_id = ? THEN conversations.creator_last_read_at
+                            WHEN conversations.provider_id = ? THEN conversations.provider_last_read_at
                         END
                     )::timestamp,
                     '1970-01-01'::timestamp

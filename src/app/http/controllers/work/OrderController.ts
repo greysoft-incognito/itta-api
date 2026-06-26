@@ -1,8 +1,8 @@
-import { CREATOR_ADVANCEABLE, DELIVERED_STAGE, REVIEW_STAGE, stageIndex } from 'src/app/support/orders'
+import { PROVIDER_ADVANCEABLE, DELIVERED_STAGE, REVIEW_STAGE, stageIndex } from 'src/app/support/orders'
 
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { CreatorProfile } from '@app/models/CreatorProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { Job } from '@app/models/Job'
 import OrderCollection from 'src/app/http/resources/OrderCollection'
 import { OrderMilestone } from '@app/models/OrderMilestone'
@@ -15,51 +15,51 @@ import { milestoneLabel } from 'src/app/support/orders'
 import { notify, recordActivity } from 'src/app/support/events'
 import { orderParticipantUserIds } from 'src/app/support/order-participants'
 import { perPage } from '@arkstack/common'
-import { recomputeCreatorReliability } from 'src/app/support/reliability'
+import { recomputeProviderReliability } from 'src/app/support/reliability'
 
 /**
  * OrderController
  *
  * Participant-scoped order list/detail plus the order lifecycle commands: the
- * creator advances milestones; the client confirms receipt. The order is the
+ * tailor advances milestones; the client confirms receipt. The order is the
  * canonical [[Job]].
  */
 export default class OrderController extends BaseController {
-    /** Orders the authenticated user participates in (as client or creator). */
+    /** Orders the authenticated user participates in (as client or tailor). */
     async index () {
-        const { clientProfile, creatorProfile } = await this.profiles()
-        if (!clientProfile && !creatorProfile) {
+        const { clientProfile, tailorProfile } = await this.profiles()
+        if (!clientProfile && !tailorProfile) {
             return new OrderCollection([]).additional({ status: 'success', message: 'OK', code: 200 })
         }
 
         // A user holds a single role, so exactly one of these scopes applies.
         const query = this.withRelations<Job>(Job.query())
             .when(clientProfile, q => q.where({ clientId: clientProfile!.id }))
-            .when(creatorProfile, q => q.where({ creatorId: creatorProfile!.id }))
+            .when(tailorProfile, q => q.where({ providerId: tailorProfile!.id }))
             .when(this.query.status, q => q.where({ status: String(this.query.status) }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
         const paginator = await query.paginate(perPage(this.query))
-        await this.hydrateCreatorAvatars(paginator.data.all())
+        await this.hydrateTailorAvatars(paginator.data.all())
 
         return new OrderCollection(paginator).additional({
             status: 'success', message: 'OK', code: 200,
         })
     }
 
-    /** Set each order's `creatorAvatar` from its creator profile (batched, one query). */
-    private async hydrateCreatorAvatars (orders: Job[]): Promise<void> {
-        const creatorIds = [...new Set(orders.map(order => order.creatorId).filter(Boolean) as string[])]
-        if (!creatorIds.length) return
+    /** Set each order's `tailorAvatar` from its tailor profile (batched, one query). */
+    private async hydrateTailorAvatars (orders: Job[]): Promise<void> {
+        const providerIds = [...new Set(orders.map(order => order.providerId).filter(Boolean) as string[])]
+        if (!providerIds.length) return
 
-        const profiles = (await CreatorProfile.query().whereIn('id', creatorIds).with('avatarMedia').get()).all()
+        const profiles = (await TailorProfile.query().whereIn('id', providerIds).with('avatarMedia').get()).all()
         const avatarOf = new Map(profiles.map(profile => [
             String(profile.id),
             ((profile.getAttribute('avatarMedia') as { url?: string } | null)?.url) ?? null,
         ]))
 
         for (const order of orders) {
-            order.setAttribute('creatorAvatar', order.creatorId ? (avatarOf.get(String(order.creatorId)) ?? null) : null)
+            order.setAttribute('tailorAvatar', order.providerId ? (avatarOf.get(String(order.providerId)) ?? null) : null)
         }
     }
 
@@ -70,16 +70,16 @@ export default class OrderController extends BaseController {
         return this.respond(await this.loadOrder(order))
     }
 
-    /** Advance the order to its next milestone (creator). */
+    /** Advance the order to its next milestone (tailor). */
     async advance () {
         const order = await this.resolveOrder()
-        const { creatorProfile } = await this.profiles()
-        if (!creatorProfile || order.creatorId !== creatorProfile.id) {
-            throw new RequestException('Only the assigned creator can update this order', 403)
+        const { tailorProfile } = await this.profiles()
+        if (!tailorProfile || order.providerId !== tailorProfile.id) {
+            throw new RequestException('Only the assigned tailor can update this order', 403)
         }
 
         const data = await this.validate({
-            stage: ['required', `in:${CREATOR_ADVANCEABLE.join(',')}`],
+            stage: ['required', `in:${PROVIDER_ADVANCEABLE.join(',')}`],
             note: ['nullable', 'string'],
             photos: ['nullable', 'array'],
         })
@@ -109,7 +109,7 @@ export default class OrderController extends BaseController {
         return this.respond(await this.loadOrder(order), 'Milestone updated')
     }
 
-    /** Creator advanced a milestone: credit the creator, notify the client. */
+    /** Tailor advanced a milestone: credit the tailor, notify the client. */
     private async emitMilestoneEvents (order: Job, stage: string, milestoneId: string): Promise<void> {
         const label = milestoneLabel(stage)
         await recordActivity({
@@ -118,7 +118,7 @@ export default class OrderController extends BaseController {
             title: 'Milestone updated',
             description: `You marked "${order.title}" as ${label.toLowerCase()}`,
             icon: 'progress',
-            meta: { orderId: order.id, stage, side: 'creator' },
+            meta: { orderId: order.id, stage, side: 'provider' },
             dedupeKey: `milestone:${milestoneId}`,
         })
         await awardGamification(this.ctx.req.user!.id, { type: 'milestone-updated', key: `milestone-updated:${milestoneId}` })
@@ -153,15 +153,15 @@ export default class OrderController extends BaseController {
                 await OrderMilestone.query().where({ orderId: order.id, stage: REVIEW_STAGE }).update({ reachedAt: now })
                 await order.fill({ currentStage: REVIEW_STAGE, status: 'completed' }).save()
             })
-            // Completion changes the creator's on-time record.
-            if (order.creatorId) await recomputeCreatorReliability(order.creatorId)
+            // Completion changes the tailor's on-time record.
+            if (order.providerId) await recomputeProviderReliability(order.providerId)
             await this.emitCompletionEvents(order)
         }
 
         return this.respond(await this.loadOrder(order), 'Delivery confirmed')
     }
 
-    /** Client confirmed receipt: credit + notify the creator, record for the client. */
+    /** Client confirmed receipt: credit + notify the tailor, record for the client. */
     private async emitCompletionEvents (order: Job): Promise<void> {
         await recordActivity({
             userId: this.ctx.req.user!.id,
@@ -173,15 +173,15 @@ export default class OrderController extends BaseController {
             dedupeKey: `order-completed:${order.id}`,
         })
 
-        const { creatorUserId } = await orderParticipantUserIds(order)
-        if (creatorUserId) {
-            await awardGamification(creatorUserId, { type: 'order-completed', key: `order-completed:${order.id}`, meta: { onTime: true } })
+        const { providerUserId } = await orderParticipantUserIds(order)
+        if (providerUserId) {
+            await awardGamification(providerUserId, { type: 'order-completed', key: `order-completed:${order.id}`, meta: { onTime: true } })
             await notify({
-                userId: creatorUserId,
+                userId: providerUserId,
                 type: 'ORDER_COMPLETED',
                 title: 'Order completed',
                 description: `The client confirmed receipt of "${order.title}".`,
-                meta: { orderId: order.id, side: 'creator' },
+                meta: { orderId: order.id, side: 'provider' },
                 dedupeKey: `order-completed:${order.id}`,
             })
         }
@@ -190,8 +190,8 @@ export default class OrderController extends BaseController {
     /** Cancel an active order (either participant). */
     async cancel () {
         const order = await this.resolveOrder()
-        const { clientProfile, creatorProfile } = await this.profiles()
-        if (order.clientId !== clientProfile?.id && order.creatorId !== creatorProfile?.id) {
+        const { clientProfile, tailorProfile } = await this.profiles()
+        if (order.clientId !== clientProfile?.id && order.providerId !== tailorProfile?.id) {
             throw new RequestException('You are not a participant in this order', 403)
         }
         if (order.status !== 'active') throw new RequestException('Only active orders can be cancelled', 422)
@@ -205,11 +205,11 @@ export default class OrderController extends BaseController {
     /** Notify whichever participant did not cancel the order. */
     private async emitCancellationEvents (order: Job): Promise<void> {
         const actor = this.ctx.req.user!.id
-        const { clientUserId, creatorUserId } = await orderParticipantUserIds(order)
-        const recipientId = actor === clientUserId ? creatorUserId : clientUserId
+        const { clientUserId, providerUserId } = await orderParticipantUserIds(order)
+        const recipientId = actor === clientUserId ? providerUserId : clientUserId
         if (!recipientId) return
 
-        const side = recipientId === creatorUserId ? 'creator' : 'client'
+        const side = recipientId === providerUserId ? 'provider' : 'client'
         await notify({
             userId: recipientId,
             type: 'ORDER_CANCELLED',
@@ -240,7 +240,7 @@ export default class OrderController extends BaseController {
 
         const milestones = ((order.getAttribute('milestones') as { all?: () => unknown[] })?.all?.() ?? []) as never[]
         await hydrateMedia(milestones, 'OrderMilestone', 'photos', 'photoUrls')
-        await this.hydrateCreatorAvatars([order])
+        await this.hydrateTailorAvatars([order])
 
         return order
     }
@@ -250,13 +250,13 @@ export default class OrderController extends BaseController {
 
         return {
             clientProfile: await ClientProfile.query().where({ userId }).first(),
-            creatorProfile: await CreatorProfile.query().where({ userId }).first(),
+            tailorProfile: await TailorProfile.query().where({ userId }).first(),
         }
     }
 
     private async assertParticipant (order: Job) {
-        const { clientProfile, creatorProfile } = await this.profiles()
-        if (order.clientId === clientProfile?.id || order.creatorId === creatorProfile?.id) return
+        const { clientProfile, tailorProfile } = await this.profiles()
+        if (order.clientId === clientProfile?.id || order.providerId === tailorProfile?.id) return
 
         throw new RequestException('You are not a participant in this order', 403)
     }

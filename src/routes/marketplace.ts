@@ -10,15 +10,15 @@ import { auth } from '@arkstack/driver-express/middlewares'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
-const creator = [auth, requireRole('creator')]
+const tailor = [auth, requireRole('tailor')]
 
 Router.get('/marketplace', [MarketplaceController, 'index'], [optionalAuth])
 
-// Creator listing management is mounted under a static prefix so it never
+// Tailor listing management is mounted under a static prefix so it never
 // collides with the public `GET /marketplace/:marketListing` detail route.
-Router.post('/marketplace/listings', [MarketListingController, 'create'], creator)
-Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], creator)
-Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], creator)
+Router.post('/marketplace/listings', [MarketListingController, 'create'], tailor)
+Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], tailor)
+Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], tailor)
 
 Router.get('/marketplace/:marketListing/related', [MarketplaceController, 'related'], [optionalAuth])
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
@@ -28,9 +28,9 @@ Router.apiResource('/catalogs', CatalogController, {
   middlewares: {
     index: optionalAuth,
     show: optionalAuth,
-    create: creator,
-    update: creator,
-    destroy: creator,
+    create: tailor,
+    update: tailor,
+    destroy: tailor,
   },
 })
 
@@ -43,9 +43,9 @@ Router.apiResource('/designs', DesignController, {
   middlewares: {
     index: optionalAuth,
     show: optionalAuth,
-    create: creator,
-    update: creator,
-    destroy: creator,
+    create: tailor,
+    update: tailor,
+    destroy: tailor,
   },
 })
 
@@ -53,9 +53,9 @@ Router.apiResource('/fabrics', FabricController, {
   middlewares: {
     index: optionalAuth,
     show: optionalAuth,
-    create: creator,
-    update: creator,
-    destroy: creator,
+    create: tailor,
+    update: tailor,
+    destroy: tailor,
   },
 })
 

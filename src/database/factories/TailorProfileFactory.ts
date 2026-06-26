@@ -1,9 +1,9 @@
-import { CreatorProfile } from './../../app/models/CreatorProfile'
+import { TailorProfile } from './../../app/models/TailorProfile'
 import { ModelFactory } from '@arkstack/database'
 import { fakerEN_NG as faker } from '@faker-js/faker'
 
-export class CreatorProfileFactory extends ModelFactory<CreatorProfile> {
-    protected model = CreatorProfile
+export class TailorProfileFactory extends ModelFactory<TailorProfile> {
+    protected model = TailorProfile
 
     protected definition () {
         return {

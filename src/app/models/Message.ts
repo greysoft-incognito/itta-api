@@ -13,7 +13,7 @@ export class Message extends Model {
     declare id: string
     declare conversationId: string
     declare senderId: string
-    declare fromRole: 'client' | 'creator'
+    declare fromRole: 'client' | 'provider'
     declare body: string
     declare createdAt: Date
     declare updatedAt: Date
@@ -37,13 +37,13 @@ export class Message extends Model {
     static async unreadMessageCount (userId: string): Promise<number> {
         const count = await this.query()
             .join('conversations', 'conversations.id', '=', 'messages.conversation_id')
-            .whereRaw('(conversations.client_id = ? OR conversations.creator_id = ?)', [userId, userId])
-            .whereRaw('messages.from_role = CASE WHEN conversations.client_id = ? THEN \'creator\' ELSE \'client\' END', [userId])
+            .whereRaw('(conversations.client_id = ? OR conversations.provider_id = ?)', [userId, userId])
+            .whereRaw('messages.from_role = CASE WHEN conversations.client_id = ? THEN \'provider\' ELSE \'client\' END', [userId])
             .whereRaw(`
             messages.created_at > COALESCE(
                 CASE
                     WHEN conversations.client_id = ? THEN conversations.client_last_read_at
-                    ELSE conversations.creator_last_read_at
+                    ELSE conversations.provider_last_read_at
                 END,
                 '1970-01-01'::timestamp
             )

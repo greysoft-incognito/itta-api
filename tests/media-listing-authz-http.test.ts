@@ -2,7 +2,7 @@ import { app } from 'src/core/bootstrap'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Media } from 'src/app/models/Media'
 import { Storage } from '@arkstack/filesystem'
@@ -27,15 +27,15 @@ async function makeMedia (ownerId: string): Promise<Media> {
     }).save()
 }
 
-/** A fresh creator (User + CreatorProfile) and its auth token. */
-async function makeCreator () {
+/** A fresh tailor (User + TailorProfile) and its auth token. */
+async function makeTailor () {
     const user = await new User().fill({
         firstName: 'Sec', lastName: `Maker ${randomUUID().slice(0, 8)}`,
         email: `authz-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role: 'creator',
+        password: await Hash.make('password123'), role: 'tailor',
     }).save()
     userIds.push(user.id)
-    await new CreatorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
+    await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
     const token = (await auth.create(user)).token
 
     return { user, token }
@@ -56,7 +56,7 @@ describe('media + listing authorization (security)', () => {
     })
 
     it('attaches the owner’s own media (positive control)', async () => {
-        const a = await makeCreator()
+        const a = await makeTailor()
         const media = await makeMedia(a.user.id)
 
         const res = await apiRequest(app).post('/api/designs').auth(a.token).send({
@@ -68,8 +68,8 @@ describe('media + listing authorization (security)', () => {
     })
 
     it('cannot attach another user’s upload — foreign media id is silently ignored', async () => {
-        const a = await makeCreator()
-        const b = await makeCreator()
+        const a = await makeTailor()
+        const b = await makeTailor()
         const aMedia = await makeMedia(a.user.id)
 
         // B references A's media id when creating B's own design.
@@ -84,7 +84,7 @@ describe('media + listing authorization (security)', () => {
     })
 
     it('ignores unknown media ids without error', async () => {
-        const a = await makeCreator()
+        const a = await makeTailor()
 
         const res = await apiRequest(app).post('/api/designs').auth(a.token).send({
             title: 'Ghost', price: 1000, images: [randomUUID()],
@@ -94,8 +94,8 @@ describe('media + listing authorization (security)', () => {
     })
 
     it('forbids a non-owner from updating or deleting a design (403)', async () => {
-        const a = await makeCreator()
-        const b = await makeCreator()
+        const a = await makeTailor()
+        const b = await makeTailor()
 
         const created = await apiRequest(app).post('/api/designs').auth(a.token).send({ title: 'A design', price: 1000 })
         expect(created.status, created.text).toBe(201)
@@ -113,9 +113,9 @@ describe('media + listing authorization (security)', () => {
         expect(still.body.data.title).toBe('A design')
     })
 
-    it('forbids a non-owner from updating another creator’s catalog (403)', async () => {
-        const a = await makeCreator()
-        const b = await makeCreator()
+    it('forbids a non-owner from updating another tailor’s catalog (403)', async () => {
+        const a = await makeTailor()
+        const b = await makeTailor()
 
         const created = await apiRequest(app).post('/api/catalogs').auth(a.token).send({ name: 'A catalog', visibility: 'public' })
         expect(created.status, created.text).toBe(201)

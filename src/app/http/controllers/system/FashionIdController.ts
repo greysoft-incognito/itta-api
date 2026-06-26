@@ -12,7 +12,7 @@ import MarketProductResource from 'src/app/http/resources/MarketProductResource'
 import { ReadyMadeProduct } from 'src/app/models/ReadyMadeProduct'
 import { morphToResourceType } from 'src/core/utils'
 import PublicClientProfileResource from 'src/app/http/resources/PublicClientProfileResource'
-import PublicCreatorProfileResource from 'src/app/http/resources/PublicCreatorProfileResource'
+import PublicTailorProfileResource from 'src/app/http/resources/PublicTailorProfileResource'
 import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 
@@ -36,8 +36,8 @@ export default class FashionIdController extends BaseController {
             const profile = user.getAttribute('profile')
             if (!profile) throw new RequestException('Fashion ID not found', 404)
 
-            resolvedResource = user.role === 'creator'
-                ? new PublicCreatorProfileResource(profile).data()
+            resolvedResource = user.role === 'tailor'
+                ? new PublicTailorProfileResource(profile).data()
                 : new PublicClientProfileResource(profile).data()
         } else if (resourceType === 'design') {
             const design = await Design.query().find(reservation.resourceId)

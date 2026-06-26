@@ -38,8 +38,8 @@ export function milestoneLabel (stage: string): string {
     return MILESTONE_STAGES.find(milestone => milestone.stage === stage)?.label ?? stage
 }
 
-/** The stages a creator may advance through (up to and including delivered). */
-export const CREATOR_ADVANCEABLE = MILESTONE_STAGES
+/** The stages a tailor may advance through (up to and including delivered). */
+export const PROVIDER_ADVANCEABLE = MILESTONE_STAGES
     .slice(1, stageIndex(DELIVERED_STAGE) + 1)
     .map(milestone => milestone.stage)
 
@@ -97,7 +97,7 @@ export function clampScore (score: number): number {
     return Math.max(0, Math.min(100, Math.round(score)))
 }
 
-/** Creator reliability = 100 baseline plus the sum of per-order deltas, clamped. */
+/** Tailor reliability = 100 baseline plus the sum of per-order deltas, clamped. */
 export function reliabilityFromDeltas (deltas: number[]): number {
     return clampScore(100 + deltas.reduce((total, delta) => total + delta, 0))
 }

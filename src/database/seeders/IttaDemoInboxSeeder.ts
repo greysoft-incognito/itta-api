@@ -1,5 +1,5 @@
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { DirectSewRequest } from 'src/app/models/DirectSewRequest'
 import { Measurement } from 'src/app/models/Measurement'
 import { MeasurementFactory } from '../factories/MeasurementFactory'
@@ -8,21 +8,21 @@ import type { User } from 'src/app/models/User'
 import { completenessOf } from 'src/app/support/measurement-zones'
 import { fakerEN_NG as faker } from '@faker-js/faker'
 
-const FABRIC_HANDLING = ['creator-sources', 'own-fabric', 'market-purchase'] as const
+const FABRIC_HANDLING = ['provider-sources', 'own-fabric', 'market-purchase'] as const
 const REQUEST_STATUS = ['pending', 'pending', 'accepted'] as const
 
 /**
- * Direct sew requests into a creator's inbox, each from a faker client with a
+ * Direct sew requests into a tailor's inbox, each from a faker client with a
  * measurement snapshot. Population is queried by role — no hard-coded clients.
  */
 export class IttaDemoInboxSeeder extends Seeder {
     public async run (): Promise<void> {
         const clients = (await ClientProfile.query().with('user').get()).all()
-        const creators = (await CreatorProfile.query().with('user').get()).all()
-        if (!clients.length || !creators.length) return
+        const tailors = (await TailorProfile.query().with('user').get()).all()
+        if (!clients.length || !tailors.length) return
 
-        const creator = creators[0].getAttribute('user') as User
-        if (await DirectSewRequest.query().where({ creatorId: creator.id }).first()) return
+        const tailor = tailors[0].getAttribute('user') as User
+        if (await DirectSewRequest.query().where({ providerId: tailor.id }).first()) return
 
         const requesters = faker.helpers.arrayElements(clients, Math.min(clients.length, 4))
         for (const profile of requesters) {
@@ -35,7 +35,7 @@ export class IttaDemoInboxSeeder extends Seeder {
 
             const request = await new DirectSewRequest().fill({
                 clientId: client.id,
-                creatorId: creator.id,
+                providerId: tailor.id,
                 designReference: { kind: 'description', description: faker.commerce.productDescription() },
                 measurementProfileId: measurement.getAttribute('id'),
                 snapshotLabel: measurement.getAttribute('label'),
@@ -48,7 +48,7 @@ export class IttaDemoInboxSeeder extends Seeder {
                     .toISOString().slice(0, 10),
                 notes: faker.helpers.maybe(() => faker.lorem.sentence()) ?? null,
                 status,
-                creatorRepliedAt: status === 'accepted' || faker.datatype.boolean() ? new Date() : null,
+                providerRepliedAt: status === 'accepted' || faker.datatype.boolean() ? new Date() : null,
             }).save()
 
             await request.makeFashionId()

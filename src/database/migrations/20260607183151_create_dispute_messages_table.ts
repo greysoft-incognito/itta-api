@@ -1,7 +1,7 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Messages within a dispute thread. Admin-mediated: client and creator post to
+ * Messages within a dispute thread. Admin-mediated: client and tailor post to
  * the thread, and an admin can post with a status change.
  */
 export default class CreateDisputeMessagesTableMigration extends Migration {

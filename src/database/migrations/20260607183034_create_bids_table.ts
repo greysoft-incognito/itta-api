@@ -1,9 +1,9 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Bids on public sew posts. Creator identity (name, rating, Pro state, avatar,
+ * Bids on public sew posts. Tailor identity (name, rating, Pro state, avatar,
  * portfolio swatches) is snapshotted at bid time so the bid stays evidential
- * even if the creator's profile later changes.
+ * even if the tailor's profile later changes.
  */
 export default class CreateBidsTableMigration extends Migration {
     public async up (schema: SchemaBuilder): Promise<void> {
@@ -12,14 +12,14 @@ export default class CreateBidsTableMigration extends Migration {
             table.uuid('postId').map('post_id')
                 .foreign().references('sew_requests', 'id').onDelete('cascade').as('post')
                 .inverseAlias('bids')
-            table.uuid('creatorId').map('creator_id')
-                .foreign().references('creator_profiles', 'id').onDelete('cascade')
-                .as('creator_profile').inverseAlias('bids')
+            table.uuid('providerId').map('provider_id')
+                .foreign().references('tailor_profiles', 'id').onDelete('cascade')
+                .as('tailor_profile').inverseAlias('bids')
 
-            table.string('creatorName').map('creator_name')
-            table.float('creatorRating').default(0).map('creator_rating')
-            table.boolean('creatorProSubscriber').default(false).map('creator_pro_subscriber')
-            table.string('creatorAvatarSwatch').nullable().map('creator_avatar_swatch')
+            table.string('providerName').map('provider_name')
+            table.float('providerRating').default(0).map('provider_rating')
+            table.boolean('providerProSubscriber').default(false).map('provider_pro_subscriber')
+            table.string('providerAvatarSwatch').nullable().map('provider_avatar_swatch')
             table.json('portfolioSampleSwatches').nullable().map('portfolio_sample_swatches')
 
             table.integer('amount')
@@ -30,7 +30,7 @@ export default class CreateBidsTableMigration extends Migration {
             table.timestamps()
 
             table.index(['postId', 'status'])
-            table.index(['creatorId'])
+            table.index(['providerId'])
         })
     }
 

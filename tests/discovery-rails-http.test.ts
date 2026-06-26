@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Accessory } from 'src/app/models/Accessory'
 import { Catalog } from 'src/app/models/Catalog'
-import { CreatorProfile } from 'src/app/models/CreatorProfile'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Design } from 'src/app/models/Design'
 import { Hash } from '@arkstack/common'
 import { MarketListing } from 'src/app/models/MarketListing'
@@ -14,11 +14,11 @@ import { randomUUID } from 'node:crypto'
 
 const cleanup: Array<() => Promise<unknown>> = []
 
-async function creator () {
+async function tailor () {
     const user = await new User().fill({
         firstName: 'Rail', lastName: 'Maker',
         email: `rail-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role: 'creator',
+        password: await Hash.make('password123'), role: 'tailor',
     }).save()
     cleanup.push(() => User.query().where({ id: user.id }).delete())
 
@@ -65,16 +65,16 @@ describe('Discovery rails HTTP', () => {
         }
     })
 
-    it('ranks designs sharing a catalog or creator first, excluding the design itself', async () => {
-        const owner = await creator()
-        const other = await creator()
+    it('ranks designs sharing a catalog or tailor first, excluding the design itself', async () => {
+        const owner = await tailor()
+        const other = await tailor()
         const catalog = await new Catalog().fill({ userId: owner.id, name: 'Rail Catalog', visibility: 'public' }).save()
         await catalog.makeFashionId()
         cleanup.push(() => Catalog.query().where({ id: catalog.id }).delete())
 
         const subject = await design({ userId: owner.id, catalogId: catalog.id, title: 'Subject', price: 90000 })
         const sibling = await design({ userId: owner.id, catalogId: catalog.id, title: 'Sibling', price: 90000 })
-        const sameCreator = await design({ userId: owner.id, title: 'Same Creator', price: 90000 })
+        const sameTailor = await design({ userId: owner.id, title: 'Same Tailor', price: 90000 })
         await design({ userId: other.id, title: 'Unrelated', price: 90000 })
 
         const response = await apiRequest(app).get(`/api/designs/${subject.id}/related?limit=6`)
@@ -83,22 +83,22 @@ describe('Discovery rails HTTP', () => {
         const ids = response.body.data.map((d: { id: string }) => d.id)
         expect(ids).not.toContain(subject.id)
         // the two affinity matches lead the rail
-        expect(ids.slice(0, 2).sort()).toEqual([sibling.id, sameCreator.id].sort())
+        expect(ids.slice(0, 2).sort()).toEqual([sibling.id, sameTailor.id].sort())
     })
 
-    it('ranks creators best-first for filter=top, without erroring on the order-by', async () => {
-        const a = await creator()
-        const b = await creator()
-        const hi = await new CreatorProfile().fill({
+    it('ranks tailors best-first for filter=top, without erroring on the order-by', async () => {
+        const a = await tailor()
+        const b = await tailor()
+        const hi = await new TailorProfile().fill({
             userId: a.id, specialisms: [], rating: 5, reviewCount: 9, reliabilityScore: 100,
         }).save()
-        const lo = await new CreatorProfile().fill({
+        const lo = await new TailorProfile().fill({
             userId: b.id, specialisms: [], rating: 2, reviewCount: 2, reliabilityScore: 80,
         }).save()
-        cleanup.push(() => CreatorProfile.query().where({ id: hi.id }).delete())
-        cleanup.push(() => CreatorProfile.query().where({ id: lo.id }).delete())
+        cleanup.push(() => TailorProfile.query().where({ id: hi.id }).delete())
+        cleanup.push(() => TailorProfile.query().where({ id: lo.id }).delete())
 
-        const response = await apiRequest(app).get('/api/creators?filter=top&perPage=100')
+        const response = await apiRequest(app).get('/api/tailors?filter=top&perPage=100')
         // Regression guard: ordering once referenced the `completedJobsCount`
         // withCount alias, which isn't a real column and 500'd at the SQL layer.
         expect(response.status, response.text).toBe(200)
@@ -108,14 +108,14 @@ describe('Discovery rails HTTP', () => {
         for (let i = 1; i < data.length; i++) {
             expect(data[i].rating ?? 0).toBeLessThanOrEqual(data[i - 1].rating ?? 0)
         }
-        // Our higher-rated creator outranks our lower-rated one.
+        // Our higher-rated tailor outranks our lower-rated one.
         const idx = (id: string) => data.findIndex(c => c.id === id)
         expect(idx(hi.id)).toBeGreaterThanOrEqual(0)
         expect(idx(hi.id)).toBeLessThan(idx(lo.id))
     })
 
     it('ranks marketplace products of the same kind and category first', async () => {
-        const owner = await creator()
+        const owner = await tailor()
         // A category unique to this test isolates the affinity-0 bucket from
         // seeded listings, so the same-kind+category match is the sole leader.
         const category = `rail-${randomUUID()}`

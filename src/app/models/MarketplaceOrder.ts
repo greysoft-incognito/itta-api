@@ -12,7 +12,7 @@ export type MarketplaceOrderStatus =
  * MarketplaceOrder
  *
  * A buyer's purchase from one seller. Carries the destination (a shipping
- * address, or a creator for shipped-to-creator fabric), commercial totals,
+ * address, or a tailor for shipped-to-tailor fabric), commercial totals,
  * payment reference, and fulfilment status. Distinct from the sew-job [[Job]].
  */
 export class MarketplaceOrder extends Model {
@@ -22,7 +22,7 @@ export class MarketplaceOrder extends Model {
     declare buyerId: string
     declare sellerId: string
     declare addressId?: string | null
-    declare shipToCreatorId?: string | null
+    declare shipToProviderId?: string | null
     declare sewRequestId?: string | null
     declare subtotal: number
     declare shippingFee: number
@@ -41,7 +41,7 @@ export class MarketplaceOrder extends Model {
         buyerId: 'buyer_id',
         sellerId: 'seller_id',
         addressId: 'address_id',
-        shipToCreatorId: 'ship_to_creator_id',
+        shipToProviderId: 'ship_to_provider_id',
         sewRequestId: 'sew_request_id',
         shippingFee: 'shipping_fee',
         fulfilmentStatus: 'fulfilment_status',

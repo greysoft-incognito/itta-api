@@ -4,13 +4,13 @@ import { auth } from '@arkstack/driver-express/middlewares'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
-const creator = [auth, requireRole('creator')]
+const tailor = [auth, requireRole('tailor')]
 
-// Public creator portfolio.
-Router.get('/creators/:creator/portfolio', [PortfolioController, 'index'], [optionalAuth])
+// Public tailor portfolio.
+Router.get('/tailors/:tailor/portfolio', [PortfolioController, 'index'], [optionalAuth])
 
-// Owning creator manages their own portfolio. `reorder` precedes the `:item` param.
-Router.middleware(creator, () => {
+// Owning tailor manages their own portfolio. `reorder` precedes the `:item` param.
+Router.middleware(tailor, () => {
   Router.post('/me/portfolio', [PortfolioController, 'create'])
   Router.patch('/me/portfolio/reorder', [PortfolioController, 'reorder'])
   Router.patch('/me/portfolio/:portfolioItem', [PortfolioController, 'update'])

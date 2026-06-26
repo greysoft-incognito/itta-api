@@ -22,14 +22,14 @@ describe('Marketplace HTTP', () => {
         const tag = randomUUID().slice(0, 8)
         const name = `Test Agbada ${tag}`
 
-        const creator = await new User().fill({
+        const tailor = await new User().fill({
             firstName: 'Esther',
             lastName: `Mkt${tag}`,
             email: `mkt-${tag}@example.com`,
             password: await Hash.make('password123'),
-            role: 'creator',
+            role: 'tailor',
         }).save()
-        created.userId = creator.id
+        created.userId = tailor.id
 
         const product = await new ReadyMadeProduct().fill({
             name,
@@ -44,7 +44,7 @@ describe('Marketplace HTTP', () => {
         created.productId = product.id
 
         const listing = await new MarketListing().fill({
-            userId: creator.id,
+            userId: tailor.id,
             kind: 'ready-made',
             listableType: 'ReadyMadeProduct',
             listableId: product.id,
