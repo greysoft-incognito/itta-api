@@ -3,6 +3,8 @@ import { ClientProfileFactory } from '../factories/ClientProfileFactory'
 import { Entitlement } from 'src/app/models/Entitlement'
 import { EntitlementFactory } from '../factories/EntitlementFactory'
 import { Seeder } from '@arkstack/database'
+import { SellerProfile } from 'src/app/models/SellerProfile'
+import { SellerProfileFactory } from '../factories/SellerProfileFactory'
 import { TailorProfile } from 'src/app/models/TailorProfile'
 import { TailorProfileFactory } from '../factories/TailorProfileFactory'
 import { User } from 'src/app/models/User'
@@ -28,7 +30,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
             // the factory). Showcase entitlements so the demo shows Pro/Plus state.
             const demoTailor = await this.account('tailor', 'tailor@itta.demo.ng')
             const demoClient = await this.account('client', 'client@itta.demo.ng')
-            const demoSeller = await this.account('client', 'seller@itta.demo.ng')
+            const demoSeller = await this.account('seller', 'seller@itta.demo.ng')
             const demoCurator = await this.account('client', 'curator@itta.demo.ng')
             await this.entitlement(demoTailor.id, 'tailor_pro', 'tailor')
             await this.entitlement(demoClient.id, 'itta_plus', 'client')
@@ -59,7 +61,12 @@ export class IttaDemoIdentitySeeder extends Seeder {
             if (!(await TailorProfile.query().where({ userId: user.id }).first())) {
                 await TailorProfile.factory<TailorProfileFactory>().create({ userId: user.id } as never)
             }
+        } else if (role === 'seller') {
+            if (!(await SellerProfile.query().where({ userId: user.id }).first())) {
+                await SellerProfile.factory<SellerProfileFactory>().create({ userId: user.id } as never)
+            }
         } else if (!(await ClientProfile.query().where({ userId: user.id }).first())) {
+            // client + curator (curator has no profile model yet — Phase 15) get a client profile.
             await ClientProfile.factory<ClientProfileFactory>().create({ userId: user.id } as never)
         }
 

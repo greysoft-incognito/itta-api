@@ -1,6 +1,6 @@
 import { Model } from 'arkormx'
 
-export type FollowableType = 'TailorProfile' | 'ClientProfile'
+export type FollowableType = 'TailorProfile' | 'ClientProfile' | 'SellerProfile'
 
 /**
  * Follow

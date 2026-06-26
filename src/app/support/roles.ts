@@ -5,10 +5,10 @@ export type UserRole = typeof USER_ROLES[number]
 /**
  * Roles a person can self-link and switch between from their own account. Each is
  * backed by one profile row, unique per `(user, role)` — so a person holds at most
- * one of each. `seller` joins this set in Phase 14 once `SellerProfile` exists;
- * `curator` is admin-provisioned (Phase 15), so it is intentionally not self-serve.
+ * one of each. `curator` is admin-provisioned (Phase 15), so it is intentionally
+ * not self-serve.
  */
-export const SELF_SERVE_ROLES = ['client', 'tailor'] as const
+export const SELF_SERVE_ROLES = ['client', 'tailor', 'seller'] as const
 
 export type SelfServeRole = typeof SELF_SERVE_ROLES[number]
 

@@ -3,46 +3,51 @@ import AccountProfileResource from '../../resources/AccountProfileResource'
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
+import { SellerProfile } from '@app/models/SellerProfile'
 import { RequestException } from '@arkstack/common'
 import { SELF_SERVE_ROLES } from '@app/support/roles'
 import type { SelfServeRole } from '@app/support/roles'
 import { User } from '@app/models/User'
 
 type Role = SelfServeRole
-type Profile = ClientProfile | TailorProfile
+type Profile = ClientProfile | TailorProfile | SellerProfile
 
-/** `in:` rule listing the roles a person can self-link/switch (Phase 13D). */
+/** `in:` rule listing the roles a person can self-link/switch (Phase 13D/14). */
 const SELF_SERVE_IN = `in:${SELF_SERVE_ROLES.join(',')}`
+
+/** The `User` hasOne relation method backing each self-serve role. */
+const PROFILE_RELATION: Record<Role, 'clientProfile' | 'tailorProfile' | 'sellerProfile'> = {
+    client: 'clientProfile',
+    tailor: 'tailorProfile',
+    seller: 'sellerProfile',
+}
 
 /**
  * ProfilesController
  *
  * A User (the auth identity) may own one profile per self-serve role
- * (`SELF_SERVE_ROLES` — client/tailor today; seller joins in Phase 14). Cardinality
- * is one profile per `(user, role)`, enforced by the unique `(user_id)` on each
- * profile table plus the duplicate guard in `create`. The active `role` decides
- * which profile is the runtime owner. Lists the user's profiles, creates the
- * other-role profile ("link an account"), and switches the active role. Switching
- * mutates `role`, which `requireRole` and profile resolution read — so it takes
- * effect on the next request.
+ * (`SELF_SERVE_ROLES` — client, tailor, seller). Cardinality is one profile per
+ * `(user, role)`, enforced by the unique `(user_id)` on each profile table plus the
+ * duplicate guard in `create`. The active `role` decides which profile is the
+ * runtime owner. Lists the user's profiles, creates the other-role profile ("link
+ * an account"), and switches the active role. Switching mutates `role`, which
+ * `requireRole` and profile resolution read — so it takes effect on the next request.
  */
 export default class ProfilesController extends BaseController {
     /** GET /me/profiles — the user's profiles and which one is active. */
     async index () {
-        const user = await this.user().load(['clientProfile', 'tailorProfile'])
-        const [client, tailor] = [user.getAttribute('clientProfile'), user.getAttribute('tailorProfile')]
+        const user = await this.user().load(['clientProfile', 'tailorProfile', 'sellerProfile'])
 
-        for (const [role, profile] of [['client', client], ['tailor', tailor]] as const) {
+        const profiles = SELF_SERVE_ROLES.map((role) => {
+            const profile = user.getAttribute(PROFILE_RELATION[role]) as Profile | null
             if (profile) {
                 profile.setAttribute('user', user)
                 profile.setAttribute('role', role)
             }
-        }
+            return profile
+        }).filter(Boolean) as Profile[]
 
-        return new AccountProfileCollection([
-            client!,
-            tailor!
-        ].filter(Boolean)).additional({
+        return new AccountProfileCollection(profiles).additional({
             activeRole: user.role,
             status: 'success',
             message: 'OK',
@@ -59,17 +64,26 @@ export default class ProfilesController extends BaseController {
             specialisms: ['nullable', 'array'],
             bio: ['nullable', 'string'],
             startingPrice: ['nullable', 'integer'],
+            businessName: ['nullable', 'string'],
+            categories: ['nullable', 'array'],
         })
         const role = data.role as Role
 
-        const builder = role === 'tailor' ? user.tailorProfile() : user.clientProfile()
+        const builder = user[PROFILE_RELATION[role]]()
         if (await builder.first()) throw new RequestException(`You already have a ${role} profile`, 409)
 
-        const profile = user[role === 'tailor' ? 'tailorProfile' : 'clientProfile']().with('user').make() as Profile
+        if (role === 'seller' && !String(data.businessName ?? '').trim()) {
+            throw new RequestException('A business name is required for a seller profile', 422)
+        }
+
+        const profile = user[PROFILE_RELATION[role]]().with('user').make() as Profile
         profile.fill({
             location: (data.location as string) ?? null,
             ...(role === 'tailor'
                 ? { specialisms: data.specialisms ?? null, bio: (data.bio as string) ?? null, startingPrice: (data.startingPrice as number) ?? null }
+                : {}),
+            ...(role === 'seller'
+                ? { businessName: data.businessName as string, bio: (data.bio as string) ?? null, categories: data.categories ?? null }
                 : {}),
         } as never)
         await profile.save()
@@ -90,7 +104,7 @@ export default class ProfilesController extends BaseController {
         const data = await this.validate({ role: ['required', SELF_SERVE_IN] })
         const role = data.role as Role
 
-        const builder = role === 'tailor' ? user.tailorProfile() : user.clientProfile()
+        const builder = user[PROFILE_RELATION[role]]()
         if (!(await builder.first())) throw new RequestException(`You do not have a ${role} profile`, 422)
 
         await user.fill({ role }).save()

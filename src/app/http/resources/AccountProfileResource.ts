@@ -31,6 +31,17 @@ export default class AccountProfileResource extends Resource {
             }
         }
 
+        if (role === 'seller') {
+            return {
+                ...base,
+                businessName: this.businessName ?? null,
+                bio: this.bio ?? null,
+                categories: this.categories ?? [],
+                rating: Number(this.rating ?? 0),
+                verified: !!this.verified,
+            }
+        }
+
         return base
     }
 }

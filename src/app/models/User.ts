@@ -8,6 +8,7 @@ import { UserTwoFactor } from './UserTwoFactor'
 import type { UserRole } from 'src/app/support/roles'
 import { ClientProfile } from './ClientProfile'
 import { TailorProfile } from './TailorProfile'
+import { SellerProfile } from './SellerProfile'
 import { Entitlement } from './Entitlement'
 import { Media } from './Media'
 import { Subscription } from './Subscription'
@@ -75,13 +76,14 @@ export class User extends use(HasFashionId, Model) {
      * without a dedicated profile yet — `seller` (Phase 14), `curator` (Phase 15),
      * `admin` — resolve to the client profile. Extend this map as those land.
      */
-    private static readonly PROFILE_RELATIONS: Partial<Record<UserRole, 'clientProfile' | 'tailorProfile'>> = {
+    private static readonly PROFILE_RELATIONS: Partial<Record<UserRole, 'clientProfile' | 'tailorProfile' | 'sellerProfile'>> = {
         client: 'clientProfile',
         tailor: 'tailorProfile',
+        seller: 'sellerProfile',
     }
 
     /** The profile for the user's currently active `role`. */
-    profile (): HasOneRelation<this, (TailorProfile | ClientProfile)> {
+    profile (): HasOneRelation<this, (TailorProfile | ClientProfile | SellerProfile)> {
         const relation = User.PROFILE_RELATIONS[this.role] ?? 'clientProfile'
 
         return this[relation]() as never
@@ -93,6 +95,10 @@ export class User extends use(HasFashionId, Model) {
 
     tailorProfile () {
         return this.hasOne(TailorProfile, 'userId')
+    }
+
+    sellerProfile () {
+        return this.hasOne(SellerProfile, 'userId')
     }
 
     media () {
