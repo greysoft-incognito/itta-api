@@ -28,6 +28,7 @@ export default class CreateMarketplaceOrdersTableMigration extends Migration {
             table.string('status').default('pending_payment')
             table.string('fulfilmentStatus').default('unfulfilled').map('fulfilment_status')
             table.string('paymentReference').nullable().map('payment_reference')
+            table.string('trackingNumber').nullable().map('tracking_number')
             table.string('paidAt').nullable().map('paid_at')
             table.string('shippedAt').nullable().map('shipped_at')
             table.string('deliveredAt').nullable().map('delivered_at')

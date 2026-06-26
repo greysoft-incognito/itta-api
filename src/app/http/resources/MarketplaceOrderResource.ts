@@ -43,6 +43,7 @@ export default class MarketplaceOrderResource extends Resource {
             status: this.status,
             fulfilmentStatus: this.fulfilmentStatus,
             paymentReference: this.paymentReference ?? null,
+            trackingNumber: this.trackingNumber ?? null,
             paidAt: this.paidAt ?? null,
             shippedAt: this.shippedAt ?? null,
             deliveredAt: this.deliveredAt ?? null,

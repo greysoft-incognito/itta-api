@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
 
-async function user (role: 'client' | 'tailor') {
+async function user (role: 'client' | 'tailor' | 'seller') {
     const model = await new User().fill({
         firstName: 'Ord', lastName: role, email: `ord-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -90,6 +90,44 @@ describe('Marketplace order views + fulfilment HTTP', () => {
         const types = notes.all().map(n => n.getAttribute('type'))
         expect(types).toContain('order-shipped')
         expect(types).toContain('order-delivered')
+    })
+
+    it('advances via /me/seller/orders status with tracking, filters open, and reports a summary', async () => {
+        const buyer = await user('client')
+        const seller = await user('seller')
+        const made = await order(buyer.id, seller.id, 'paid')
+        const sellerToken = (await auth.create(seller)).token
+
+        // `status=open` surfaces the paid order; detail resolves it.
+        const open = await apiRequest(app).get('/api/me/seller/orders?status=open').auth(sellerToken)
+        expect(open.body.data.some((o: { id: string }) => o.id === made.id)).toBe(true)
+        const detail = await apiRequest(app).get(`/api/me/seller/orders/${made.id}`).auth(sellerToken)
+        expect(detail.status).toBe(200)
+
+        const fulfilling = await apiRequest(app).patch(`/api/me/seller/orders/${made.id}/status`).auth(sellerToken).send({ status: 'fulfilling' })
+        expect(fulfilling.body.data.status).toBe('fulfilling')
+
+        const shipped = await apiRequest(app).patch(`/api/me/seller/orders/${made.id}/status`).auth(sellerToken).send({ status: 'shipped', trackingNumber: 'TRK-1' })
+        expect(shipped.status, shipped.text).toBe(200)
+        expect(shipped.body.data).toMatchObject({ status: 'shipped', trackingNumber: 'TRK-1' })
+
+        const delivered = await apiRequest(app).patch(`/api/me/seller/orders/${made.id}/status`).auth(sellerToken).send({ status: 'delivered' })
+        expect(delivered.body.data.status).toBe('delivered')
+
+        const summary = await apiRequest(app).get('/api/me/seller/sales/summary').auth(sellerToken)
+        expect(summary.status).toBe(200)
+        expect(summary.body.data.ordersByStatus.delivered).toBe(1)
+        expect(summary.body.data.deliveredRevenue).toBe(8000)
+    })
+
+    it('rejects an invalid /me/seller/orders transition (delivered from paid)', async () => {
+        const buyer = await user('client')
+        const seller = await user('seller')
+        const made = await order(buyer.id, seller.id, 'paid')
+        const sellerToken = (await auth.create(seller)).token
+
+        const bad = await apiRequest(app).patch(`/api/me/seller/orders/${made.id}/status`).auth(sellerToken).send({ status: 'delivered' })
+        expect(bad.status).toBe(422)
     })
 
     it('rejects fulfilment by a non-seller and out-of-order transitions', async () => {

@@ -11,14 +11,23 @@ import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 const tailor = [auth, requireRole('tailor')]
+const seller = [auth, requireRole('seller')]
 
 Router.get('/marketplace', [MarketplaceController, 'index'], [optionalAuth])
 
-// Tailor listing management is mounted under a static prefix so it never
-// collides with the public `GET /marketplace/:marketListing` detail route.
-Router.post('/marketplace/listings', [MarketListingController, 'create'], tailor)
-Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], tailor)
-Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], tailor)
+// Seller-facing listing management — `/me/seller/products` is the canonical
+// surface; `/marketplace/listings` is kept as a back-compat alias. Both are
+// owner-scoped to the authenticated seller (Phase 14B).
+Router.get('/me/seller/products', [MarketListingController, 'index'], seller)
+Router.post('/me/seller/products', [MarketListingController, 'create'], seller)
+Router.get('/me/seller/products/:marketListing', [MarketListingController, 'show'], seller)
+Router.patch('/me/seller/products/:marketListing', [MarketListingController, 'update'], seller)
+Router.delete('/me/seller/products/:marketListing', [MarketListingController, 'destroy'], seller)
+
+// Static prefix so it never collides with the public `GET /marketplace/:marketListing`.
+Router.post('/marketplace/listings', [MarketListingController, 'create'], seller)
+Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], seller)
+Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], seller)
 
 Router.get('/marketplace/:marketListing/related', [MarketplaceController, 'related'], [optionalAuth])
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
@@ -49,13 +58,14 @@ Router.apiResource('/designs', DesignController, {
   },
 })
 
+// Fabrics are marketplace goods → seller-owned (Phase 14B).
 Router.apiResource('/fabrics', FabricController, {
   middlewares: {
     index: optionalAuth,
     show: optionalAuth,
-    create: tailor,
-    update: tailor,
-    destroy: tailor,
+    create: seller,
+    update: seller,
+    destroy: seller,
   },
 })
 

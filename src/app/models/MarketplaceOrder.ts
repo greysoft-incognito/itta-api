@@ -31,6 +31,7 @@ export class MarketplaceOrder extends Model {
     declare status: MarketplaceOrderStatus
     declare fulfilmentStatus: string
     declare paymentReference?: string | null
+    declare trackingNumber?: string | null
     declare paidAt?: string | null
     declare shippedAt?: string | null
     declare deliveredAt?: string | null
@@ -46,6 +47,7 @@ export class MarketplaceOrder extends Model {
         shippingFee: 'shipping_fee',
         fulfilmentStatus: 'fulfilment_status',
         paymentReference: 'payment_reference',
+        trackingNumber: 'tracking_number',
         paidAt: 'paid_at',
         shippedAt: 'shipped_at',
         deliveredAt: 'delivered_at',

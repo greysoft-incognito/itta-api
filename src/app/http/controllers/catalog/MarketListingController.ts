@@ -2,17 +2,19 @@ import { BaseController } from '@controllers/BaseController'
 import { Accessory } from '@app/models/Accessory'
 import { Bind } from 'clear-router/decorators'
 import { MarketListing } from '@app/models/MarketListing'
+import MarketProductCollection from 'src/app/http/resources/MarketProductCollection'
 import MarketProductResource from 'src/app/http/resources/MarketProductResource'
 import { ReadyMadeProduct } from '@app/models/ReadyMadeProduct'
 import { Request } from '@arkstack/http'
 import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
+import { perPage } from '@arkstack/common'
 
 type Listable = ReadyMadeProduct | Accessory
 
 /**
- * Maps a tailor-facing `kind` to its per-kind detail model and morph type.
+ * Maps a seller-facing `kind` to its per-kind detail model and morph type.
  * `fabric` listings are managed through the fabrics endpoint, so they are
  * intentionally absent here.
  */
@@ -24,13 +26,44 @@ const KINDS = {
 /**
  * MarketListingController
  *
- * Tailor-facing CRUD over the polymorphic marketplace. A listing is two rows
- * written together: the per-kind detail (ReadyMadeProduct / Accessory) that owns
- * the product fields and Fashion ID, and the MarketListing index that points at
- * it and carries the columns the marketplace filters/sorts/searches on. The two
- * are written together and torn down together.
+ * Seller-facing CRUD over the polymorphic marketplace (mounted at
+ * `/me/seller/products`). A listing is two rows written together: the per-kind
+ * detail (ReadyMadeProduct / Accessory) that owns the product fields and Fashion
+ * ID, and the MarketListing index that points at it and carries the columns the
+ * marketplace filters/sorts/searches on. The two are written and torn down
+ * together. Ownership is the seller's `users.id` on `market_listings.user_id`.
  */
 export default class MarketListingController extends BaseController {
+    /** GET /me/seller/products — the active seller's own listings, paginated. */
+    async index () {
+        const userId = this.ctx.req.user!.id
+
+        const paginator = await MarketListing.query()
+            .where({ userId })
+            .with(['user', 'listable', 'listable.fashionId'])
+            .orderBy({ createdAt: 'desc', id: 'asc' })
+            .paginate(perPage(this.query))
+
+        return new MarketProductCollection(paginator).additional({
+            status: 'success',
+            message: 'OK',
+            code: 200,
+        })
+    }
+
+    /** GET /me/seller/products/:marketListing — one of the seller's own listings. */
+    @Bind()
+    async show (marketListing: MarketListing, req: Request<User>) {
+        assertOwner(marketListing.userId, req.user!.id)
+        await marketListing.load(['user', 'listable', 'listable.fashionId'])
+
+        return new MarketProductResource(marketListing).additional({
+            status: 'success',
+            message: 'OK',
+            code: 200,
+        })
+    }
+
     /**
      * Create a listing and its per-kind detail in one transaction.
      */

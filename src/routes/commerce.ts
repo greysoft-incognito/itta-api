@@ -44,8 +44,15 @@ Router.middleware([auth], () => {
   Router.get('/me/orders', [MarketplaceOrderController, 'mine'])
   Router.get('/me/orders/:order', [MarketplaceOrderController, 'show'])
 
-  // Seller sales + fulfilment.
+  // Seller sales + fulfilment (legacy /me/sales kept for back-compat).
   Router.get('/me/sales', [MarketplaceOrderController, 'sales'])
   Router.patch('/me/sales/:order/ship', [MarketplaceOrderController, 'ship'])
   Router.patch('/me/sales/:order/deliver', [MarketplaceOrderController, 'deliver'])
+
+  // Canonical seller fulfilment surface (Phase 14C). `summary` precedes the
+  // `:order` param so it isn't captured as an order id.
+  Router.get('/me/seller/orders', [MarketplaceOrderController, 'sales'])
+  Router.get('/me/seller/sales/summary', [MarketplaceOrderController, 'salesSummary'])
+  Router.get('/me/seller/orders/:order', [MarketplaceOrderController, 'sellerOrderShow'])
+  Router.patch('/me/seller/orders/:order/status', [MarketplaceOrderController, 'advanceStatus'])
 })
