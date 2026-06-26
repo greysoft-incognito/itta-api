@@ -12,9 +12,11 @@ export default class CreateBidsTableMigration extends Migration {
             table.uuid('postId').map('post_id')
                 .foreign().references('sew_requests', 'id').onDelete('cascade').as('post')
                 .inverseAlias('bids')
+            // Polymorphic provider: the profile that placed the bid. Defaults to
+            // TailorProfile (the only provider today); seller/curator profiles can
+            // bid once those models land. No FK — morph relations span tables.
+            table.string('providerType').default('TailorProfile').map('provider_type')
             table.uuid('providerId').map('provider_id')
-                .foreign().references('tailor_profiles', 'id').onDelete('cascade')
-                .as('tailor_profile').inverseAlias('bids')
 
             table.string('providerName').map('provider_name')
             table.float('providerRating').default(0).map('provider_rating')
@@ -30,7 +32,7 @@ export default class CreateBidsTableMigration extends Migration {
             table.timestamps()
 
             table.index(['postId', 'status'])
-            table.index(['providerId'])
+            table.index(['providerType', 'providerId'])
         })
     }
 

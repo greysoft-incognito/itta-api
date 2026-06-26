@@ -11,6 +11,7 @@ export class OrderReview extends Model {
 
     declare id: string
     declare orderId: string
+    declare providerType: string
     declare providerId: string
     declare clientName?: string | null
     declare clientInitials?: string | null
@@ -24,11 +25,17 @@ export class OrderReview extends Model {
 
     protected static columns = {
         orderId: 'order_id',
+        providerType: 'provider_type',
         providerId: 'provider_id',
         clientName: 'client_name',
         clientInitials: 'client_initials',
         garmentTag: 'garment_tag',
         takenDownAt: 'taken_down_at',
         providerReply: 'provider_reply',
+    }
+
+    /** The profile being reviewed (TailorProfile today; polymorphic). */
+    provider () {
+        return this.morphTo('provider', 'providerType', 'providerId')
     }
 }

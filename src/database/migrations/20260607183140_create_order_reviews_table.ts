@@ -12,9 +12,9 @@ export default class CreateOrderReviewsTableMigration extends Migration {
             table.uuid('orderId').map('order_id')
                 .foreign().references('jobs', 'id').onDelete('cascade').as('order')
                 .inverseAlias('review')
+            // Polymorphic provider being reviewed. Defaults to TailorProfile.
+            table.string('providerType').default('TailorProfile').map('provider_type')
             table.uuid('providerId').map('provider_id')
-                .foreign().references('tailor_profiles', 'id').onDelete('cascade')
-                .as('tailorProfile').inverseAlias('orderReviews')
 
             table.string('clientName').nullable().map('client_name')
             table.string('clientInitials').nullable().map('client_initials')
@@ -24,7 +24,7 @@ export default class CreateOrderReviewsTableMigration extends Migration {
             table.text('providerReply').nullable().map('provider_reply')
             table.timestamps()
 
-            table.index(['providerId'])
+            table.index(['providerType', 'providerId'])
             table.index(['orderId'])
         })
     }

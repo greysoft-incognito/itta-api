@@ -27,9 +27,11 @@ export default class CreateJobsTableMigration extends Migration {
             table.uuid('clientId').nullable().map('client_id')
                 .foreign().references('client_profiles', 'id').onDelete('cascade')
                 .as('client_profile').inverseAlias('jobs')
+            // Polymorphic provider (the profile fulfilling the order). Defaults to
+            // TailorProfile; seller/curator profiles can fulfil once those land.
+            table.string('providerType').nullable().default('TailorProfile').map('provider_type')
             table.uuid('providerId').nullable().map('provider_id')
-                .foreign().references('tailor_profiles', 'id').onDelete('cascade')
-                .as('tailor_profile').inverseAlias('jobs')
+            table.index(['providerType', 'providerId'])
             table.integer('durationDays').nullable().map('duration_days')
             table.string('endDate').nullable().map('end_date')
             table.json('progressUpdates').nullable().map('progress_updates')

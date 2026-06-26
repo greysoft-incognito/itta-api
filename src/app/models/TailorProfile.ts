@@ -87,7 +87,7 @@ export class TailorProfile extends use(Followable, Model) {
     }
 
     jobs () {
-        return this.hasMany(Job, 'providerId')
+        return this.morphMany(Job, 'provider', 'providerId', 'providerType')
     }
 
     kyc () {

@@ -8,9 +8,10 @@ export default class CreatePortfolioItemsTableMigration extends Migration {
     public async up (schema: SchemaBuilder): Promise<void> {
         schema.createTable('portfolio_items', (table) => {
             table.id('id', 'uuid').primary()
+            // Polymorphic provider that owns this portfolio piece. Defaults to
+            // TailorProfile; seller/curator showcases can attach once those land.
+            table.string('providerType').default('TailorProfile').map('provider_type')
             table.uuid('providerId').map('provider_id')
-                .foreign().references('tailor_profiles', 'id').onDelete('cascade')
-                .as('tailorProfile').inverseAlias('portfolioItems')
             table.string('swatch').nullable()
             table.string('imageUrl').nullable().map('image_url')
             table.text('caption').nullable()
@@ -18,7 +19,7 @@ export default class CreatePortfolioItemsTableMigration extends Migration {
             table.integer('position').default(0)
             table.timestamps('camel', 'snake')
 
-            table.index(['providerId', 'position'])
+            table.index(['providerType', 'providerId', 'position'])
         })
     }
 

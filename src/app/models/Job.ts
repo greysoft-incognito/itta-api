@@ -39,6 +39,7 @@ export class Job extends use(HasFashionId, Model) {
     declare providerName?: string
     declare selectedBidId?: string
     declare clientId?: string
+    declare providerType?: string
     declare providerId?: string
     declare durationDays?: number
     declare endDate?: string
@@ -65,5 +66,10 @@ export class Job extends use(HasFashionId, Model) {
 
     review () {
         return this.hasOne(OrderReview, 'orderId', 'id')
+    }
+
+    /** The profile fulfilling this order (TailorProfile today; polymorphic). */
+    provider () {
+        return this.morphTo('provider', 'providerType', 'providerId')
     }
 }

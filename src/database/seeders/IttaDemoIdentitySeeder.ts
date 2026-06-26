@@ -1,12 +1,13 @@
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { ClientProfileFactory } from '../factories/ClientProfileFactory'
-import { TailorProfile } from 'src/app/models/TailorProfile'
-import { TailorProfileFactory } from '../factories/TailorProfileFactory'
 import { Entitlement } from 'src/app/models/Entitlement'
 import { EntitlementFactory } from '../factories/EntitlementFactory'
 import { Seeder } from '@arkstack/database'
+import { TailorProfile } from 'src/app/models/TailorProfile'
+import { TailorProfileFactory } from '../factories/TailorProfileFactory'
 import { User } from 'src/app/models/User'
 import { UserFactory } from '../factories/UserFactory'
+import { UserRole } from 'src/app/support/roles'
 
 /**
  * The demo population. Nothing is hard-coded except the two fixed demo-login
@@ -17,19 +18,27 @@ import { UserFactory } from '../factories/UserFactory'
  */
 const TAILOR_COUNT = 6
 const CLIENT_COUNT = 6
+const SELLER_COUNT = 6
+const CURATOR_COUNT = 6
 
 export class IttaDemoIdentitySeeder extends Seeder {
-    public async run (): Promise<void> {
+    public async run(): Promise<void> {
         await User.transaction(async () => {
             // Fixed accounts for the demo-login button (password: "password", from
             // the factory). Showcase entitlements so the demo shows Pro/Plus state.
             const demoTailor = await this.account('tailor', 'tailor@itta.demo.ng')
             const demoClient = await this.account('client', 'client@itta.demo.ng')
+            const demoSeller = await this.account('client', 'seller@itta.demo.ng')
+            const demoCurator = await this.account('client', 'curator@itta.demo.ng')
             await this.entitlement(demoTailor.id, 'tailor_pro', 'tailor')
             await this.entitlement(demoClient.id, 'itta_plus', 'client')
+            await this.entitlement(demoSeller.id, 'itta_plus', 'seller')
+            await this.entitlement(demoCurator.id, 'itta_plus', 'curator')
 
             for (let i = 0; i < TAILOR_COUNT; i++) await this.account('tailor')
             for (let i = 0; i < CLIENT_COUNT; i++) await this.account('client')
+            for (let i = 0; i < SELLER_COUNT; i++) await this.account('seller')
+            for (let i = 0; i < CURATOR_COUNT; i++) await this.account('curator')
         })
     }
 
@@ -38,7 +47,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
      * pins a deterministic demo-login account; otherwise the factory generates a
      * faker identity. The factory hashes "password", so all accounts share it.
      */
-    private async account (role: 'tailor' | 'client', email?: string): Promise<User> {
+    private async account(role: UserRole, email?: string): Promise<User> {
         const existing = email ? await User.query().where({ email }).first() : null
         const user = existing ?? await User.factory<UserFactory>().create({
             role,
@@ -57,7 +66,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
         return user
     }
 
-    private async entitlement (userId: string, plan: string, audience: string): Promise<void> {
+    private async entitlement(userId: string, plan: string, audience: string): Promise<void> {
         if (await Entitlement.query().where({ userId, plan }).first()) return
 
         await Entitlement.factory<EntitlementFactory>().create({

@@ -1,7 +1,6 @@
 import { CastMap, Model } from 'arkormx'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 
-import { TailorProfile } from './TailorProfile'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { MoneyCast } from './Casts/MoneyCast'
 
@@ -19,6 +18,7 @@ export class Bid extends use(HasFashionId, Model) {
 
     declare id: string
     declare postId: string
+    declare providerType: string
     declare providerId: string
     declare providerName: string
     declare providerRating: number
@@ -35,6 +35,7 @@ export class Bid extends use(HasFashionId, Model) {
 
     protected static columns = {
         postId: 'post_id',
+        providerType: 'provider_type',
         providerId: 'provider_id',
         providerName: 'provider_name',
         providerRating: 'provider_rating',
@@ -56,7 +57,8 @@ export class Bid extends use(HasFashionId, Model) {
         callTraitMethods(Bid, 'boot')
     }
 
-    tailorProfile () {
-        return this.belongsTo(TailorProfile, 'providerId', 'id')
+    /** The profile that placed this bid (TailorProfile today; polymorphic). */
+    provider () {
+        return this.morphTo('provider', 'providerType', 'providerId')
     }
 }
