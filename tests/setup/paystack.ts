@@ -19,6 +19,8 @@ export interface PaystackStub {
         chargeAuthorization: ReturnType<typeof vi.fn>
     }
     refund: { create: ReturnType<typeof vi.fn> }
+    recipient: { create: ReturnType<typeof vi.fn> }
+    transfer: { initiate: ReturnType<typeof vi.fn> }
 }
 
 export function stubPaystack (): PaystackStub {
@@ -39,6 +41,13 @@ export function stubPaystack (): PaystackStub {
         },
         refund: {
             create: vi.fn().mockResolvedValue({ status: true, data: { status: 'pending', id: 778899, amount: 0 } }),
+        },
+        recipient: {
+            create: vi.fn().mockResolvedValue({ status: true, data: { recipient_code: 'RCP_test123' } }),
+        },
+        transfer: {
+            // `pending` so the payout settles via the transfer webhook, like production.
+            initiate: vi.fn().mockResolvedValue({ status: true, data: { transfer_code: 'TRF_test123', status: 'pending', reference: 'payout_ref_test' } }),
         },
     }
     ;(globalThis as Record<symbol, unknown>)[OVERRIDE] = stub

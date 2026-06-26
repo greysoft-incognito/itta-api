@@ -4,8 +4,10 @@ import CheckoutController from 'src/app/http/controllers/commerce/CheckoutContro
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
 import { Router } from '@arkstack/driver-express'
+import SellerPayoutController from 'src/app/http/controllers/commerce/SellerPayoutController'
 import SubscriptionController from 'src/app/http/controllers/commerce/SubscriptionController'
 import { auth } from '@arkstack/driver-express/middlewares'
+import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 // Paystack server-to-server confirmation — public, HMAC-verified in the handler.
 Router.post('/webhooks/paystack', [PaymentController, 'webhook'])
@@ -55,4 +57,13 @@ Router.middleware([auth], () => {
   Router.get('/me/seller/sales/summary', [MarketplaceOrderController, 'salesSummary'])
   Router.get('/me/seller/orders/:order', [MarketplaceOrderController, 'sellerOrderShow'])
   Router.patch('/me/seller/orders/:order/status', [MarketplaceOrderController, 'advanceStatus'])
+})
+
+// Seller payouts (Phase 14D) — earnings balance, withdrawal history/requests,
+// and one-time payout-account setup. Seller-role gated.
+Router.middleware([auth, requireRole('seller')], () => {
+  Router.get('/me/seller/balance', [SellerPayoutController, 'balance'])
+  Router.get('/me/seller/payouts', [SellerPayoutController, 'index'])
+  Router.post('/me/seller/payouts', [SellerPayoutController, 'request'])
+  Router.post('/me/seller/payout-account', [SellerPayoutController, 'setAccount'])
 })

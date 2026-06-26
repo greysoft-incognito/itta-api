@@ -28,6 +28,12 @@ export default class CreateSellerProfilesTableMigration extends Migration {
             table.integer('followerCount').default(0).map('follower_count')
             table.boolean('verified').default(false)
             table.string('onboardingCompletedAt').nullable().map('onboarding_completed_at')
+            // Payout bank details (Phase 14D). `paystackRecipientCode` is the
+            // created Paystack transfer recipient; transfers reference it.
+            table.string('bankCode').nullable().map('bank_code')
+            table.string('accountNumber').nullable().map('account_number')
+            table.string('accountName').nullable().map('account_name')
+            table.string('paystackRecipientCode').nullable().map('paystack_recipient_code')
             table.timestamps()
         })
     }

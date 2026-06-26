@@ -29,6 +29,10 @@ export class SellerProfile extends use(Followable, Model) {
     declare followerCount: number
     declare verified: boolean
     declare onboardingCompletedAt: Date | null
+    declare bankCode: string | null
+    declare accountNumber: string | null
+    declare accountName: string | null
+    declare paystackRecipientCode: string | null
     declare createdAt: Date
     declare updatedAt: Date
     protected static table = 'seller_profiles'
@@ -44,6 +48,10 @@ export class SellerProfile extends use(Followable, Model) {
         reliabilityScore: 'reliability_score',
         followerCount: 'follower_count',
         onboardingCompletedAt: 'onboarding_completed_at',
+        bankCode: 'bank_code',
+        accountNumber: 'account_number',
+        accountName: 'account_name',
+        paystackRecipientCode: 'paystack_recipient_code',
     }
 
     protected override casts: CastMap = {

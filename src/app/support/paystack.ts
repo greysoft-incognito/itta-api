@@ -188,6 +188,68 @@ export async function refundTransaction (reference: string, amountSubunit?: numb
     }
 }
 
+export interface TransferRecipientResult {
+    recipientCode: string
+    raw: Record<string, unknown>
+}
+
+/**
+ * Create (or retrieve, on a duplicate account) a Paystack transfer recipient for
+ * a NUBAN bank account. The returned `recipientCode` is stored and reused for
+ * every payout to that account.
+ */
+export async function createTransferRecipient (input: {
+    name: string
+    accountNumber: string
+    bankCode: string
+    currency?: string
+}): Promise<TransferRecipientResult> {
+    const data = await execute<{ recipient_code?: string }>(() => client().recipient.create({
+        type: 'nuban',
+        name: input.name,
+        account_number: input.accountNumber,
+        bank_code: input.bankCode,
+        currency: input.currency ?? 'NGN',
+    }))
+
+    return { recipientCode: String(data.recipient_code), raw: data as unknown as Record<string, unknown> }
+}
+
+export interface TransferResult {
+    transferCode: string | null
+    status: string
+    reference: string | null
+    raw: Record<string, unknown>
+}
+
+/**
+ * Initiate a transfer to a recipient from the Paystack balance. Paystack settles
+ * transfers asynchronously, so the returned `status` is typically
+ * `pending`/`otp`/`success` and is finalised by the
+ * `transfer.success`/`transfer.failed`/`transfer.reversed` webhook.
+ */
+export async function initiateTransfer (input: {
+    recipientCode: string
+    amountSubunit: number
+    reason?: string
+    reference?: string
+}): Promise<TransferResult> {
+    const data = await execute<{ transfer_code?: string, status?: string, reference?: string }>(() => client().transfer.initiate({
+        source: 'balance',
+        amount: input.amountSubunit,
+        recipient: input.recipientCode,
+        ...(input.reason ? { reason: input.reason } : {}),
+        ...(input.reference ? { reference: input.reference } : {}),
+    }))
+
+    return {
+        transferCode: data.transfer_code != null ? String(data.transfer_code) : null,
+        status: String(data.status ?? 'pending'),
+        reference: data.reference != null ? String(data.reference) : null,
+        raw: data as unknown as Record<string, unknown>,
+    }
+}
+
 /**
  * Verify a webhook came from Paystack: the `x-paystack-signature` header is an
  * HMAC-SHA512 of the raw request body keyed by the secret key. Compared in

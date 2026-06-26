@@ -4,6 +4,7 @@ import { initializeTransaction, verifyTransaction, verifyWebhookSignature } from
 import { BaseController } from '@controllers/BaseController'
 import { activateSubscriptionPayment } from '@app/support/subscriptions'
 import { applyRefundEvent } from '@app/support/refunds'
+import { applyTransferEvent } from '@app/support/seller-payouts'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
 import { RequestException } from '@arkstack/common'
@@ -96,6 +97,8 @@ export default class PaymentController extends BaseController {
             if (!order) await activateSubscriptionPayment(event.data.reference, { providerData: event.data as Record<string, unknown> })
         } else if (event.event?.startsWith('refund.') && event.data) {
             await applyRefundEvent(event.event, event.data)
+        } else if (event.event?.startsWith('transfer.') && event.data) {
+            await applyTransferEvent(event.event, event.data as Record<string, unknown>)
         }
 
         return this.ctx.res.status(200).json({ status: 'success', message: 'Webhook received' })

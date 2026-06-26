@@ -7,6 +7,7 @@ import AdminGamificationController from '@controllers/admin/GamificationControll
 import AdminKycController from '@controllers/admin/KycController'
 import AdminMarketplaceController from '@controllers/admin/MarketplaceController'
 import AdminMetricsController from '@controllers/admin/MetricsController'
+import AdminPayoutController from '@controllers/admin/PayoutController'
 import AdminPlanController from '@controllers/admin/PlanController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminSubscriptionController from '@controllers/admin/SubscriptionController'
@@ -55,6 +56,11 @@ Router.group('admin/', () => {
   Router.get('/refunds', [AdminRefundController, 'index'], refunds)
   Router.get('/refunds/:refund', [AdminRefundController, 'show'], refunds)
   Router.post('/marketplace-orders/:order/refund', [AdminRefundController, 'issue'], refunds)
+
+  // Seller payouts reconciliation + the tunable marketplace platform fee (Phase 14D).
+  Router.get('/payouts', [AdminPayoutController, 'index'], refunds)
+  Router.get('/settings/platform-fee', [AdminPayoutController, 'platformFee'], refunds)
+  Router.put('/settings/platform-fee', [AdminPayoutController, 'setPlatformFee'], refunds)
 
   // Gamification ledger tools: manual coin adjustments + the audit trail.
   Router.get('/gamification/adjustments', [AdminGamificationController, 'adjustments'], [requirePermission('gamification.adjust')])
