@@ -2,7 +2,7 @@ import { BaseController } from '@controllers/BaseController'
 import { TailorPayout } from '@app/models/TailorPayout'
 import TailorPayoutCollection from '../../resources/TailorPayoutCollection'
 import TailorPayoutResource from '../../resources/TailorPayoutResource'
-import { computeTailorBalance, requestPayout, setPayoutAccount } from '@app/support/tailor-payouts'
+import { computeTailorBalance, payoutAccountSummary, requestPayout, setPayoutAccount } from '@app/support/tailor-payouts'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -14,13 +14,16 @@ import { perPage } from '@arkstack/common'
  * with {@link SellerPayoutController} (Phase 14D).
  */
 export default class TailorPayoutController extends BaseController {
-    /** GET /me/tailor/balance — available, pending-clearance, lifetime. */
+    /** GET /me/tailor/balance — available, pending-clearance, lifetime + payout account. */
     async balance () {
+        const balance = await computeTailorBalance(this.userId())
+        const payoutAccount = await payoutAccountSummary(this.userId())
+
         return {
             status: 'success',
             message: 'OK',
             code: 200,
-            data: await computeTailorBalance(this.userId()),
+            data: { ...balance, payoutAccount },
         }
     }
 

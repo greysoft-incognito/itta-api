@@ -109,6 +109,8 @@ describe('Tailor payouts HTTP', () => {
         // The pending payout reserves balance: available drops to 40000.
         const after = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
         expect(after.body.data.available).toBe(40000)
+        // Balance now carries the saved payout account for the UI.
+        expect(after.body.data.payoutAccount).toMatchObject({ recipientSet: true, accountName: 'Tai Lor' })
 
         // transfer.success webhook settles it.
         const hook = signedTransferWebhook('tpayout_ref_test')

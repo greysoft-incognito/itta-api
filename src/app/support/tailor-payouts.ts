@@ -34,6 +34,33 @@ function bankSummaryOf (profile: TailorProfile): string {
     return `${profile.accountName ?? 'Account'} ••••${tail}`.trim()
 }
 
+export interface PayoutAccountSummary {
+    accountName: string | null
+    accountNumberMasked: string | null
+    bankCode: string | null
+    recipientSet: boolean
+}
+
+/**
+ * The tailor's saved payout account (masked) for display, or null when none is
+ * on file. `recipientSet` indicates a Paystack transfer recipient exists, i.e.
+ * payouts can be requested.
+ */
+export async function payoutAccountSummary (userId: string): Promise<PayoutAccountSummary | null> {
+    const profile = await TailorProfile.query().where({ userId }).first()
+    if (!profile) return null
+
+    const recipientSet = Boolean(profile.paystackRecipientCode)
+    if (!profile.accountNumber && !recipientSet) return null
+
+    return {
+        accountName: profile.accountName ?? null,
+        accountNumberMasked: profile.accountNumber ? `••••${String(profile.accountNumber).slice(-4)}` : null,
+        bankCode: profile.bankCode ?? null,
+        recipientSet,
+    }
+}
+
 /**
  * Available-to-withdraw, pending-clearance, and lifetime earnings for a tailor.
  * Completed jobs clear into `lifetime`; active (in-flight) jobs sit in
