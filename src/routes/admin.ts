@@ -11,7 +11,8 @@ import AdminMetricsController from '@controllers/admin/MetricsController'
 import AdminPayoutController from '@controllers/admin/PayoutController'
 import AdminPlanController from '@controllers/admin/PlanController'
 import AdminRefundController from '@controllers/admin/RefundController'
-import AdminRentalController from '@controllers/catalog/RentalController'
+import AdminRentalController from '@controllers/admin/RentalController'
+import AdminRentalTermsController from '@controllers/catalog/RentalController'
 import AdminSubscriptionController from '@controllers/admin/SubscriptionController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
@@ -86,7 +87,7 @@ Router.group('admin/', () => {
   Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
 
   // Versioned rental terms — re-publish the renter-facing contract.
-  Router.put('/settings/rental-terms', [AdminRentalController, 'setTerms'], collections)
+  Router.put('/settings/rental-terms', [AdminRentalTermsController, 'setTerms'], collections)
 
   // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
   const marketplace = [requirePermission('marketplace.manage')]
@@ -96,6 +97,15 @@ Router.group('admin/', () => {
   Router.post('/listings/:listing/publish', [AdminMarketplaceController, 'publish'], marketplace)
   Router.get('/marketplace-orders', [AdminMarketplaceController, 'orders'], marketplace)
   Router.get('/marketplace-orders/:order', [AdminMarketplaceController, 'order'], marketplace)
+
+  // Rentals oversight: items (view/unpublish/publish) + booking inspection.
+  // Static segments precede the `:rental` param.
+  Router.get('/rental-items', [AdminRentalController, 'items'], marketplace)
+  Router.get('/rental-bookings', [AdminRentalController, 'bookings'], marketplace)
+  Router.get('/rental-bookings/:rental', [AdminRentalController, 'booking'], marketplace)
+  Router.get('/rental-items/:rental', [AdminRentalController, 'item'], marketplace)
+  Router.post('/rental-items/:rental/unpublish', [AdminRentalController, 'unpublish'], marketplace)
+  Router.post('/rental-items/:rental/publish', [AdminRentalController, 'publish'], marketplace)
 
   // Dashboard overview metrics (read-only).
   Router.get('/metrics', [AdminMetricsController, 'overview'], [requirePermission('metrics.view')])
