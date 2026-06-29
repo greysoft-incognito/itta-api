@@ -19,7 +19,7 @@ import AdminSupportTicketController from '@controllers/admin/SupportTicketContro
 import AdminUsersController from '@controllers/admin/UsersController'
 import { Router } from '@arkstack/driver-express'
 import { adminHost } from 'src/app/http/middlewares/adminHost'
-import { auth } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 
 // Admin endpoints. The surface is host-gated (localhost / ADMIN_HOST → else 404),

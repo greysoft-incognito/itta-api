@@ -6,7 +6,7 @@ import FabricLikeController from 'src/app/http/controllers/catalog/FabricLikeCon
 import MarketListingController from 'src/app/http/controllers/catalog/MarketListingController'
 import MarketplaceController from 'src/app/http/controllers/catalog/MarketplaceController'
 import { Router } from '@arkstack/driver-express'
-import { auth } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 

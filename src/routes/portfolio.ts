@@ -1,6 +1,6 @@
 import PortfolioController from 'src/app/http/controllers/social/PortfolioController'
 import { Router } from '@arkstack/driver-express'
-import { auth } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 

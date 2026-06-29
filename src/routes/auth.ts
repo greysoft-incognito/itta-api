@@ -1,4 +1,5 @@
-import { auth, limiter } from '@arkstack/driver-express/middlewares'
+import { limiter } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 
 import AuthenticatedUserController from '@controllers/auth/AuthenticatedUserController'
 import NewPasswordController from '@controllers/auth/NewPasswordController'

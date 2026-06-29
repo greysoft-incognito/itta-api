@@ -1,7 +1,7 @@
 import TailorInboxController from 'src/app/http/controllers/work/TailorInboxController'
 import DirectSewRequestController from 'src/app/http/controllers/work/DirectSewRequestController'
 import { Router } from '@arkstack/driver-express'
-import { auth } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 const client = [auth, requireRole('client')]

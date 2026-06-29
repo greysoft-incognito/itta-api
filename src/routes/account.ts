@@ -14,7 +14,8 @@ import ProfileController from 'src/app/http/controllers/users/ProfileController'
 import { Router } from '@arkstack/driver-express'
 import SavedItemController from 'src/app/http/controllers/users/SavedItemController'
 import SupportTicketController from 'src/app/http/controllers/users/SupportTicketController'
-import { auth, limiter } from '@arkstack/driver-express/middlewares'
+import { limiter } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 
 // Notifications and activity are read/dismiss only — content is produced by
 // domain services, never created or edited by users. Static routes precede the

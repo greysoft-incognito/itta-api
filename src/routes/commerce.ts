@@ -10,7 +10,7 @@ import SellerPayoutController from 'src/app/http/controllers/commerce/SellerPayo
 import SellerRentalController from 'src/app/http/controllers/commerce/SellerRentalController'
 import SubscriptionController from 'src/app/http/controllers/commerce/SubscriptionController'
 import TailorPayoutController from 'src/app/http/controllers/commerce/TailorPayoutController'
-import { auth } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 // Paystack server-to-server confirmation — public, HMAC-verified in the handler.
@@ -79,7 +79,7 @@ Router.middleware([auth], () => {
   Router.post('/me/rentals/:rental/dispute', [RentalBookingController, 'dispute'])
 })
 
-// Seller-side rentals (Phase 15): rental-item CRUD + booking management
+// Seller-side rentals (BACKEND_TODO §8.d/§8.m): rental-item CRUD + booking management
 // (collect / return / resolve via clean refund or damage claim). Seller-gated.
 Router.middleware([auth, requireRole('seller')], () => {
   Router.get('/me/seller/rental-items', [SellerRentalController, 'items'])

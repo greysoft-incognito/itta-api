@@ -1,4 +1,5 @@
 import { auth } from '@arkstack/driver-express/middlewares'
+import { resolveActiveProfile } from './activeProfile'
 
 export const optionalAuth = (req: any, res: any, next: any) => {
     const authorization = Array.isArray(req.headers.authorization)
@@ -7,5 +8,10 @@ export const optionalAuth = (req: any, res: any, next: any) => {
 
     if (!authorization?.startsWith('Bearer ')) return next()
 
-    return auth(req, res, next)
+    // Authenticate, then honour the active-profile header (Phase 15A).
+    return auth(req, res, (err?: unknown) => {
+        if (err) return next(err)
+
+        return resolveActiveProfile(req, res, next)
+    })
 }

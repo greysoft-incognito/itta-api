@@ -2,7 +2,8 @@ import BlockController from '@controllers/social/BlockController'
 import FollowController from '@controllers/social/FollowController'
 import ReportController from '@controllers/social/ReportController'
 import { Router } from '@arkstack/driver-express'
-import { auth, limiter } from '@arkstack/driver-express/middlewares'
+import { limiter } from '@arkstack/driver-express/middlewares'
+import { auth } from 'src/app/http/middlewares/auth'
 
 // Follow graph for tailor and client profiles.
 Router.middleware([auth], () => {
