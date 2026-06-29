@@ -121,6 +121,9 @@ Router.group('admin/', () => {
   Router.post('/users/:user/suspend', [AdminUsersController, 'suspend'], users)
   Router.post('/users/:user/reactivate', [AdminUsersController, 'reactivate'], users)
   Router.post('/users/:user/logout', [AdminUsersController, 'forceLogout'], users)
+  // Curator provisioning (Phase 15B): grant/revoke the multi-tailor-profile capability.
+  Router.post('/users/:user/curator', [AdminUsersController, 'grantCurator'], users)
+  Router.delete('/users/:user/curator', [AdminUsersController, 'revokeCurator'], users)
 
   // KYC review queue: list submissions, inspect, approve/reject.
   const kyc = [requirePermission('kyc.review')]

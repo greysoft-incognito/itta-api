@@ -35,7 +35,7 @@ export default class BidController extends BaseController {
         const query = Bid.query().where({ postId: sewRequest.id }).orderBy({ id: 'asc' })
 
         if (sewRequest.userId !== user.id) {
-            const profile = await user.tailorProfile().first()
+            const profile = await this.activeTailorProfile()
             query.where({ providerId: profile?.id ?? user.id })
         }
 
@@ -71,7 +71,8 @@ export default class BidController extends BaseController {
         if (sewRequest.userId === user.id) {
             throw new RequestException('You cannot bid on your own post', 422)
         }
-        const profile = await user.tailorProfile().firstOrFail()
+        const profile = await this.activeTailorProfile()
+        if (!profile) throw new RequestException('You need a tailor profile to bid', 422)
         const pro = await hasPro(user.id)
 
         const eligibility: TailorEligibility = {
@@ -153,7 +154,7 @@ export default class BidController extends BaseController {
      */
     async withdraw () {
         const bid = await this.resolveBid()
-        const profile = await TailorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        const profile = await this.activeTailorProfile()
         if (!profile || profile.id !== bid.providerId) {
             throw new RequestException('You are not allowed to withdraw this bid', 403)
         }

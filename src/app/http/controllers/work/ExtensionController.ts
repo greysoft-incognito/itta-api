@@ -1,6 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { TailorProfile } from '@app/models/TailorProfile'
 import { Job } from '@app/models/Job'
 import { OrderExtension } from '@app/models/OrderExtension'
 import OrderResource from 'src/app/http/resources/OrderResource'
@@ -175,7 +174,7 @@ export default class ExtensionController extends BaseController {
     }
 
     private tailorProfile () {
-        return TailorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        return this.activeTailorProfile()
     }
 
     private async orderResponse (order: Job, message: string) {

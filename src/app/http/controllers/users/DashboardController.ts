@@ -1,6 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { TailorProfile } from '@app/models/TailorProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { Job } from '@app/models/Job'
 
@@ -37,7 +36,7 @@ export default class DashboardController extends BaseController {
     }
 
     private async tailorDashboard (userId: string) {
-        const profile = await TailorProfile.query().where({ userId }).first()
+        const profile = await this.activeTailorProfile()
         const active = profile ? Number(await Job.query().where({ providerId: profile.id, status: 'active' }).count()) : 0
         const completedOrders = profile
             ? (await Job.query().where({ providerId: profile.id, status: 'completed' }).get()).all()

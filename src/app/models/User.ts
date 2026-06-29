@@ -37,6 +37,7 @@ export class User extends use(HasFashionId, Model) {
     declare phoneVerificationCode: string | null
     declare suspendedAt: Date | null
     declare suspensionReason: string | null
+    declare isCurator: boolean
 
     protected static factoryClass = UserFactory
 
@@ -49,6 +50,7 @@ export class User extends use(HasFashionId, Model) {
         lastName: 'last_name',
         suspendedAt: 'suspended_at',
         suspensionReason: 'suspension_reason',
+        isCurator: 'is_curator',
     }
 
     protected override hidden = [

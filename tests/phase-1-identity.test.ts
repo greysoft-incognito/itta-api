@@ -158,18 +158,21 @@ describe('Phase 1 identity contracts', () => {
         expect(await User.query().where({ email }).first()).toBeNull()
     })
 
-    it('allows a user to own both profiles but only one per role', async () => {
+    it('allows a user to own both profiles; client stays unique, tailor cardinality is app-enforced', async () => {
         const { user: client } = await createAccount('client')
 
-        // A second profile of the same role is rejected (unique user_id per profile table).
+        // A second client profile is still rejected at the DB (unique user_id).
         await expect(new ClientProfile().fill({ userId: client.id }).save()).rejects.toThrow()
 
         // The other-role profile is allowed — a User can own both (multi-account).
         await new TailorProfile().fill({ userId: client.id }).save()
         expect(await TailorProfile.query().where({ userId: client.id }).first()).toBeTruthy()
 
-        // ...but only one of that role, too.
-        await expect(new TailorProfile().fill({ userId: client.id }).save()).rejects.toThrow()
+        // Phase 15B relaxed the tailor unique(user_id) so a curator can own many;
+        // the DB now permits a second tailor row (the one-per-type cap for
+        // non-curators is enforced in ProfilesController — see curator-http).
+        await new TailorProfile().fill({ userId: client.id }).save()
+        expect((await TailorProfile.query().where({ userId: client.id }).get()).all().length).toBe(2)
     })
 
     it('persists onboarding and ignores cross-account ownership fields', async () => {

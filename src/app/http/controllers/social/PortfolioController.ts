@@ -96,7 +96,7 @@ export default class PortfolioController extends BaseController {
     }
 
     private async profile (): Promise<TailorProfile> {
-        const profile = await TailorProfile.query().where({ userId: this.userId() }).first()
+        const profile = await this.activeTailorProfile()
         if (!profile) throw new RequestException('A tailor profile is required', 403)
 
         return profile

@@ -4,7 +4,7 @@ import TailorPayoutCollection from '../../resources/TailorPayoutCollection'
 import TailorPayoutResource from '../../resources/TailorPayoutResource'
 import { computeTailorBalance, payoutAccountSummary, requestPayout, setPayoutAccount } from '@app/support/tailor-payouts'
 import { payoutPolicy } from '@app/support/settings'
-import { perPage } from '@arkstack/common'
+import { RequestException, perPage } from '@arkstack/common'
 
 /**
  * TailorPayoutController
@@ -17,8 +17,8 @@ import { perPage } from '@arkstack/common'
 export default class TailorPayoutController extends BaseController {
     /** GET /me/tailor/balance — available, pending-clearance, lifetime + payout account. */
     async balance () {
-        const balance = await computeTailorBalance(this.userId())
-        const payoutAccount = await payoutAccountSummary(this.userId())
+        const balance = await computeTailorBalance(this.userId(), this.activeProfileId())
+        const payoutAccount = await payoutAccountSummary(this.userId(), this.activeProfileId())
         const policy = await payoutPolicy()
 
         return {
@@ -42,8 +42,9 @@ export default class TailorPayoutController extends BaseController {
 
     /** POST /me/tailor/payouts — request a withdrawal of the given amount. */
     async request () {
+        this.assertNotCurator()
         const data = await this.validate({ amount: ['required', 'integer', 'min:1'] })
-        const payout = await requestPayout(this.userId(), Number(data.amount))
+        const payout = await requestPayout(this.userId(), Number(data.amount), this.activeProfileId())
 
         return new TailorPayoutResource(payout)
             .additional({ status: 'success', message: 'Payout requested', code: 201 })
@@ -52,6 +53,7 @@ export default class TailorPayoutController extends BaseController {
 
     /** POST /me/tailor/payout-account — set bank details + create the Paystack recipient. */
     async setAccount () {
+        this.assertNotCurator()
         const data = await this.validate({
             bankCode: ['required', 'string'],
             accountNumber: ['required', 'string'],
@@ -62,7 +64,7 @@ export default class TailorPayoutController extends BaseController {
             bankCode: String(data.bankCode),
             accountNumber: String(data.accountNumber),
             accountName: String(data.accountName),
-        })
+        }, this.activeProfileId())
 
         return {
             status: 'success',
@@ -74,6 +76,18 @@ export default class TailorPayoutController extends BaseController {
                 accountNumber: `••••${String(profile.accountNumber ?? '').slice(-4)}`,
                 recipientSet: Boolean(profile.paystackRecipientCode),
             },
+        }
+    }
+
+    /**
+     * A curator runs tailor profiles on their owners' behalf but does not collect
+     * their money — payout requests and payout-account setup are theirs to make,
+     * not the curator's. Balance stays viewable for management.
+     */
+    private assertNotCurator (): void {
+        const isCurator = Boolean((this.ctx.req.user as { getAttribute?: (k: string) => unknown })?.getAttribute?.('isCurator'))
+        if (isCurator) {
+            throw new RequestException('Curators manage tailor profiles but do not receive their payouts', 403)
         }
     }
 

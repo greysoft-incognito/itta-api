@@ -6,6 +6,7 @@ import { TailorPayout } from '@app/models/TailorPayout'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { notify } from './events'
 import { commissionBps, payoutPolicy, payoutProcessingFee } from './settings'
+import { tailorProfileFor } from './active-profile'
 import { toSubunit } from './payments'
 
 export interface TailorBalance {
@@ -46,8 +47,8 @@ export interface PayoutAccountSummary {
  * on file. `recipientSet` indicates a Paystack transfer recipient exists, i.e.
  * payouts can be requested.
  */
-export async function payoutAccountSummary (userId: string): Promise<PayoutAccountSummary | null> {
-    const profile = await TailorProfile.query().where({ userId }).first()
+export async function payoutAccountSummary (userId: string, activeProfileId?: string | null): Promise<PayoutAccountSummary | null> {
+    const profile = await tailorProfileFor(userId, activeProfileId)
     if (!profile) return null
 
     const recipientSet = Boolean(profile.paystackRecipientCode)
@@ -67,8 +68,8 @@ export async function payoutAccountSummary (userId: string): Promise<PayoutAccou
  * `pendingClearance`. `available` is lifetime minus already pending/paid payouts.
  * Disputed and cancelled jobs are excluded from both buckets.
  */
-export async function computeTailorBalance (userId: string): Promise<TailorBalance> {
-    const profile = await TailorProfile.query().where({ userId }).first()
+export async function computeTailorBalance (userId: string, activeProfileId?: string | null): Promise<TailorBalance> {
+    const profile = await tailorProfileFor(userId, activeProfileId)
     if (!profile) return { available: 0, pendingClearance: 0, lifetime: 0, currency: 'NGN' }
 
     const feeBps = await commissionBps('tailor', 'sell')
@@ -102,8 +103,9 @@ export async function setPayoutAccount (userId: string, input: {
     bankCode: string
     accountNumber: string
     accountName: string
-}): Promise<TailorProfile> {
-    const profile = await TailorProfile.query().where({ userId }).firstOrFail()
+}, activeProfileId?: string | null): Promise<TailorProfile> {
+    const profile = await tailorProfileFor(userId, activeProfileId)
+    if (!profile) throw new RequestException('A tailor profile is required', 422)
 
     const recipient = await createTransferRecipient({
         name: input.accountName,
@@ -129,7 +131,7 @@ export async function setPayoutAccount (userId: string, input: {
  * `tpayout_` reference prefix distinguishes it from seller payouts on the shared
  * transfer webhook.
  */
-export async function requestPayout (userId: string, amount: number): Promise<TailorPayout> {
+export async function requestPayout (userId: string, amount: number, activeProfileId?: string | null): Promise<TailorPayout> {
     if (!(amount > 0)) throw new RequestException('Payout amount must be greater than zero', 422)
 
     const policy = await payoutPolicy()
@@ -137,13 +139,13 @@ export async function requestPayout (userId: string, amount: number): Promise<Ta
         throw new RequestException(`The minimum withdrawal is ₦${policy.minAmount.toLocaleString()}`, 422)
     }
 
-    const balance = await computeTailorBalance(userId)
+    const balance = await computeTailorBalance(userId, activeProfileId)
     if (amount > balance.available) {
         throw new RequestException('Payout amount exceeds your available balance', 422)
     }
 
-    const profile = await TailorProfile.query().where({ userId }).firstOrFail()
-    if (!profile.paystackRecipientCode) {
+    const profile = await tailorProfileFor(userId, activeProfileId)
+    if (!profile?.paystackRecipientCode) {
         throw new RequestException('Add a payout account before requesting a payout', 422)
     }
 

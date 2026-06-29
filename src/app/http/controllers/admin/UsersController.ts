@@ -164,6 +164,29 @@ export default class AdminUsersController extends BaseController {
         return new AdminUserResource(user).additional({ status: 'success', message: 'Account reactivated', code: 200 })
     }
 
+    /** Provision a user as a curator (Phase 15B): they may own many tailor
+     *  profiles. Ensures a default client profile so they have a base identity. */
+    async grantCurator () {
+        const user = await this.resolveUser()
+        await user.fill({ isCurator: true }).save()
+
+        if (!(await ClientProfile.query().where({ userId: user.id }).first())) {
+            await new ClientProfile().fill({ userId: user.id }).save()
+        }
+        await recordAdminAction(this.ctx, { action: 'user.curator.grant', targetType: 'User', targetId: user.id })
+
+        return new AdminUserResource(user).additional({ status: 'success', message: 'Curator provisioned', code: 200 })
+    }
+
+    /** Revoke curator status (their existing tailor profiles are left intact). */
+    async revokeCurator () {
+        const user = await this.resolveUser()
+        await user.fill({ isCurator: false }).save()
+        await recordAdminAction(this.ctx, { action: 'user.curator.revoke', targetType: 'User', targetId: user.id })
+
+        return new AdminUserResource(user).additional({ status: 'success', message: 'Curator revoked', code: 200 })
+    }
+
     /** Revoke all of a user's sessions without suspending them. */
     async forceLogout () {
         const user = await this.resolveUser()

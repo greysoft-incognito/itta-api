@@ -250,7 +250,7 @@ export default class OrderController extends BaseController {
 
         return {
             clientProfile: await ClientProfile.query().where({ userId }).first(),
-            tailorProfile: await TailorProfile.query().where({ userId }).first(),
+            tailorProfile: await this.activeTailorProfile(),
         }
     }
 

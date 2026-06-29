@@ -1,6 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { TailorProfile } from '@app/models/TailorProfile'
 import { Dispute } from '@app/models/Dispute'
 import { DisputeMessage } from '@app/models/DisputeMessage'
 import DisputeResource from 'src/app/http/resources/DisputeResource'
@@ -136,7 +135,7 @@ export default class DisputeController extends BaseController {
         const clientProfile = await ClientProfile.query().where({ userId }).first()
         if (clientProfile && order.clientId === clientProfile.id) return 'client'
 
-        const tailorProfile = await TailorProfile.query().where({ userId }).first()
+        const tailorProfile = await this.activeTailorProfile()
         if (tailorProfile && order.providerId === tailorProfile.id) return 'provider'
 
         throw new RequestException('You are not a participant in this order', 403)

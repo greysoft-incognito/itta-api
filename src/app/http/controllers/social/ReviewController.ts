@@ -116,7 +116,7 @@ export default class ReviewController extends BaseController {
     /** Tailor replies to a review of their order. */
     async reply () {
         const review = await OrderReview.query().findOrFail(String(this.params.orderReview))
-        const tailorProfile = await TailorProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+        const tailorProfile = await this.activeTailorProfile()
         if (!tailorProfile || review.providerId !== tailorProfile.id) {
             throw new RequestException('Only the reviewed tailor can reply', 403)
         }

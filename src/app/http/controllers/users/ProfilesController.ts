@@ -34,21 +34,28 @@ const PROFILE_RELATION: Record<Role, 'clientProfile' | 'tailorProfile' | 'seller
  * `requireRole` and profile resolution read — so it takes effect on the next request.
  */
 export default class ProfilesController extends BaseController {
-    /** GET /me/profiles — the user's profiles and which one is active. */
+    /** GET /me/profiles — the user's profiles and which one is active. A curator
+     *  may own many tailor profiles, so tailors are listed in full (not hasOne). */
     async index () {
-        const user = await this.user().load(['clientProfile', 'tailorProfile', 'sellerProfile'])
+        const user = await this.user().load(['clientProfile', 'sellerProfile'])
 
-        const profiles = SELF_SERVE_ROLES.map((role) => {
-            const profile = user.getAttribute(PROFILE_RELATION[role]) as Profile | null
-            if (profile) {
-                profile.setAttribute('user', user)
-                profile.setAttribute('role', role)
-            }
-            return profile
-        }).filter(Boolean) as Profile[]
+        const profiles: Profile[] = []
+        const stamp = (profile: Profile | null, role: Role) => {
+            if (!profile) return
+            profile.setAttribute('user', user)
+            profile.setAttribute('role', role)
+            profiles.push(profile)
+        }
+
+        stamp(user.getAttribute('clientProfile') as Profile | null, 'client')
+        stamp(user.getAttribute('sellerProfile') as Profile | null, 'seller')
+        const tailors = (await TailorProfile.query().where({ userId: user.id }).orderBy([{ createdAt: 'asc' }]).get()).all()
+        for (const tailor of tailors) stamp(tailor as Profile, 'tailor')
 
         return new AccountProfileCollection(profiles).additional({
             activeRole: user.role,
+            activeProfileId: this.activeProfileId(),
+            isCurator: Boolean(user.getAttribute('isCurator')),
             status: 'success',
             message: 'OK',
             code: 200,
@@ -69,8 +76,14 @@ export default class ProfilesController extends BaseController {
         })
         const role = data.role as Role
 
+        // A curator may own many tailor profiles (the only relaxed cardinality);
+        // everyone else stays capped at one profile per type.
+        const isCurator = Boolean(user.getAttribute('isCurator'))
+        const allowsMany = isCurator && role === 'tailor'
         const builder = user[PROFILE_RELATION[role]]()
-        if (await builder.first()) throw new RequestException(`You already have a ${role} profile`, 409)
+        if (!allowsMany && await builder.first()) {
+            throw new RequestException(`You already have a ${role} profile`, 409)
+        }
 
         if (role === 'seller' && !String(data.businessName ?? '').trim()) {
             throw new RequestException('A business name is required for a seller profile', 422)
