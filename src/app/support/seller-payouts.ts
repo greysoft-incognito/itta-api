@@ -2,6 +2,7 @@ import { FEATURE_KEYS, hasFeature } from './features'
 import { createTransferRecipient, initiateTransfer } from './paystack'
 
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
+import { Rental, RentalStatus } from '@app/models/Rental'
 import { RequestException } from '@arkstack/common'
 import { SellerPayout } from '@app/models/SellerPayout'
 import { SellerProfile } from '@app/models/SellerProfile'
@@ -28,9 +29,37 @@ async function netEarning (order: MarketplaceOrder, feeBps: number): Promise<num
     return Math.round(subtotal * (10_000 - effectiveBps) / 10_000)
 }
 
+// Rental bookings whose (non-refundable) fee is earned but not yet final sit in
+// pending clearance; `completed` clears into lifetime. The deposit is held money,
+// not seller income, so only the rental fee counts.
+const RENTAL_PENDING_STATUSES: RentalStatus[] = ['confirmed', 'collected', 'returned', 'inspecting', 'damage_claimed', 'disputed', 'overdue']
+
+/**
+ * A seller's rental earnings, net of the seller selling commission: the rental
+ * fee (not the deposit) on each in-flight or completed booking.
+ */
+async function rentalEarnings (userId: string, feeBps: number): Promise<{ lifetime: number, pendingClearance: number }> {
+    const rentals = (await Rental.query()
+        .where({ sellerId: userId })
+        .whereIn('status', ['completed', ...RENTAL_PENDING_STATUSES])
+        .get()).all()
+
+    let lifetime = 0
+    let pendingClearance = 0
+    for (const rental of rentals) {
+        const fee = Number(rental.getAttribute('rentalFee') ?? 0)
+        const net = Math.round(fee * (10_000 - feeBps) / 10_000)
+        if (String(rental.getAttribute('status')) === 'completed') lifetime += net
+        else pendingClearance += net
+    }
+
+    return { lifetime, pendingClearance }
+}
+
 /** A masked, human-readable summary of the seller's payout account. */
 function bankSummaryOf (profile: SellerProfile): string {
     const tail = String(profile.accountNumber ?? '').slice(-4)
+
     return `${profile.accountName ?? 'Account'} ••••${tail}`.trim()
 }
 
@@ -53,6 +82,11 @@ export async function computeSellerBalance (userId: string): Promise<SellerBalan
         if (String(order.getAttribute('status')) === 'delivered') lifetime += net
         else pendingClearance += net
     }
+
+    // Rental income (fee net of commission) clears alongside marketplace sales.
+    const rentals = await rentalEarnings(userId, feeBps)
+    lifetime += rentals.lifetime
+    pendingClearance += rentals.pendingClearance
 
     const payouts = (await SellerPayout.query()
         .where({ sellerId: userId })

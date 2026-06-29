@@ -159,6 +159,32 @@ describe('Rentals HTTP', () => {
         expect(ok.status, ok.text).toBe(200)
     })
 
+    it('credits a completed rental fee (net of commission) to the seller balance', async () => {
+        stubPaystack()
+        const s = await seller()
+        const c = await client()
+        const created = await apiRequest(app).post('/api/me/seller/rental-items').auth(s.token).send(itemPayload)
+        const itemId = created.body.data.id
+
+        // 3-day booking: fee = 8500 × 3 = 25500. Default seller:sell = 10% → net 22950.
+        const book = await apiRequest(app).post('/api/me/rentals').auth(c.token).send({ itemId, startDate: isoIn(2), endDate: isoIn(4) })
+        const rentalId = book.body.data.id
+
+        // While in-flight (confirmed) the fee sits in pending clearance.
+        await payAndConfirm(c.token, rentalId)
+        const midway = await apiRequest(app).get('/api/me/seller/balance').auth(s.token)
+        expect(midway.status, midway.text).toBe(200)
+        expect(midway.body.data).toMatchObject({ available: 0, pendingClearance: 22950 })
+
+        // Drive to completed (clean return) → clears into lifetime/available.
+        await apiRequest(app).post(`/api/me/rentals/${rentalId}/collect`).auth(c.token)
+        await apiRequest(app).post(`/api/me/rentals/${rentalId}/return`).auth(c.token)
+        await apiRequest(app).post(`/api/me/seller/rental-bookings/${rentalId}/clean-return`).auth(s.token)
+
+        const settled = await apiRequest(app).get('/api/me/seller/balance').auth(s.token)
+        expect(settled.body.data).toMatchObject({ available: 22950, pendingClearance: 0, lifetime: 22950 })
+    })
+
     it('rejects rental-item management from a non-seller', async () => {
         const c = await client()
         const res = await apiRequest(app).post('/api/me/seller/rental-items').auth(c.token).send(itemPayload)
