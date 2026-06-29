@@ -6,7 +6,7 @@ import { RequestException } from '@arkstack/common'
 import { SellerPayout } from '@app/models/SellerPayout'
 import { SellerProfile } from '@app/models/SellerProfile'
 import { notify } from './events'
-import { platformFeeBps } from './settings'
+import { commissionBps } from './settings'
 import { toSubunit } from './payments'
 
 export interface SellerBalance {
@@ -40,7 +40,7 @@ function bankSummaryOf (profile: SellerProfile): string {
  * `pendingClearance`. `available` is lifetime minus already pending/paid payouts.
  */
 export async function computeSellerBalance (userId: string): Promise<SellerBalance> {
-    const feeBps = await platformFeeBps()
+    const feeBps = await commissionBps('seller', 'sell')
     const orders = (await MarketplaceOrder.query()
         .where({ sellerId: userId })
         .whereIn('status', ['shipped', 'delivered'])

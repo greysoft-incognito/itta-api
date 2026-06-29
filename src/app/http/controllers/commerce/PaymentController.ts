@@ -5,6 +5,7 @@ import { BaseController } from '@controllers/BaseController'
 import { activateSubscriptionPayment } from '@app/support/subscriptions'
 import { applyRefundEvent } from '@app/support/refunds'
 import { applyTransferEvent } from '@app/support/seller-payouts'
+import { applyTransferEvent as applyTailorTransferEvent } from '@app/support/tailor-payouts'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
 import { RequestException } from '@arkstack/common'
@@ -98,7 +99,16 @@ export default class PaymentController extends BaseController {
         } else if (event.event?.startsWith('refund.') && event.data) {
             await applyRefundEvent(event.event, event.data)
         } else if (event.event?.startsWith('transfer.') && event.data) {
-            await applyTransferEvent(event.event, event.data as Record<string, unknown>)
+            // One transfer.* stream settles both seller and tailor payouts. The
+            // `tpayout_` reference routes tailor payouts; everything else tries the
+            // seller path first and falls through to tailor on a miss.
+            const ref = String((event.data as { reference?: string }).reference ?? '')
+            if (ref.startsWith('tpayout_')) {
+                await applyTailorTransferEvent(event.event, event.data as Record<string, unknown>)
+            } else {
+                const handled = await applyTransferEvent(event.event, event.data as Record<string, unknown>)
+                if (!handled) await applyTailorTransferEvent(event.event, event.data as Record<string, unknown>)
+            }
         }
 
         return this.ctx.res.status(200).json({ status: 'success', message: 'Webhook received' })

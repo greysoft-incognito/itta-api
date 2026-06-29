@@ -38,6 +38,7 @@ export default class MarketplaceOrderResource extends Resource {
             sewRequestId: this.sewRequestId ?? null,
             subtotal: Number(this.subtotal ?? 0),
             shippingFee: Number(this.shippingFee ?? 0),
+            buyerCommission: Number(this.buyerCommission ?? 0),
             total: Number(this.total ?? 0),
             currency: this.currency ?? 'NGN',
             status: this.status,

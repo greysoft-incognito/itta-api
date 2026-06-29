@@ -8,6 +8,7 @@ import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import MarketplaceOrderCollection from '../../resources/MarketplaceOrderCollection'
 import { OrderLine } from '@app/models/OrderLine'
 import { RequestException } from '@arkstack/common'
+import { commissionBps } from '@app/support/settings'
 
 interface ResolvedItem {
     listing: MarketListing
@@ -42,10 +43,15 @@ export default class CheckoutController extends BaseController {
 
         const resolved = await this.resolveItems(items)
 
+        // Buy-side commission is charged on top of the subtotal, by the buyer's
+        // account type (`commission_bps:{role}:buy`). 0 unless a rate is set.
+        const buyBps = await commissionBps(this.ctx.req.user!.role, 'buy')
+
         const orders = await MarketplaceOrder.transaction(async () => {
             const created: MarketplaceOrder[] = []
             for (const [sellerId, group] of this.groupBySeller(resolved)) {
                 const subtotal = group.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+                const buyerCommission = Math.round(subtotal * buyBps / 10_000)
                 const order = await new MarketplaceOrder().fill({
                     buyerId,
                     sellerId,
@@ -54,7 +60,8 @@ export default class CheckoutController extends BaseController {
                     sewRequestId: (data.sewRequestId as string) ?? null,
                     subtotal,
                     shippingFee: 0,
-                    total: subtotal,
+                    buyerCommission,
+                    total: subtotal + buyerCommission,
                     currency: 'NGN',
                     status: 'pending_payment',
                     fulfilmentStatus: 'unfulfilled',

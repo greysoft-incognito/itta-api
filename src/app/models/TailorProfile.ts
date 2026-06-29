@@ -32,6 +32,10 @@ export class TailorProfile extends use(Followable, Model) {
     declare followerCount: number
     declare verified: boolean
     declare onboardingCompletedAt: Date | null
+    declare bankCode: string | null
+    declare accountNumber: string | null
+    declare accountName: string | null
+    declare paystackRecipientCode: string | null
     declare createdAt: Date
     declare updatedAt: Date
     protected static table = 'tailor_profiles'

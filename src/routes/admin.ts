@@ -62,6 +62,11 @@ Router.group('admin/', () => {
   Router.get('/settings/platform-fee', [AdminPayoutController, 'platformFee'], refunds)
   Router.put('/settings/platform-fee', [AdminPayoutController, 'setPlatformFee'], refunds)
 
+  // Per-account commission matrix (role × buy/sell). `platform-fee` above stays
+  // as an alias for the seller selling cell.
+  Router.get('/settings/commissions', [AdminPayoutController, 'commissions'], refunds)
+  Router.put('/settings/commissions', [AdminPayoutController, 'setCommissions'], refunds)
+
   // Gamification ledger tools: manual coin adjustments + the audit trail.
   Router.get('/gamification/adjustments', [AdminGamificationController, 'adjustments'], [requirePermission('gamification.adjust')])
   // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).

@@ -2,9 +2,6 @@ import { Setting } from '@app/models/Setting'
 
 export const PLATFORM_FEE_KEY = 'platform_fee_bps'
 
-/** Default marketplace platform fee (basis points) when unset by admin/env. */
-const DEFAULT_PLATFORM_FEE_BPS = 1000
-
 /** Read a raw setting value, or null when unset. */
 export async function getSetting (key: string): Promise<string | null> {
     const row = await Setting.query().where({ key }).first()
@@ -19,22 +16,83 @@ export async function setSetting (key: string, value: string): Promise<void> {
     else await new Setting().fill({ key, value }).save()
 }
 
-/**
- * Marketplace platform fee in basis points (1% = 100 bps). Admin-tunable via the
- * `platform_fee_bps` setting; falls back to `PLATFORM_FEE_BPS` env, then 1000 (10%).
- */
-export async function platformFeeBps (): Promise<number> {
-    const stored = await getSetting(PLATFORM_FEE_KEY)
-    if (stored != null && stored !== '') return Number(stored)
+// ─── Commission matrix ───────────────────────────────────────────────────────
+//
+// Every account type collects (or doesn't) a commission on each side of a
+// transaction. Rates are basis points (1% = 100 bps), admin-tunable per cell via
+// the `commission_bps:{role}:{side}` setting. Defaults are 0 — collect nothing —
+// except the marketplace/bespoke selling fee, which keeps the existing 10%.
+// `commissionBps` resolves: explicit setting → (seller-sell only) legacy
+// `platform_fee_bps` → built-in default.
 
-    const env = process.env.PLATFORM_FEE_BPS
-    return env ? Number(env) : DEFAULT_PLATFORM_FEE_BPS
+export type CommissionSide = 'buy' | 'sell'
+export const COMMISSION_ROLES = ['client', 'tailor', 'seller', 'curator'] as const
+export const COMMISSION_SIDES: readonly CommissionSide[] = ['buy', 'sell']
+export type CommissionRole = typeof COMMISSION_ROLES[number]
+
+/** Built-in defaults; any cell not listed is 0 (no commission). */
+const COMMISSION_DEFAULTS: Record<string, number> = {
+    'seller:sell': 1000,
+    'tailor:sell': 1000,
 }
 
-/** Persist the admin-set platform fee (clamped to 0–10000 bps). */
-export async function setPlatformFeeBps (bps: number): Promise<number> {
-    const clamped = Math.max(0, Math.min(10_000, Math.round(bps)))
-    await setSetting(PLATFORM_FEE_KEY, String(clamped))
+export function commissionKey (role: string, side: CommissionSide): string {
+    return `commission_bps:${role}:${side}`
+}
+
+function clampBps (bps: number): number {
+    return Math.max(0, Math.min(10_000, Math.round(bps)))
+}
+
+/**
+ * The commission rate (bps) for a role on one side of a transaction. Falls back
+ * to the legacy global platform fee for seller selling so any previously-set
+ * marketplace fee carries over, then to the built-in default.
+ */
+export async function commissionBps (role: string, side: CommissionSide): Promise<number> {
+    const stored = await getSetting(commissionKey(role, side))
+    if (stored != null && stored !== '') return Number(stored)
+
+    if (role === 'seller' && side === 'sell') {
+        const legacy = await getSetting(PLATFORM_FEE_KEY)
+        if (legacy != null && legacy !== '') return Number(legacy)
+        if (process.env.PLATFORM_FEE_BPS) return Number(process.env.PLATFORM_FEE_BPS)
+    }
+
+    return COMMISSION_DEFAULTS[`${role}:${side}`] ?? 0
+}
+
+/** Persist a single commission cell (clamped to 0–10000 bps). */
+export async function setCommissionBps (role: string, side: CommissionSide, bps: number): Promise<number> {
+    const clamped = clampBps(bps)
+    await setSetting(commissionKey(role, side), String(clamped))
 
     return clamped
+}
+
+/** The full role × side commission matrix (resolved, including defaults). */
+export async function allCommissions (): Promise<Record<string, Record<CommissionSide, number>>> {
+    const matrix: Record<string, Record<CommissionSide, number>> = {}
+    for (const role of COMMISSION_ROLES) {
+        matrix[role] = { buy: 0, sell: 0 }
+        for (const side of COMMISSION_SIDES) {
+            matrix[role][side] = await commissionBps(role, side)
+        }
+    }
+
+    return matrix
+}
+
+// ─── Legacy marketplace platform fee ─────────────────────────────────────────
+// Thin aliases for the seller selling commission so the existing admin
+// platform-fee endpoint and callers keep working.
+
+/** Marketplace platform fee (bps) — alias for the seller selling commission. */
+export async function platformFeeBps (): Promise<number> {
+    return commissionBps('seller', 'sell')
+}
+
+/** Persist the marketplace platform fee — alias for the seller selling commission. */
+export async function setPlatformFeeBps (bps: number): Promise<number> {
+    return setCommissionBps('seller', 'sell', bps)
 }

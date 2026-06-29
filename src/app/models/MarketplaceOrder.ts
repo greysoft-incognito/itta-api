@@ -26,6 +26,7 @@ export class MarketplaceOrder extends Model {
     declare sewRequestId?: string | null
     declare subtotal: number
     declare shippingFee: number
+    declare buyerCommission: number
     declare total: number
     declare currency: string
     declare status: MarketplaceOrderStatus
@@ -45,6 +46,7 @@ export class MarketplaceOrder extends Model {
         shipToProviderId: 'ship_to_provider_id',
         sewRequestId: 'sew_request_id',
         shippingFee: 'shipping_fee',
+        buyerCommission: 'buyer_commission',
         fulfilmentStatus: 'fulfilment_status',
         paymentReference: 'payment_reference',
         trackingNumber: 'tracking_number',
@@ -56,6 +58,7 @@ export class MarketplaceOrder extends Model {
     protected override casts: CastMap = {
         subtotal: MoneyCast,
         shippingFee: MoneyCast,
+        buyerCommission: MoneyCast,
         total: MoneyCast,
     }
 

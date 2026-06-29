@@ -6,6 +6,7 @@ import PaymentController from 'src/app/http/controllers/commerce/PaymentControll
 import { Router } from '@arkstack/driver-express'
 import SellerPayoutController from 'src/app/http/controllers/commerce/SellerPayoutController'
 import SubscriptionController from 'src/app/http/controllers/commerce/SubscriptionController'
+import TailorPayoutController from 'src/app/http/controllers/commerce/TailorPayoutController'
 import { auth } from '@arkstack/driver-express/middlewares'
 import { requireRole } from 'src/app/http/middlewares/requireRole'
 
@@ -66,4 +67,14 @@ Router.middleware([auth, requireRole('seller')], () => {
   Router.get('/me/seller/payouts', [SellerPayoutController, 'index'])
   Router.post('/me/seller/payouts', [SellerPayoutController, 'request'])
   Router.post('/me/seller/payout-account', [SellerPayoutController, 'setAccount'])
+})
+
+// Tailor payouts — earnings balance (from completed/active jobs net of the
+// platform fee), withdrawal history/requests, and one-time payout-account setup.
+// Tailor-role gated; mirrors the seller payout surface.
+Router.middleware([auth, requireRole('tailor')], () => {
+  Router.get('/me/tailor/balance', [TailorPayoutController, 'balance'])
+  Router.get('/me/tailor/payouts', [TailorPayoutController, 'index'])
+  Router.post('/me/tailor/payouts', [TailorPayoutController, 'request'])
+  Router.post('/me/tailor/payout-account', [TailorPayoutController, 'setAccount'])
 })
