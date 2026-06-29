@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clearPaystack, stubPaystack } from './setup/paystack'
 import { randomUUID } from 'node:crypto'
 
 import { Hash } from '@arkstack/common'
@@ -43,8 +44,22 @@ const itemPayload = {
     imageUrl: 'https://example.test/tiara.jpg',
 }
 
+/** Initialise + verify a Paystack charge to drive a booking pending → confirmed. */
+async function payAndConfirm (token: string, rentalId: string) {
+    const init = await apiRequest(app).post(`/api/me/rentals/${rentalId}/pay`).auth(token)
+    expect([200, 201], init.text).toContain(init.status)
+    expect(String(init.body.data.reference)).toMatch(/^rent_/)
+    expect(init.body.data.authorizationUrl).toBeTruthy()
+    const verify = await apiRequest(app).get(`/api/payments/${init.body.data.reference}/verify`).auth(token)
+    expect(verify.status, verify.text).toBe(200)
+
+    return verify
+}
+
 describe('Rentals HTTP', () => {
     afterEach(async () => {
+        vi.restoreAllMocks()
+        clearPaystack()
         for (const id of userIds) {
             await Rental.query().where({ sellerId: id }).delete()
             await Rental.query().where({ clientId: id }).delete()
@@ -56,6 +71,7 @@ describe('Rentals HTTP', () => {
     })
 
     it('lists an item, books it, runs the lifecycle, and resolves a damage claim', async () => {
+        stubPaystack()
         const s = await seller()
         const c = await client()
 
@@ -92,8 +108,9 @@ describe('Rentals HTTP', () => {
         const detail2 = await apiRequest(app).get(`/api/rentals/${itemId}`)
         expect(detail2.body.data.bookedWindows.length).toBe(1)
 
-        // Pay → confirmed; collect → collected; return → returned.
-        expect((await apiRequest(app).post(`/api/me/rentals/${rentalId}/pay`).auth(c.token)).body.data.status).toBe('confirmed')
+        // Pay (Paystack init + verify) → confirmed; collect → collected; return → returned.
+        const verify = await payAndConfirm(c.token, rentalId)
+        expect(verify.body.data).toMatchObject({ paid: true, rentalStatus: 'confirmed' })
         expect((await apiRequest(app).post(`/api/me/rentals/${rentalId}/collect`).auth(c.token)).body.data.status).toBe('collected')
         expect((await apiRequest(app).post(`/api/me/rentals/${rentalId}/return`).auth(c.token)).body.data.status).toBe('returned')
 
@@ -120,6 +137,7 @@ describe('Rentals HTTP', () => {
     })
 
     it('blocks deleting an item with active bookings, then allows it once clear', async () => {
+        stubPaystack()
         const s = await seller()
         const c = await client()
         const created = await apiRequest(app).post('/api/me/seller/rental-items').auth(s.token).send(itemPayload)
@@ -127,7 +145,7 @@ describe('Rentals HTTP', () => {
 
         const book = await apiRequest(app).post('/api/me/rentals').auth(c.token).send({ itemId, startDate: isoIn(2), endDate: isoIn(3) })
         const rentalId = book.body.data.id
-        await apiRequest(app).post(`/api/me/rentals/${rentalId}/pay`).auth(c.token) // → confirmed (active)
+        await payAndConfirm(c.token, rentalId) // → confirmed (active)
 
         const blocked = await apiRequest(app).delete(`/api/me/seller/rental-items/${itemId}`).auth(s.token)
         expect(blocked.status).toBe(409)

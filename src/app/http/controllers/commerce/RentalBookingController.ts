@@ -4,6 +4,7 @@ import RentalCollection from '../../resources/RentalCollection'
 import RentalResource from '../../resources/RentalResource'
 import { RequestException } from '@arkstack/common'
 import { acceptDamageClaim, bookRental, openDamageDispute, transition } from '@app/support/rentals'
+import { initRentalPayment } from '@app/support/rental-payments'
 
 /**
  * RentalBookingController
@@ -53,17 +54,12 @@ export default class RentalBookingController extends BaseController {
         return new RentalResource(rental).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
-    /** POST /me/rentals/:rental/pay — confirm payment (deposit on hold). */
+    /** POST /me/rentals/:rental/pay — initialise a Paystack charge (deposit + fee).
+     *  The booking confirms on the charge webhook / verify, not here. */
     async pay () {
-        const rental = await this.ownedRental()
-        if (rental.status !== 'pending_payment') throw new RequestException('This booking is not awaiting payment', 422)
+        const init = await initRentalPayment(this.userId(), String(this.params.rental))
 
-        const updated = await rental.fill({
-            status: 'confirmed',
-            paymentReference: rental.paymentReference ?? `rentpay-${rental.id}`,
-        }).save()
-
-        return new RentalResource(updated).additional({ status: 'success', message: 'Payment confirmed', code: 200 })
+        return { status: 'success', message: 'Payment initialized', code: 201, data: init }
     }
 
     /** POST /me/rentals/:rental/collect — renter has the item. */

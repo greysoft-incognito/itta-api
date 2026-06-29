@@ -4,6 +4,7 @@ import { initializeTransaction, verifyTransaction, verifyWebhookSignature } from
 import { BaseController } from '@controllers/BaseController'
 import { activateSubscriptionPayment } from '@app/support/subscriptions'
 import { applyRefundEvent } from '@app/support/refunds'
+import { applyRentalPayment } from '@app/support/rental-payments'
 import { applyTransferEvent } from '@app/support/seller-payouts'
 import { applyTransferEvent as applyTailorTransferEvent } from '@app/support/tailor-payouts'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
@@ -66,6 +67,18 @@ export default class PaymentController extends BaseController {
         const reference = String(this.params.reference)
         const result = await verifyTransaction(reference)
 
+        // Rental bookings settle on their own status, not an order.
+        if (reference.startsWith('rent_')) {
+            const rental = result.status === 'success' ? await applyRentalPayment(reference) : null
+
+            return {
+                status: 'success',
+                message: rental?.status === 'confirmed' ? 'Payment verified' : 'Payment not completed',
+                code: 200,
+                data: { paid: rental?.status === 'confirmed', rentalStatus: rental?.status ?? null, providerStatus: result.status },
+            }
+        }
+
         const order = result.status === 'success'
             ? await applyPaymentSuccess(reference, result.raw)
             : null
@@ -92,10 +105,15 @@ export default class PaymentController extends BaseController {
             data?: { reference?: string, transaction_reference?: string, status?: string }
         }
         if (event.event === 'charge.success' && event.data?.reference) {
-            // One charge.success stream funds both order and subscription payments;
-            // try the order path first, fall through to subscriptions on a miss.
-            const order = await applyPaymentSuccess(event.data.reference, event.data as Record<string, unknown>)
-            if (!order) await activateSubscriptionPayment(event.data.reference, { providerData: event.data as Record<string, unknown> })
+            // One charge.success stream funds order, rental and subscription
+            // payments. The `rent_` reference routes rental bookings; everything
+            // else tries the order path, then falls through to subscriptions.
+            if (event.data.reference.startsWith('rent_')) {
+                await applyRentalPayment(event.data.reference)
+            } else {
+                const order = await applyPaymentSuccess(event.data.reference, event.data as Record<string, unknown>)
+                if (!order) await activateSubscriptionPayment(event.data.reference, { providerData: event.data as Record<string, unknown> })
+            }
         } else if (event.event?.startsWith('refund.') && event.data) {
             await applyRefundEvent(event.event, event.data)
         } else if (event.event?.startsWith('transfer.') && event.data) {
