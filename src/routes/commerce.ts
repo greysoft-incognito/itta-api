@@ -1,4 +1,5 @@
 import AddressController from 'src/app/http/controllers/commerce/AddressController'
+import BankController from 'src/app/http/controllers/commerce/BankController'
 import CartController from 'src/app/http/controllers/commerce/CartController'
 import CheckoutController from 'src/app/http/controllers/commerce/CheckoutController'
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
@@ -30,6 +31,9 @@ Router.middleware([auth], () => {
 
   // Marketplace checkout → pending-payment orders (one per seller).
   Router.post('/checkout', [CheckoutController, 'create'])
+
+  // Supported banks for payout-account setup (proxied from Paystack, cached).
+  Router.get('/banks', [BankController, 'index'])
 
   // Payments: initialize, then client-side verify after the Paystack redirect.
   Router.post('/marketplace-orders/:order/pay', [PaymentController, 'pay'])

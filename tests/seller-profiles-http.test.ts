@@ -69,7 +69,9 @@ describe('Seller account type HTTP', () => {
     it('exposes public seller index, detail, stats, and reviews', async () => {
         const { profile } = await sellerUser()
 
-        const index = await apiRequest(app).get('/api/sellers')
+        // perPage high enough that the assertion doesn't depend on the new
+        // seller landing on the first page of an accumulating index.
+        const index = await apiRequest(app).get('/api/sellers?perPage=100')
         expect(index.status).toBe(200)
         expect(index.body.data.some((s: { id: string }) => s.id === profile.id)).toBe(true)
 

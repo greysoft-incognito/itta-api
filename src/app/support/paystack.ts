@@ -1,6 +1,7 @@
-import { RequestException } from '@arkstack/common'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+
 import { Paystack } from 'paystack-sdk'
+import { RequestException } from '@arkstack/common'
 
 /**
  * Paystack gateway, backed by the `paystack-sdk` package. Amounts cross the wire
@@ -11,7 +12,7 @@ import { Paystack } from 'paystack-sdk'
  * The secret key is read at call time (and the client memoised per key) so tests
  * can set it on `process.env` before a call.
  */
-function secretKey (): string {
+function secretKey(): string {
     const key = process.env.PAYSTACK_SECRET_KEY
     if (!key) throw new RequestException('Payments are not configured', 503)
 
@@ -28,7 +29,7 @@ let cached: { key: string, client: Paystack } | null = null
  */
 const CLIENT_OVERRIDE = Symbol.for('itta.test.paystackClient')
 
-function client (): Paystack {
+function client(): Paystack {
     const override = (globalThis as Record<symbol, unknown>)[CLIENT_OVERRIDE]
     if (override) return override as Paystack
 
@@ -36,6 +37,11 @@ function client (): Paystack {
     if (cached?.key !== key) cached = { key, client: new Paystack(key) }
 
     return cached.client
+}
+
+/** Whether a test stub client is currently injected (used to bypass caches). */
+function hasOverride(): boolean {
+    return Boolean((globalThis as Record<symbol, unknown>)[CLIENT_OVERRIDE])
 }
 
 /**
@@ -46,7 +52,7 @@ function client (): Paystack {
  * code 4xx". A resolved `BadRequest` envelope (`status: false`) is handled the
  * same way.
  */
-async function execute<T> (call: () => Promise<unknown>): Promise<T> {
+async function execute<T>(call: () => Promise<unknown>): Promise<T> {
     let response: unknown
     try {
         response = await call()
@@ -79,7 +85,7 @@ export interface InitializeResult {
 }
 
 /** Initialize a transaction; returns the hosted authorization URL to redirect to. */
-export async function initializeTransaction (input: InitializeInput): Promise<InitializeResult> {
+export async function initializeTransaction(input: InitializeInput): Promise<InitializeResult> {
     const data = await execute<{ authorization_url: string, access_code: string, reference: string }>(
         () => client().transaction.initialize({
             email: input.email,
@@ -99,7 +105,6 @@ export interface VerifyResult {
     reference: string
     amountSubunit: number
     currency: string
-    /** Reusable authorization code for off-session charges (hybrid renewal). */
     authorizationCode: string | null
     customerEmail: string | null
     raw: Record<string, unknown>
@@ -114,7 +119,7 @@ interface VerifyData {
     customer?: { email?: string } | null
 }
 
-function toVerifyResult (data: VerifyData): VerifyResult {
+function toVerifyResult(data: VerifyData): VerifyResult {
     return {
         status: data.status,
         reference: data.reference,
@@ -127,7 +132,7 @@ function toVerifyResult (data: VerifyData): VerifyResult {
 }
 
 /** Verify a transaction directly with Paystack (authoritative source of truth). */
-export async function verifyTransaction (reference: string): Promise<VerifyResult> {
+export async function verifyTransaction(reference: string): Promise<VerifyResult> {
     const data = await execute<VerifyData>(() => client().transaction.verify(reference))
 
     return toVerifyResult(data)
@@ -148,7 +153,7 @@ export interface ChargeAuthorizationInput {
  * the same shape as {@link verifyTransaction}; a `success` status means the
  * charge settled immediately.
  */
-export async function chargeAuthorization (input: ChargeAuthorizationInput): Promise<VerifyResult> {
+export async function chargeAuthorization(input: ChargeAuthorizationInput): Promise<VerifyResult> {
     const data = await execute<VerifyData>(() => client().transaction.chargeAuthorization({
         email: input.email,
         amount: String(input.amountSubunit),
@@ -174,7 +179,7 @@ export interface RefundResult {
  * `status` is typically `pending`/`processing` and is finalised by the
  * `refund.processed`/`refund.failed` webhook.
  */
-export async function refundTransaction (reference: string, amountSubunit?: number): Promise<RefundResult> {
+export async function refundTransaction(reference: string, amountSubunit?: number): Promise<RefundResult> {
     const data = await execute<{ status?: string, id?: number, amount?: number }>(() => client().refund.create({
         transaction: reference,
         ...(amountSubunit != null ? { amount: amountSubunit } : {}),
@@ -198,7 +203,7 @@ export interface TransferRecipientResult {
  * a NUBAN bank account. The returned `recipientCode` is stored and reused for
  * every payout to that account.
  */
-export async function createTransferRecipient (input: {
+export async function createTransferRecipient(input: {
     name: string
     accountNumber: string
     bankCode: string
@@ -228,7 +233,7 @@ export interface TransferResult {
  * `pending`/`otp`/`success` and is finalised by the
  * `transfer.success`/`transfer.failed`/`transfer.reversed` webhook.
  */
-export async function initiateTransfer (input: {
+export async function initiateTransfer(input: {
     recipientCode: string
     amountSubunit: number
     reason?: string
@@ -250,12 +255,79 @@ export async function initiateTransfer (input: {
     }
 }
 
+export interface BankInfo {
+    name: string
+    code: string
+}
+
+let banksCache: { at: number, banks: BankInfo[] } | null = null
+const BANKS_TTL_MS = 24 * 60 * 60 * 1000
+
+/** Fetch one cursor page of Nigerian banks, reading `meta.next` for pagination. */
+async function fetchBankPage(next?: string): Promise<{ banks: BankInfo[], next: string | null }> {
+    let response: unknown
+    try {
+        response = await client().misc.banks({
+            country: 'nigeria', use_cursor: true, perPage: 100, ...(next ? { next } : {}),
+        })
+    } catch (error) {
+        const e = error as { response?: { data?: { message?: string } }, message?: string }
+        throw new RequestException(e.response?.data?.message ?? e.message ?? 'Could not load banks', 502)
+    }
+
+    const env = response as {
+        status?: boolean
+        message?: string
+        data?: Array<{ name?: string, code?: string }>
+        meta?: { next?: string | null }
+    } | null
+    if (!env?.status || !Array.isArray(env.data)) {
+        throw new RequestException(env?.message ?? 'Could not load banks', 502)
+    }
+
+    const banks = env.data
+        .filter(b => b.name && b.code)
+        .map(b => ({ name: String(b.name), code: String(b.code) }))
+
+    return { banks, next: env.meta?.next ?? null }
+}
+
+/**
+ * The list of supported Nigerian banks (name + transfer code), proxied from
+ * Paystack's `/bank` endpoint and paginated to completion. Cached in-memory for
+ * 24h (banks rarely change); the cache is bypassed under the test stub. Results
+ * are de-duped by code and sorted by name.
+ */
+export async function listBanks(): Promise<BankInfo[]> {
+    if (!hasOverride() && banksCache && Date.now() - banksCache.at < BANKS_TTL_MS) {
+        return banksCache.banks
+    }
+
+    const all: BankInfo[] = []
+    let next: string | null = null
+    let pages = 0
+    do {
+        const page = await fetchBankPage(next ?? undefined)
+        all.push(...page.banks)
+        next = page.next
+    } while (next && ++pages < 20)
+
+    const seen = new Set<string>()
+    const banks = all
+        .filter(b => (seen.has(b.code) ? false : seen.add(b.code)))
+        .sort((a, b) => a.name.localeCompare(b.name))
+
+    if (!hasOverride()) banksCache = { at: Date.now(), banks }
+
+    return banks
+}
+
 /**
  * Verify a webhook came from Paystack: the `x-paystack-signature` header is an
  * HMAC-SHA512 of the raw request body keyed by the secret key. Compared in
  * constant time. (Signature verification is not part of the SDK.)
  */
-export function verifyWebhookSignature (rawBody: string, signature: string | undefined): boolean {
+export function verifyWebhookSignature(rawBody: string, signature: string | undefined): boolean {
     if (!signature || !process.env.PAYSTACK_SECRET_KEY) return false
 
     const expected = createHmac('sha512', process.env.PAYSTACK_SECRET_KEY).update(rawBody).digest('hex')

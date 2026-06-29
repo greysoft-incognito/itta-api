@@ -21,6 +21,7 @@ export interface PaystackStub {
     refund: { create: ReturnType<typeof vi.fn> }
     recipient: { create: ReturnType<typeof vi.fn> }
     transfer: { initiate: ReturnType<typeof vi.fn> }
+    misc: { banks: ReturnType<typeof vi.fn> }
 }
 
 export function stubPaystack (): PaystackStub {
@@ -48,6 +49,17 @@ export function stubPaystack (): PaystackStub {
         transfer: {
             // `pending` so the payout settles via the transfer webhook, like production.
             initiate: vi.fn().mockResolvedValue({ status: true, data: { transfer_code: 'TRF_test123', status: 'pending', reference: 'payout_ref_test' } }),
+        },
+        misc: {
+            banks: vi.fn().mockResolvedValue({
+                status: true,
+                data: [
+                    { name: 'Guaranty Trust Bank', code: '058' },
+                    { name: 'Access Bank', code: '044' },
+                    { name: 'Zenith Bank', code: '057' },
+                ],
+                meta: { next: null },
+            }),
         },
     }
     ;(globalThis as Record<symbol, unknown>)[OVERRIDE] = stub
