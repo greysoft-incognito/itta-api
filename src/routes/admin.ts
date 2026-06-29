@@ -11,6 +11,7 @@ import AdminMetricsController from '@controllers/admin/MetricsController'
 import AdminPayoutController from '@controllers/admin/PayoutController'
 import AdminPlanController from '@controllers/admin/PlanController'
 import AdminRefundController from '@controllers/admin/RefundController'
+import AdminRentalController from '@controllers/catalog/RentalController'
 import AdminSubscriptionController from '@controllers/admin/SubscriptionController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
@@ -83,6 +84,9 @@ Router.group('admin/', () => {
   Router.post('/collections', [AdminCollectionController, 'store'], collections)
   Router.patch('/collections/:collection', [AdminCollectionController, 'update'], collections)
   Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
+
+  // Versioned rental terms — re-publish the renter-facing contract.
+  Router.put('/settings/rental-terms', [AdminRentalController, 'setTerms'], collections)
 
   // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
   const marketplace = [requirePermission('marketplace.manage')]

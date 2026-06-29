@@ -4,8 +4,10 @@ import CartController from 'src/app/http/controllers/commerce/CartController'
 import CheckoutController from 'src/app/http/controllers/commerce/CheckoutController'
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
+import RentalBookingController from 'src/app/http/controllers/commerce/RentalBookingController'
 import { Router } from '@arkstack/driver-express'
 import SellerPayoutController from 'src/app/http/controllers/commerce/SellerPayoutController'
+import SellerRentalController from 'src/app/http/controllers/commerce/SellerRentalController'
 import SubscriptionController from 'src/app/http/controllers/commerce/SubscriptionController'
 import TailorPayoutController from 'src/app/http/controllers/commerce/TailorPayoutController'
 import { auth } from '@arkstack/driver-express/middlewares'
@@ -62,6 +64,35 @@ Router.middleware([auth], () => {
   Router.get('/me/seller/sales/summary', [MarketplaceOrderController, 'salesSummary'])
   Router.get('/me/seller/orders/:order', [MarketplaceOrderController, 'sellerOrderShow'])
   Router.patch('/me/seller/orders/:order/status', [MarketplaceOrderController, 'advanceStatus'])
+
+  // Renter rentals: book + drive the lifecycle the renter owns (pay, collect,
+  // return, cancel, accept/dispute a damage claim). Static `/me/rentals`
+  // precedes the `:rental` param.
+  Router.get('/me/rentals', [RentalBookingController, 'mine'])
+  Router.post('/me/rentals', [RentalBookingController, 'book'])
+  Router.get('/me/rentals/:rental', [RentalBookingController, 'show'])
+  Router.post('/me/rentals/:rental/pay', [RentalBookingController, 'pay'])
+  Router.post('/me/rentals/:rental/collect', [RentalBookingController, 'collect'])
+  Router.post('/me/rentals/:rental/return', [RentalBookingController, 'markReturned'])
+  Router.post('/me/rentals/:rental/cancel', [RentalBookingController, 'cancel'])
+  Router.post('/me/rentals/:rental/accept-claim', [RentalBookingController, 'acceptClaim'])
+  Router.post('/me/rentals/:rental/dispute', [RentalBookingController, 'dispute'])
+})
+
+// Seller-side rentals (Phase 15): rental-item CRUD + booking management
+// (collect / return / resolve via clean refund or damage claim). Seller-gated.
+Router.middleware([auth, requireRole('seller')], () => {
+  Router.get('/me/seller/rental-items', [SellerRentalController, 'items'])
+  Router.post('/me/seller/rental-items', [SellerRentalController, 'store'])
+  Router.get('/me/seller/rental-bookings', [SellerRentalController, 'bookings'])
+  Router.get('/me/seller/rental-items/:rental', [SellerRentalController, 'showItem'])
+  Router.patch('/me/seller/rental-items/:rental', [SellerRentalController, 'update'])
+  Router.delete('/me/seller/rental-items/:rental', [SellerRentalController, 'destroy'])
+  Router.get('/me/seller/rental-items/:rental/bookings', [SellerRentalController, 'itemBookings'])
+  Router.post('/me/seller/rental-bookings/:rental/collect', [SellerRentalController, 'collect'])
+  Router.post('/me/seller/rental-bookings/:rental/return', [SellerRentalController, 'markReturned'])
+  Router.post('/me/seller/rental-bookings/:rental/clean-return', [SellerRentalController, 'cleanReturn'])
+  Router.post('/me/seller/rental-bookings/:rental/damage-claim', [SellerRentalController, 'damageClaim'])
 })
 
 // Seller payouts (Phase 14D) — earnings balance, withdrawal history/requests,
