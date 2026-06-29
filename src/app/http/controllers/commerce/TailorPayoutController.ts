@@ -3,6 +3,7 @@ import { TailorPayout } from '@app/models/TailorPayout'
 import TailorPayoutCollection from '../../resources/TailorPayoutCollection'
 import TailorPayoutResource from '../../resources/TailorPayoutResource'
 import { computeTailorBalance, payoutAccountSummary, requestPayout, setPayoutAccount } from '@app/support/tailor-payouts'
+import { payoutPolicy } from '@app/support/settings'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -18,12 +19,13 @@ export default class TailorPayoutController extends BaseController {
     async balance () {
         const balance = await computeTailorBalance(this.userId())
         const payoutAccount = await payoutAccountSummary(this.userId())
+        const policy = await payoutPolicy()
 
         return {
             status: 'success',
             message: 'OK',
             code: 200,
-            data: { ...balance, payoutAccount },
+            data: { ...balance, payoutAccount, policy },
         }
     }
 

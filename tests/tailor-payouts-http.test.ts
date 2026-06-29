@@ -65,6 +65,7 @@ describe('Tailor payouts HTTP', () => {
         clearPaystack()
         await Setting.query().where({ key: 'platform_fee_bps' }).delete()
         await Setting.query().where({ key: 'commission_bps:tailor:sell' }).delete()
+        await Setting.query().whereLike('key', 'payout_%').delete()
         for (const id of profileIds) await Job.query().where({ providerId: id }).delete()
         for (const id of userIds) {
             await TailorPayout.query().where({ tailorId: id }).delete()
@@ -138,6 +139,32 @@ describe('Tailor payouts HTTP', () => {
 
         const balance = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
         expect(balance.body.data.lifetime).toBe(95000)
+    })
+
+    it('enforces the payout policy: minimum and processing fee', async () => {
+        stubTailorTransfer()
+        const { model, profile, token } = await tailor()
+        await completedJob(profile.id, 100000) // available 90000 (10% sell commission)
+        await apiRequest(app).post('/api/me/tailor/payout-account').auth(token)
+            .send({ bankCode: '058', accountNumber: '0123456789', accountName: 'Tai Lor' })
+
+        // Policy ships in the balance payload.
+        const bal = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
+        expect(bal.body.data.policy).toMatchObject({ feeBps: 0, minAmount: 1000, clearingDays: 2 })
+
+        // Minimum withdrawal enforced.
+        await new Setting().fill({ key: 'payout_min_amount', value: '5000' }).save()
+        const tooSmall = await apiRequest(app).post('/api/me/tailor/payouts').auth(token).send({ amount: 4000 })
+        expect(tooSmall.status).toBe(422)
+
+        // 2% fee above ₦10,000 → on ₦50,000 the fee is ₦1,000 (net ₦49,000).
+        await new Setting().fill({ key: 'payout_fee_bps', value: '200' }).save()
+        await new Setting().fill({ key: 'payout_fee_threshold', value: '10000' }).save()
+        const payout = await apiRequest(app).post('/api/me/tailor/payouts').auth(token).send({ amount: 50000 })
+        expect(payout.status, payout.text).toBe(201)
+        expect(payout.body.data).toMatchObject({ amount: 50000, processingFee: 1000 })
+
+        void model
     })
 
     it('rejects non-tailor roles', async () => {

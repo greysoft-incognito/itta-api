@@ -83,6 +83,65 @@ export async function allCommissions (): Promise<Record<string, Record<Commissio
     return matrix
 }
 
+// ─── Payout policy ───────────────────────────────────────────────────────────
+//
+// Withdrawal rules shown to sellers/tailors and enforced server-side, so the UI
+// never displays an unbacked number. Admin-tunable; defaults reflect current
+// behaviour (no processing fee).
+
+export interface PayoutPolicy {
+    /** Processing fee in basis points, applied to amounts above `feeThreshold`. */
+    feeBps: number
+    /** Amounts at or below this incur no processing fee (whole naira). */
+    feeThreshold: number
+    /** Business days for a transfer to settle (display only). */
+    clearingDays: number
+    /** Minimum withdrawal amount (whole naira). */
+    minAmount: number
+}
+
+const PAYOUT_POLICY_DEFAULTS: PayoutPolicy = {
+    feeBps: 0,
+    feeThreshold: 50_000,
+    clearingDays: 2,
+    minAmount: 1_000,
+}
+
+const PAYOUT_POLICY_KEYS: Record<keyof PayoutPolicy, string> = {
+    feeBps: 'payout_fee_bps',
+    feeThreshold: 'payout_fee_threshold',
+    clearingDays: 'payout_clearing_days',
+    minAmount: 'payout_min_amount',
+}
+
+/** The current withdrawal policy (resolved settings over defaults). */
+export async function payoutPolicy (): Promise<PayoutPolicy> {
+    const policy = { ...PAYOUT_POLICY_DEFAULTS }
+    for (const key of Object.keys(PAYOUT_POLICY_KEYS) as Array<keyof PayoutPolicy>) {
+        const stored = await getSetting(PAYOUT_POLICY_KEYS[key])
+        if (stored != null && stored !== '') policy[key] = Number(stored)
+    }
+
+    return policy
+}
+
+/** Persist one or more payout-policy fields (each clamped to a sane range). */
+export async function setPayoutPolicy (patch: Partial<PayoutPolicy>): Promise<PayoutPolicy> {
+    if (patch.feeBps != null) await setSetting(PAYOUT_POLICY_KEYS.feeBps, String(clampBps(patch.feeBps)))
+    if (patch.feeThreshold != null) await setSetting(PAYOUT_POLICY_KEYS.feeThreshold, String(Math.max(0, Math.round(patch.feeThreshold))))
+    if (patch.clearingDays != null) await setSetting(PAYOUT_POLICY_KEYS.clearingDays, String(Math.max(0, Math.round(patch.clearingDays))))
+    if (patch.minAmount != null) await setSetting(PAYOUT_POLICY_KEYS.minAmount, String(Math.max(0, Math.round(patch.minAmount))))
+
+    return payoutPolicy()
+}
+
+/** The processing fee (whole naira) for a withdrawal of `amount` under `policy`. */
+export function payoutProcessingFee (amount: number, policy: PayoutPolicy): number {
+    if (amount <= policy.feeThreshold || policy.feeBps <= 0) return 0
+
+    return Math.round(amount * policy.feeBps / 10_000)
+}
+
 // ─── Legacy marketplace platform fee ─────────────────────────────────────────
 // Thin aliases for the seller selling commission so the existing admin
 // platform-fee endpoint and callers keep working.

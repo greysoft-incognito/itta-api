@@ -19,6 +19,7 @@ export class TailorPayout extends Model {
     declare id: string
     declare tailorId: string
     declare amount: number
+    declare processingFee: number
     declare currency: string
     declare status: TailorPayoutStatus
     declare bankSummary?: string | null
@@ -33,6 +34,7 @@ export class TailorPayout extends Model {
 
     protected static columns = {
         tailorId: 'tailor_id',
+        processingFee: 'processing_fee',
         bankSummary: 'bank_summary',
         providerRecipientCode: 'provider_recipient_code',
         providerTransferCode: 'provider_transfer_code',
@@ -44,6 +46,7 @@ export class TailorPayout extends Model {
 
     protected override casts: CastMap = {
         amount: MoneyCast,
+        processingFee: MoneyCast,
         providerData: 'json',
     }
 

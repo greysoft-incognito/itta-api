@@ -1,5 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
-import { COMMISSION_ROLES, COMMISSION_SIDES, CommissionSide, allCommissions, platformFeeBps, setCommissionBps, setPlatformFeeBps } from '@app/support/settings'
+import { COMMISSION_ROLES, COMMISSION_SIDES, CommissionSide, PayoutPolicy, allCommissions, payoutPolicy, platformFeeBps, setCommissionBps, setPayoutPolicy, setPlatformFeeBps } from '@app/support/settings'
 import { SellerPayout } from '@app/models/SellerPayout'
 import SellerPayoutCollection from 'src/app/http/resources/SellerPayoutCollection'
 import { RequestException, perPage } from '@arkstack/common'
@@ -78,6 +78,39 @@ export default class AdminPayoutController extends BaseController {
             message: 'Commissions updated',
             code: 200,
             data: { commissions: await allCommissions() },
+        }
+    }
+
+    /** GET /admin/settings/payout-policy — the withdrawal fee/clearing/min policy. */
+    async payoutPolicy () {
+        return {
+            status: 'success',
+            message: 'OK',
+            code: 200,
+            data: { policy: await payoutPolicy() },
+        }
+    }
+
+    /** PUT /admin/settings/payout-policy — update any of feeBps/feeThreshold/clearingDays/minAmount. */
+    async setPayoutPolicy () {
+        const data = await this.validate({
+            feeBps: ['nullable', 'integer', 'min:0', 'max:10000'],
+            feeThreshold: ['nullable', 'integer', 'min:0'],
+            clearingDays: ['nullable', 'integer', 'min:0', 'max:30'],
+            minAmount: ['nullable', 'integer', 'min:0'],
+        })
+
+        const patch: Partial<PayoutPolicy> = {}
+        if (data.feeBps != null) patch.feeBps = Number(data.feeBps)
+        if (data.feeThreshold != null) patch.feeThreshold = Number(data.feeThreshold)
+        if (data.clearingDays != null) patch.clearingDays = Number(data.clearingDays)
+        if (data.minAmount != null) patch.minAmount = Number(data.minAmount)
+
+        return {
+            status: 'success',
+            message: 'Payout policy updated',
+            code: 200,
+            data: { policy: await setPayoutPolicy(patch) },
         }
     }
 }

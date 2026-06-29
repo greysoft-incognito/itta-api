@@ -5,7 +5,7 @@ import { RequestException } from '@arkstack/common'
 import { TailorPayout } from '@app/models/TailorPayout'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { notify } from './events'
-import { commissionBps } from './settings'
+import { commissionBps, payoutPolicy, payoutProcessingFee } from './settings'
 import { toSubunit } from './payments'
 
 export interface TailorBalance {
@@ -132,6 +132,11 @@ export async function setPayoutAccount (userId: string, input: {
 export async function requestPayout (userId: string, amount: number): Promise<TailorPayout> {
     if (!(amount > 0)) throw new RequestException('Payout amount must be greater than zero', 422)
 
+    const policy = await payoutPolicy()
+    if (amount < policy.minAmount) {
+        throw new RequestException(`The minimum withdrawal is ₦${policy.minAmount.toLocaleString()}`, 422)
+    }
+
     const balance = await computeTailorBalance(userId)
     if (amount > balance.available) {
         throw new RequestException('Payout amount exceeds your available balance', 422)
@@ -142,9 +147,14 @@ export async function requestPayout (userId: string, amount: number): Promise<Ta
         throw new RequestException('Add a payout account before requesting a payout', 422)
     }
 
+    // The fee is withheld from the requested amount; the tailor receives the net.
+    const processingFee = payoutProcessingFee(amount, policy)
+    const net = amount - processingFee
+
     const payout = await new TailorPayout().fill({
         tailorId: userId,
         amount,
+        processingFee,
         currency: 'NGN',
         status: 'pending',
         bankSummary: bankSummaryOf(profile),
@@ -154,7 +164,7 @@ export async function requestPayout (userId: string, amount: number): Promise<Ta
     try {
         const transfer = await initiateTransfer({
             recipientCode: profile.paystackRecipientCode,
-            amountSubunit: toSubunit(amount),
+            amountSubunit: toSubunit(net),
             reason: `Itta tailor payout ${payout.id}`,
             reference: `tpayout_${payout.id}`,
         })

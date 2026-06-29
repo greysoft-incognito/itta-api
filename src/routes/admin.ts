@@ -67,6 +67,10 @@ Router.group('admin/', () => {
   Router.get('/settings/commissions', [AdminPayoutController, 'commissions'], refunds)
   Router.put('/settings/commissions', [AdminPayoutController, 'setCommissions'], refunds)
 
+  // Withdrawal policy: processing fee, clearing days, minimum (shown + enforced).
+  Router.get('/settings/payout-policy', [AdminPayoutController, 'payoutPolicy'], refunds)
+  Router.put('/settings/payout-policy', [AdminPayoutController, 'setPayoutPolicy'], refunds)
+
   // Gamification ledger tools: manual coin adjustments + the audit trail.
   Router.get('/gamification/adjustments', [AdminGamificationController, 'adjustments'], [requirePermission('gamification.adjust')])
   // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
