@@ -124,15 +124,15 @@ export const DEMO_SEED: Record<GamificationRole, DemoSeed> = {
 // ─── Coin-store catalog ──────────────────────────────────────────────────────
 
 export const STORE_CATALOG: StoreItem[] = [
-    { id: 'boost:sew-post', category: 'boost', name: 'Boost a sew post', description: '24h higher placement in the trending styles feed.', price: 100, emoji: '🚀', role: 'client', available: true },
-    { id: 'boost:listing', category: 'boost', name: 'Boost a listing', description: '24h higher placement in marketplace + discover rails.', price: 150, emoji: '✨', role: 'tailor', available: true },
-    { id: 'frame:gold', category: 'cosmetic', name: 'Gold profile frame', description: 'Subtle gold ring around your avatar everywhere.', price: 150, emoji: '🥇', available: true, cosmeticSlot: 'frame' },
-    { id: 'frame:coral', category: 'cosmetic', name: 'Coral profile frame', description: 'A warm coral ring around your avatar.', price: 150, emoji: '🧡', available: true, cosmeticSlot: 'frame' },
-    { id: 'frame:plum', category: 'cosmetic', name: 'Plum profile frame', description: 'A rich plum ring around your avatar.', price: 200, emoji: '💜', available: true, cosmeticSlot: 'frame' },
-    { id: 'flair:sparkle', category: 'cosmetic', name: 'Tier sparkle', description: 'A sparkle flair on your tier badge.', price: 80, emoji: '✦', available: true, cosmeticSlot: 'flair' },
-    { id: 'util:freeze', category: 'utility', name: 'Streak freeze', description: 'Protects your streak through one missed day.', price: 60, emoji: '🧊', available: true },
-    { id: 'util:peek', category: 'utility', name: 'Premium catalog peek', description: 'Preview a premium catalog for a day.', price: 80, emoji: '👀', available: true },
-    { id: 'util:slot', category: 'utility', name: 'Extra measurement slot', description: 'Save an additional measurement profile.', price: 100, emoji: '📏', role: 'client', available: true },
+    { id: 'boost:sew-post', category: 'boost', name: 'Boost a sew post', description: '24h higher placement in the trending styles feed.', price: 100, icon: 'rocket', role: 'client', available: true },
+    { id: 'boost:listing', category: 'boost', name: 'Boost a listing', description: '24h higher placement in marketplace + discover rails.', price: 150, icon: 'sparkle', role: 'tailor', available: true },
+    { id: 'frame:gold', category: 'cosmetic', name: 'Gold profile frame', description: 'Subtle gold ring around your avatar everywhere.', price: 150, icon: 'medal', available: true, cosmeticSlot: 'frame' },
+    { id: 'frame:coral', category: 'cosmetic', name: 'Coral profile frame', description: 'A warm coral ring around your avatar.', price: 150, icon: 'bow', available: true, cosmeticSlot: 'frame' },
+    { id: 'frame:plum', category: 'cosmetic', name: 'Plum profile frame', description: 'A rich plum ring around your avatar.', price: 200, icon: 'gem', available: true, cosmeticSlot: 'frame' },
+    { id: 'flair:sparkle', category: 'cosmetic', name: 'Tier sparkle', description: 'A sparkle flair on your tier badge.', price: 80, icon: 'sparkle', available: true, cosmeticSlot: 'flair' },
+    { id: 'util:freeze', category: 'utility', name: 'Streak freeze', description: 'Protects your streak through one missed day.', price: 60, icon: 'lock', available: true },
+    { id: 'util:peek', category: 'utility', name: 'Premium catalog peek', description: 'Preview a premium catalog for a day.', price: 80, icon: 'eye', available: true },
+    { id: 'util:slot', category: 'utility', name: 'Extra measurement slot', description: 'Save an additional measurement profile.', price: 100, icon: 'ruler-corner', role: 'client', available: true },
 ]
 
 export function storeItem (id: string): StoreItem | undefined {

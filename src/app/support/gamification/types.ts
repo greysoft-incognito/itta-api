@@ -171,7 +171,8 @@ export interface StoreItem {
     name: string
     description: string
     price: number
-    emoji: string
+    /** Icon name from the frontend's central Icon dispatcher. */
+    icon: string
     role?: GamificationRole
     available?: boolean
     cosmeticSlot?: 'frame' | 'flair' | 'theme'
