@@ -1,5 +1,6 @@
 import AdminAccessController from '@controllers/admin/AccessController'
 import AdminAuditController from '@controllers/admin/AuditController'
+import AdminCollectionController from '@controllers/catalog/CollectionController'
 import AdminContentController from '@controllers/admin/ContentController'
 import AdminDisputeController from '@controllers/admin/DisputeController'
 import AdminEntitlementController from '@controllers/admin/EntitlementController'
@@ -76,6 +77,12 @@ Router.group('admin/', () => {
   // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
   Router.post('/gamification/sweep', [AdminGamificationController, 'sweep'], [requirePermission('maintenance.run')])
   Router.post('/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'], [requirePermission('gamification.adjust')])
+
+  // Curated collection management (spotlights / flash sales / feeds).
+  const collections = [requirePermission('marketplace.manage')]
+  Router.post('/collections', [AdminCollectionController, 'store'], collections)
+  Router.patch('/collections/:collection', [AdminCollectionController, 'update'], collections)
+  Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
 
   // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
   const marketplace = [requirePermission('marketplace.manage')]

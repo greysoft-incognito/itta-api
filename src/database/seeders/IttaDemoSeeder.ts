@@ -1,4 +1,5 @@
 import { Seeder } from '@arkstack/database'
+import { IttaDemoCollectionSeeder } from './IttaDemoCollectionSeeder'
 import { IttaDemoDiscoverySeeder } from './IttaDemoDiscoverySeeder'
 import { IttaDemoEngagementSeeder } from './IttaDemoEngagementSeeder'
 import { IttaDemoIdentitySeeder } from './IttaDemoIdentitySeeder'
@@ -14,6 +15,8 @@ export class IttaDemoSeeder extends Seeder {
             IttaDemoWorkSeeder,
             IttaDemoEngagementSeeder,
             IttaDemoInboxSeeder,
+            // Curated collections reference seeded designs, so run after discovery.
+            IttaDemoCollectionSeeder,
             PlanSeeder,
         )
     }
