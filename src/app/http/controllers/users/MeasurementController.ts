@@ -18,7 +18,7 @@ import { assertOwner } from 'src/app/http/authorization'
  */
 export default class MeasurementController extends BaseController {
     /** List the authenticated client's profiles, default first. */
-    async index () {
+    async index() {
         const profiles = await this.ownedQuery()
             .orderBy([{ isDefault: 'desc' }, { id: 'asc' }])
             .get()
@@ -30,7 +30,7 @@ export default class MeasurementController extends BaseController {
      * @param measurement
      */
     @Bind()
-    async show (measurement: Measurement) {
+    async show(measurement: Measurement) {
         assertOwner(measurement.userId, this.userId())
 
         return this.respond(measurement)
@@ -39,7 +39,7 @@ export default class MeasurementController extends BaseController {
     /**
      * Create a profile. The client's first profile becomes the default.
      */
-    async create () {
+    async create() {
         const data = await this.validate({
             label: ['required', 'string'],
             unitPreference: ['nullable', 'in:cm,in'],
@@ -67,7 +67,7 @@ export default class MeasurementController extends BaseController {
      * @param measurement
      */
     @Bind()
-    async update (measurement: Measurement) {
+    async update(measurement: Measurement) {
         assertOwner(measurement.userId, this.userId())
 
         const data = await this.validate({
@@ -86,11 +86,14 @@ export default class MeasurementController extends BaseController {
      * @param measurement
      */
     @Bind()
-    async setZones (measurement: Measurement) {
+    async setZones(measurement: Measurement) {
         assertOwner(measurement.userId, this.userId())
 
-        const data = await this.validate({ values: ['required', 'object'] })
-        const updates = sanitizeZoneValues(data.values as Record<string, unknown>)
+        const { zone, value } = await this.validate({
+            zone: ['required', 'string'],
+            value: ['required', 'numeric']
+        })
+        const updates = sanitizeZoneValues({ [zone]: value })
 
         if (!Object.keys(updates).length) {
             throw new RequestException(`Provide at least one measurement zone: ${MEASUREMENT_ZONE_KEYS.join(', ')}`, 422)
@@ -112,7 +115,7 @@ export default class MeasurementController extends BaseController {
      * @param measurement
      */
     @Bind()
-    async setDefault (measurement: Measurement) {
+    async setDefault(measurement: Measurement) {
         assertOwner(measurement.userId, this.userId())
 
         await Measurement.transaction(async () => {
@@ -135,7 +138,7 @@ export default class MeasurementController extends BaseController {
      * @param measurement
      */
     @Bind()
-    async destroy (measurement: Measurement) {
+    async destroy(measurement: Measurement) {
         assertOwner(measurement.userId, this.userId())
 
         await Measurement.transaction(async () => {
@@ -150,15 +153,15 @@ export default class MeasurementController extends BaseController {
         return this.ctx.res.status(204).send()
     }
 
-    private userId (): string {
+    private userId(): string {
         return this.ctx.req.user!.id
     }
 
-    private ownedQuery () {
+    private ownedQuery() {
         return Measurement.query().whereKey('userId', this.userId())
     }
 
-    private respond (measurement: Measurement, message = 'OK', code = 200) {
+    private respond(measurement: Measurement, message = 'OK', code = 200) {
         const resource = new MeasurementResource(measurement).additional({ status: 'success', message, code })
 
         return code === 200 ? resource : resource.response().setStatusCode(code)
