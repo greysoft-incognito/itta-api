@@ -16,6 +16,10 @@ export default class AdminUserDetailResource extends Resource {
             emailVerifiedAt: this.emailVerifiedAt ?? null,
             phoneVerifiedAt: this.phoneVerifiedAt ?? null,
             profileId: (this.resource.getAttribute('profileId') ?? null) as string | null,
+            // Curator status + the delegation code (admins may relay it). The code
+            // is otherwise hidden from serialization; surfaced here deliberately.
+            isCurator: Boolean(this.resource.getAttribute('isCurator')),
+            curationCode: (this.resource.getAttribute('curationCode') ?? null) as string | null,
             accounts: (this.resource.getAttribute('accounts') ?? []) as unknown[],
             entitlements: (this.resource.getAttribute('entitlements') ?? []) as unknown[],
             supportTickets: (this.resource.getAttribute('supportTickets') ?? []) as unknown[],
