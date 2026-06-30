@@ -58,6 +58,12 @@ describe('Seller account type HTTP', () => {
 
         const switched = await apiRequest(app).post('/api/me/profiles/switch').auth(token).send({ role: 'seller' })
         expect(switched.body.data.activeRole).toBe('seller')
+
+        // Serializing the active seller profile must not 409 (ProfileResource
+        // handles the seller role, not just client/tailor).
+        const profile = await apiRequest(app).get('/api/me/profile').auth(token).set('X-Itta-Profile', created.body.data.id)
+        expect(profile.status, profile.text).toBe(200)
+        expect(profile.body.data).toMatchObject({ role: 'seller', businessName: 'Lagos Looms' })
     })
 
     it('requires a business name for a seller profile', async () => {

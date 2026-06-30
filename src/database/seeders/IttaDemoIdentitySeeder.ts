@@ -31,7 +31,12 @@ export class IttaDemoIdentitySeeder extends Seeder {
             const demoTailor = await this.account('tailor', 'tailor@itta.demo.ng')
             const demoClient = await this.account('client', 'client@itta.demo.ng')
             const demoSeller = await this.account('seller', 'seller@itta.demo.ng')
+            // The demo curator is an ordinary client account marked as a curator
+            // (fixed code) so the demo-login lands on a working /curator surface.
             const demoCurator = await this.account('client', 'curator@itta.demo.ng')
+            if (!demoCurator.getAttribute('curationCode')) {
+                await demoCurator.fill({ curationCode: 'CUR-DEMO1' }).save()
+            }
             await this.entitlement(demoTailor.id, 'tailor_pro', 'tailor')
             await this.entitlement(demoClient.id, 'itta_plus', 'client')
             await this.entitlement(demoSeller.id, 'itta_plus', 'seller')
@@ -68,6 +73,13 @@ export class IttaDemoIdentitySeeder extends Seeder {
         } else if (!(await ClientProfile.query().where({ userId: user.id }).first())) {
             // client + curator (curator has no profile model yet — Phase 15) get a client profile.
             await ClientProfile.factory<ClientProfileFactory>().create({ userId: user.id } as never)
+        }
+
+        // Curators are identified by a curation code (Phase 15), not the role.
+        if (role === 'curator' && !user.getAttribute('curationCode')) {
+            await user.fill({
+                curationCode: `CUR-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
+            }).save()
         }
 
         return user
