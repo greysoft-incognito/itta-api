@@ -98,6 +98,31 @@ describe('Profile-management grants (Phase 15D)', () => {
         expect(after.body.data.available).toBe(40000)
     })
 
+    it('lists a curator’s managed profiles with their scope and owner', async () => {
+        const admin = await makeUser('admin')
+        const curator = await provisionCurator(admin.token)
+        const owner = await tailorOwner()
+
+        await apiRequest(app).post(`/api/admin/users/${curator.model.id}/managed-profiles`).auth(admin.token)
+            .send({ profileType: 'TailorProfile', profileId: owner.profile.id, scope: ['catalog', 'payouts'] })
+
+        const res = await apiRequest(app).get('/api/me/managed-profiles').auth(curator.token)
+        expect(res.status, res.text).toBe(200)
+        expect(res.body.data).toHaveLength(1)
+        expect(res.body.data[0]).toMatchObject({
+            id: owner.profile.id,
+            profileType: 'TailorProfile',
+            role: 'tailor',
+            scope: ['catalog', 'payouts'],
+            owner: { id: owner.model.id },
+        })
+
+        // A non-curator (no grants) gets an empty list.
+        const empty = await apiRequest(app).get('/api/me/managed-profiles').auth(owner.token).set(H, owner.profile.id)
+        expect(empty.status, empty.text).toBe(200)
+        expect(empty.body.data).toHaveLength(0)
+    })
+
     it('a grant without payout scope allows management but blocks payout actions', async () => {
         stubPaystack()
         const admin = await makeUser('admin')

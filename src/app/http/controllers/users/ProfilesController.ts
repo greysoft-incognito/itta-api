@@ -8,6 +8,7 @@ import { RequestException } from '@arkstack/common'
 import { SELF_SERVE_ROLES } from '@app/support/roles'
 import type { SelfServeRole } from '@app/support/roles'
 import { User } from '@app/models/User'
+import { MANAGED_PROFILE_TYPES, activeGrantsForManager } from '@app/support/profile-managers'
 
 type Role = SelfServeRole
 type Profile = ClientProfile | TailorProfile | SellerProfile
@@ -63,6 +64,35 @@ export default class ProfilesController extends BaseController {
             message: 'OK',
             code: 200,
         })
+    }
+
+    /**
+     * GET /me/managed-profiles — profiles granted to me as a curator (by admin
+     * assignment or owner delegation). These are owned by other users; the switcher
+     * lists them alongside my own and switches into them via the active-profile
+     * header. Each carries its `scope` so the UI can reflect what I may do.
+     */
+    async managed () {
+        const grants = await activeGrantsForManager(this.user().id)
+        const data = await Promise.all(grants.map(async (grant) => {
+            const meta = MANAGED_PROFILE_TYPES[grant.profileType]
+            const profile = meta
+                ? await meta.model.query().where({ id: grant.profileId }).with('user').first()
+                : null
+            const owner = profile?.getAttribute('user') as User | null
+
+            return {
+                id: grant.profileId,
+                profileType: grant.profileType,
+                role: meta?.role ?? null,
+                name: (profile?.getAttribute('name') as string | null) ?? owner?.getAttribute('name') ?? null,
+                scope: grant.scope ?? [],
+                grantedBy: grant.grantedBy,
+                owner: owner ? { id: owner.id, name: owner.getAttribute('name') } : null,
+            }
+        }))
+
+        return { status: 'success', message: 'OK', code: 200, data }
     }
 
     /** POST /me/profiles — create the other-role profile for this user. */

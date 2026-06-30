@@ -37,6 +37,8 @@ Router.get('/me/profile', [ProfileController, 'show'], [auth])
 Router.put('/me/profile', [ProfileController, 'update'], [auth])
 
 // The user's role-profiles (the frontend's "accounts"): list, link the other, switch active.
+// `managed-profiles` (curator's granted profiles) precedes the `:profile`-free list route.
+Router.get('/me/managed-profiles', [ProfilesController, 'managed'], [auth])
 Router.get('/me/profiles', [ProfilesController, 'index'], [auth])
 Router.post('/me/profiles', [ProfilesController, 'create'], [auth])
 Router.post('/me/profiles/switch', [ProfilesController, 'switch'], [auth])
