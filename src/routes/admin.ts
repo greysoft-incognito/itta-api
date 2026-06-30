@@ -124,6 +124,11 @@ Router.group('admin/', () => {
   // Curator provisioning (Phase 15B): grant/revoke the multi-tailor-profile capability.
   Router.post('/users/:user/curator', [AdminUsersController, 'grantCurator'], users)
   Router.delete('/users/:user/curator', [AdminUsersController, 'revokeCurator'], users)
+  // Curator assignment (Phase 15D): assign/revoke management of another user's
+  // profile to a curator, with a permission scope (incl. payouts).
+  Router.get('/users/:user/managed-profiles', [AdminUsersController, 'managedProfiles'], users)
+  Router.post('/users/:user/managed-profiles', [AdminUsersController, 'assignProfile'], users)
+  Router.delete('/users/:user/managed-profiles/:profile', [AdminUsersController, 'revokeProfile'], users)
 
   // KYC review queue: list submissions, inspect, approve/reject.
   const kyc = [requirePermission('kyc.review')]

@@ -29,10 +29,12 @@ export default class TailorPayoutController extends BaseController {
         }
     }
 
-    /** GET /me/tailor/payouts — withdrawal history, newest first. */
+    /** GET /me/tailor/payouts — withdrawal history for the active profile, newest first. */
     async index () {
+        const profile = await this.activeTailorProfile()
         const paginator = await TailorPayout.query()
-            .where({ tailorId: this.userId() })
+            .when(Boolean(profile), q => q.where({ tailorProfileId: profile!.id }))
+            .when(!profile, q => q.where({ tailorId: this.userId() }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .paginate(perPage(this.query))
 
@@ -42,7 +44,7 @@ export default class TailorPayoutController extends BaseController {
 
     /** POST /me/tailor/payouts — request a withdrawal of the given amount. */
     async request () {
-        this.assertNotCurator()
+        this.assertPayoutAllowed()
         const data = await this.validate({ amount: ['required', 'integer', 'min:1'] })
         const payout = await requestPayout(this.userId(), Number(data.amount), this.activeProfileId())
 
@@ -53,7 +55,7 @@ export default class TailorPayoutController extends BaseController {
 
     /** POST /me/tailor/payout-account — set bank details + create the Paystack recipient. */
     async setAccount () {
-        this.assertNotCurator()
+        this.assertPayoutAllowed()
         const data = await this.validate({
             bankCode: ['required', 'string'],
             accountNumber: ['required', 'string'],
@@ -80,14 +82,14 @@ export default class TailorPayoutController extends BaseController {
     }
 
     /**
-     * A curator runs tailor profiles on their owners' behalf but does not collect
-     * their money — payout requests and payout-account setup are theirs to make,
-     * not the curator's. Balance stays viewable for management.
+     * Payout-class actions on a **managed** profile require the grant to include the
+     * `payouts` scope (Phase 15D). Owned profiles bypass this — the owner always
+     * controls their own withdrawals. Money settles to the profile's (owner's)
+     * account regardless; this only gates whether the curator may operate it.
      */
-    private assertNotCurator (): void {
-        const isCurator = Boolean((this.ctx.req.user as { getAttribute?: (k: string) => unknown })?.getAttribute?.('isCurator'))
-        if (isCurator) {
-            throw new RequestException('Curators manage tailor profiles but do not receive their payouts', 403)
+    private assertPayoutAllowed (): void {
+        if (this.activeProfileManaged() && !this.activeProfileScopeAllows('payouts')) {
+            throw new RequestException('This managed profile was not delegated payout access', 403)
         }
     }
 

@@ -86,8 +86,10 @@ export async function computeTailorBalance (userId: string, activeProfileId?: st
         else pendingClearance += net
     }
 
+    // Reservation is scoped to this profile, not the user: a curator's studios
+    // each withdraw against their own earnings (see tailorProfileId on payouts).
     const payouts = (await TailorPayout.query()
-        .where({ tailorId: userId })
+        .where({ tailorProfileId: profile.id })
         .whereIn('status', ['pending', 'paid'])
         .get()).all()
     const reserved = payouts.reduce((sum, p) => sum + Number(p.getAttribute('amount') ?? 0), 0)
@@ -153,8 +155,12 @@ export async function requestPayout (userId: string, amount: number, activeProfi
     const processingFee = payoutProcessingFee(amount, policy)
     const net = amount - processingFee
 
+    // The payout belongs to the profile's owner (so a curator-triggered payout on a
+    // managed profile settles to the owner, never the curator). For owned profiles
+    // profile.userId === userId, so this is unchanged.
     const payout = await new TailorPayout().fill({
-        tailorId: userId,
+        tailorId: profile.userId,
+        tailorProfileId: profile.id,
         amount,
         processingFee,
         currency: 'NGN',

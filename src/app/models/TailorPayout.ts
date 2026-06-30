@@ -1,6 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 
 import { MoneyCast } from './Casts/MoneyCast'
+import { TailorProfile } from './TailorProfile'
 import { User } from './User'
 
 export type TailorPayoutStatus = 'pending' | 'paid' | 'failed'
@@ -11,13 +12,15 @@ export type TailorPayoutStatus = 'pending' | 'paid' | 'failed'
  * A tailor's withdrawal of available earnings. Created `pending`, sent to Paystack
  * as a Transfer, and finalised `paid`/`failed` by the transfer webhook. `amount`
  * is whole naira (MoneyCast converts on the provider boundary). Mirrors
- * {@link SellerPayout}; `tailorId` is the owning user's id.
+ * {@link SellerPayout}; `tailorId` is the owning user's id and `tailorProfileId`
+ * the specific tailor profile it was drawn from (a curator owns many).
  */
 export class TailorPayout extends Model {
     protected static table = 'tailor_payouts'
 
     declare id: string
     declare tailorId: string
+    declare tailorProfileId?: string | null
     declare amount: number
     declare processingFee: number
     declare currency: string
@@ -34,6 +37,7 @@ export class TailorPayout extends Model {
 
     protected static columns = {
         tailorId: 'tailor_id',
+        tailorProfileId: 'tailor_profile_id',
         processingFee: 'processing_fee',
         bankSummary: 'bank_summary',
         providerRecipientCode: 'provider_recipient_code',
@@ -52,5 +56,9 @@ export class TailorPayout extends Model {
 
     tailor () {
         return this.belongsTo(User, 'tailorId', 'id')
+    }
+
+    tailorProfile () {
+        return this.belongsTo(TailorProfile, 'tailorProfileId', 'id')
     }
 }

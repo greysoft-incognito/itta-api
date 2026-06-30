@@ -4,6 +4,7 @@ import CartController from 'src/app/http/controllers/commerce/CartController'
 import CheckoutController from 'src/app/http/controllers/commerce/CheckoutController'
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
+import ProfileManagerController from 'src/app/http/controllers/commerce/ProfileManagerController'
 import RentalBookingController from 'src/app/http/controllers/commerce/RentalBookingController'
 import { Router } from '@arkstack/driver-express'
 import SellerPayoutController from 'src/app/http/controllers/commerce/SellerPayoutController'
@@ -112,4 +113,10 @@ Router.middleware([auth, requireRole('tailor')], () => {
   Router.get('/me/tailor/payouts', [TailorPayoutController, 'index'])
   Router.post('/me/tailor/payouts', [TailorPayoutController, 'request'])
   Router.post('/me/tailor/payout-account', [TailorPayoutController, 'setAccount'])
+
+  // Owner delegation (Phase 15D): the profile owner delegates/revokes a curator's
+  // management of their own tailor profile, with a scope. Static before `:manager`.
+  Router.get('/me/tailor/managers', [ProfileManagerController, 'index'])
+  Router.post('/me/tailor/managers', [ProfileManagerController, 'store'])
+  Router.delete('/me/tailor/managers/:manager', [ProfileManagerController, 'destroy'])
 })

@@ -16,6 +16,21 @@ export class BaseController extends Controller<HttpContext> {
     return tailorProfileFor(this.ctx.req.user!.id, this.activeProfileId())
   }
 
+  /** True when the active profile is one the user manages via a grant, not owns (Phase 15D). */
+  protected activeProfileManaged (): boolean {
+    return Boolean((this.ctx.req as { activeProfileManaged?: boolean }).activeProfileManaged)
+  }
+
+  /** The scope (permissions) of the active managed-profile grant; empty for owned profiles. */
+  protected activeProfileScope (): string[] {
+    return (this.ctx.req as { activeProfileScope?: string[] }).activeProfileScope ?? []
+  }
+
+  /** Whether the active managed grant confers a given permission (owned profiles bypass this). */
+  protected activeProfileScopeAllows (permission: string): boolean {
+    return this.activeProfileScope().includes(permission)
+  }
+
   async validate<D extends Record<string, any>, R extends RulesForData<D>> (
     rules: R,
     camelizeKeys = false

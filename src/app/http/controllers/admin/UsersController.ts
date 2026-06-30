@@ -14,6 +14,14 @@ import { SupportTicket } from '@app/models/SupportTicket'
 import { User } from '@app/models/User'
 import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
+import { ProfileManager } from '@app/models/ProfileManager'
+import {
+    MANAGED_PROFILE_TYPES,
+    activeGrantsForManager,
+    grantProfileManagement,
+    revokeProfileManagement,
+    sanitizeScope,
+} from '@app/support/profile-managers'
 
 function avatarUrlOf (profile: { getAttribute (k: string): unknown } | null): string | null {
     return ((profile?.getAttribute('avatarMedia') as { url?: string } | null)?.url) ?? null
@@ -185,6 +193,86 @@ export default class AdminUsersController extends BaseController {
         await recordAdminAction(this.ctx, { action: 'user.curator.revoke', targetType: 'User', targetId: user.id })
 
         return new AdminUserResource(user).additional({ status: 'success', message: 'Curator revoked', code: 200 })
+    }
+
+    /** GET /admin/users/:user/managed-profiles — the profiles assigned/delegated to a curator. */
+    async managedProfiles () {
+        const user = await this.resolveUser()
+        const grants = await activeGrantsForManager(user.id)
+        const data = await Promise.all(grants.map(grant => this.describeGrant(grant)))
+
+        return { status: 'success', message: 'OK', code: 200, data }
+    }
+
+    /**
+     * POST /admin/users/:user/managed-profiles — assign a curator to manage an
+     * existing profile owned by another user, with a permission `scope`. The
+     * profile keeps its owner; only curators may be assigned.
+     */
+    async assignProfile () {
+        const curator = await this.resolveUser()
+        if (!curator.getAttribute('isCurator')) {
+            throw new RequestException('Only a curator can be assigned a profile to manage', 422)
+        }
+
+        const data = await this.validate({
+            profileType: ['required', `in:${Object.keys(MANAGED_PROFILE_TYPES).join(',')}`],
+            profileId: ['required', 'string'],
+            scope: ['nullable', 'array'],
+        })
+
+        const meta = MANAGED_PROFILE_TYPES[String(data.profileType)]
+        const profile = await meta.model.query().where({ id: String(data.profileId) }).first()
+        if (!profile) throw new RequestException('Profile not found', 404)
+        if (profile.getAttribute('userId') === curator.id) {
+            throw new RequestException('The curator already owns this profile', 422)
+        }
+
+        const scope = sanitizeScope(data.scope)
+        const grant = await grantProfileManagement({
+            managerUserId: curator.id,
+            profileType: String(data.profileType),
+            profileId: profile.id,
+            scope,
+            grantedBy: 'admin',
+            grantedByUserId: this.ctx.req.user!.id,
+        })
+        await recordAdminAction(this.ctx, {
+            action: 'user.curator.assign', targetType: 'User', targetId: curator.id,
+            meta: { profileType: grant.profileType, profileId: grant.profileId, scope },
+        })
+
+        return { status: 'success', message: 'Profile assigned', code: 201, data: await this.describeGrant(grant) }
+    }
+
+    /** DELETE /admin/users/:user/managed-profiles/:profile — revoke an assignment by profile id. */
+    async revokeProfile () {
+        const curator = await this.resolveUser()
+        const profileId = String(this.params.profile)
+        const revoked = await revokeProfileManagement(curator.id, profileId)
+        if (!revoked) throw new RequestException('No active assignment for that profile', 404)
+
+        await recordAdminAction(this.ctx, {
+            action: 'user.curator.unassign', targetType: 'User', targetId: curator.id, meta: { profileId },
+        })
+
+        return { status: 'success', message: 'Assignment revoked', code: 200, data: { profileId } }
+    }
+
+    /** A management grant + a small summary of the profile and its owner. */
+    private async describeGrant (grant: ProfileManager): Promise<Record<string, unknown>> {
+        const meta = MANAGED_PROFILE_TYPES[grant.profileType]
+        const profile = meta ? await meta.model.query().where({ id: grant.profileId }).with('user').first() : null
+        const owner = profile?.getAttribute('user') as User | null
+
+        return {
+            id: grant.id,
+            profileType: grant.profileType,
+            profileId: grant.profileId,
+            scope: grant.scope ?? [],
+            grantedBy: grant.grantedBy,
+            owner: owner ? { id: owner.id, name: owner.getAttribute('name'), email: owner.email } : null,
+        }
     }
 
     /** Revoke all of a user's sessions without suspending them. */
