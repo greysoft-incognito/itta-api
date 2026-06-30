@@ -42,8 +42,10 @@ async function provisionCurator (adminToken: string) {
     const { model, token } = await makeUser('client')
     const grant = await apiRequest(app).post(`/api/admin/users/${model.id}/curator`).auth(adminToken).send({})
     expect([200, 201], grant.text).toContain(grant.status)
+    const curationCode = grant.body.curationCode as string
+    expect(curationCode).toMatch(/^CUR-/)
 
-    return { model, token }
+    return { model, token, curationCode }
 }
 
 describe('Profile-management grants (Phase 15D)', () => {
@@ -125,9 +127,9 @@ describe('Profile-management grants (Phase 15D)', () => {
         const curator = await provisionCurator(admin.token)
         const owner = await tailorOwner()
 
-        // Owner delegates (acting as their own profile).
+        // Owner delegates by the curator's shared code (acting as their own profile).
         const delegate = await apiRequest(app).post('/api/me/tailor/managers').auth(owner.token).set(H, owner.profile.id)
-            .send({ managerUserId: curator.model.id, scope: ['catalog'] })
+            .send({ curationCode: curator.curationCode, scope: ['catalog'] })
         expect(delegate.status, delegate.text).toBe(201)
 
         // The curator can now act as the delegated profile.
@@ -154,16 +156,16 @@ describe('Profile-management grants (Phase 15D)', () => {
             .send({ profileType: 'TailorProfile', profileId: owner.profile.id, scope: ['catalog'] })
         expect(badAssign.status).toBe(422)
 
-        // Owner cannot delegate to a non-curator.
+        // Owner cannot delegate to an unknown code (non-curators have none).
         const badDelegate = await apiRequest(app).post('/api/me/tailor/managers').auth(owner.token).set(H, owner.profile.id)
-            .send({ managerUserId: plain.model.id, scope: ['catalog'] })
-        expect(badDelegate.status).toBe(422)
+            .send({ curationCode: 'CUR-NOPE12', scope: ['catalog'] })
+        expect(badDelegate.status).toBe(404)
 
         // A curator who only MANAGES a profile cannot re-delegate it (owner-only).
         await apiRequest(app).post(`/api/admin/users/${curator.model.id}/managed-profiles`).auth(admin.token)
             .send({ profileType: 'TailorProfile', profileId: owner.profile.id, scope: ['catalog'] })
         const reDelegate = await apiRequest(app).post('/api/me/tailor/managers').auth(curator.token).set(H, owner.profile.id)
-            .send({ managerUserId: plain.model.id, scope: ['catalog'] })
+            .send({ curationCode: curator.curationCode, scope: ['catalog'] })
         expect(reDelegate.status).toBe(403)
     })
 })

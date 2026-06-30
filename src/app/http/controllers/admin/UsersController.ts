@@ -18,6 +18,7 @@ import { ProfileManager } from '@app/models/ProfileManager'
 import {
     MANAGED_PROFILE_TYPES,
     activeGrantsForManager,
+    generateCurationCode,
     grantProfileManagement,
     revokeProfileManagement,
     sanitizeScope,
@@ -172,24 +173,34 @@ export default class AdminUsersController extends BaseController {
         return new AdminUserResource(user).additional({ status: 'success', message: 'Account reactivated', code: 200 })
     }
 
-    /** Provision a user as a curator (Phase 15B): they may own many tailor
-     *  profiles. Ensures a default client profile so they have a base identity. */
+    /** Provision a user as a curator (Phase 15D): assign a curation code (their
+     *  shareable delegation token) — they may then own many tailor profiles.
+     *  Ensures a default client profile so they have a base identity. */
     async grantCurator () {
         const user = await this.resolveUser()
-        await user.fill({ isCurator: true }).save()
+        if (!user.getAttribute('curationCode')) {
+            await user.fill({ curationCode: await generateCurationCode() }).save()
+        }
 
         if (!(await ClientProfile.query().where({ userId: user.id }).first())) {
             await new ClientProfile().fill({ userId: user.id }).save()
         }
         await recordAdminAction(this.ctx, { action: 'user.curator.grant', targetType: 'User', targetId: user.id })
 
-        return new AdminUserResource(user).additional({ status: 'success', message: 'Curator provisioned', code: 200 })
+        return new AdminUserResource(user).additional({
+            status: 'success',
+            message: 'Curator provisioned',
+            code: 200,
+            // Surfaced so the operator can relay it; otherwise the curator reads it
+            // from their own /me/profiles.
+            curationCode: user.getAttribute('curationCode') as string,
+        })
     }
 
-    /** Revoke curator status (their existing tailor profiles are left intact). */
+    /** Revoke curator status (clears the code; existing tailor profiles stay). */
     async revokeCurator () {
         const user = await this.resolveUser()
-        await user.fill({ isCurator: false }).save()
+        await user.fill({ curationCode: null }).save()
         await recordAdminAction(this.ctx, { action: 'user.curator.revoke', targetType: 'User', targetId: user.id })
 
         return new AdminUserResource(user).additional({ status: 'success', message: 'Curator revoked', code: 200 })

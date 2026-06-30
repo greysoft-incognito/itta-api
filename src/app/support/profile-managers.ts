@@ -1,8 +1,11 @@
 import { ProfileManager } from '@app/models/ProfileManager'
 import type { ProfileManagerScope } from '@app/models/ProfileManager'
+import { RequestException } from '@arkstack/common'
 import { SellerProfile } from '@app/models/SellerProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
+import { User } from '@app/models/User'
 import type { UserRole } from './roles'
+import { randomInt } from 'node:crypto'
 
 /** Every permission a management grant can confer. */
 export const MANAGER_SCOPES: ProfileManagerScope[] = ['catalog', 'orders', 'inbox', 'payouts']
@@ -23,6 +26,20 @@ export const MANAGED_PROFILE_TYPES: Record<string, { role: UserRole, model: type
 /** True when the grant's scope includes a given permission. */
 export function grantAllows (scope: ProfileManagerScope[] | null | undefined, perm: ProfileManagerScope): boolean {
     return Array.isArray(scope) && scope.includes(perm)
+}
+
+// Unambiguous alphabet (no 0/O/1/I) — codes are read aloud / typed by owners.
+const CURATION_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** Allocate a unique `CUR-XXXXXX` curation code for a newly provisioned curator. */
+export async function generateCurationCode (): Promise<string> {
+    for (let attempt = 0; attempt < 12; attempt++) {
+        const body = Array.from({ length: 6 }, () => CURATION_ALPHABET[randomInt(CURATION_ALPHABET.length)]).join('')
+        const code = `CUR-${body}`
+        if (!(await User.query().where({ curationCode: code }).first())) return code
+    }
+
+    throw new RequestException('Could not allocate a curation code, please retry', 500)
 }
 
 /** Keep only valid scope keys; fall back to the default management set when empty. */

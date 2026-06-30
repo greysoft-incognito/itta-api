@@ -33,19 +33,18 @@ export default class ProfileManagerController extends BaseController {
         }
     }
 
-    /** POST /me/tailor/managers — delegate my tailor profile to a curator. */
+    /** POST /me/tailor/managers — delegate my tailor profile to a curator by their code. */
     async store () {
         const profile = await this.ownedTailorProfile()
         const data = await this.validate({
-            managerUserId: ['required', 'string'],
+            curationCode: ['required', 'string'],
             scope: ['nullable', 'array'],
         })
 
-        const manager = await User.query().where({ id: String(data.managerUserId) }).first()
-        if (!manager) throw new RequestException('User not found', 404)
-        if (!manager.getAttribute('isCurator')) {
-            throw new RequestException('You can only delegate to a curator', 422)
-        }
+        // The curator is identified by the curation code they shared; a non-null
+        // code is what makes a user a curator, so a match is necessarily one.
+        const manager = await User.query().where({ curationCode: String(data.curationCode).trim() }).first()
+        if (!manager) throw new RequestException('No curator found for that code', 404)
         if (manager.id === this.userId()) {
             throw new RequestException('You already own this profile', 422)
         }

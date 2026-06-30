@@ -56,6 +56,9 @@ export default class ProfilesController extends BaseController {
             activeRole: user.role,
             activeProfileId: this.activeProfileId(),
             isCurator: Boolean(user.getAttribute('isCurator')),
+            // The curator's own delegation code (null for non-curators) — shown so
+            // they can hand it to owners who want to delegate a profile to them.
+            curationCode: (user.getAttribute('curationCode') as string | null) ?? null,
             status: 'success',
             message: 'OK',
             code: 200,

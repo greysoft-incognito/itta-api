@@ -37,7 +37,8 @@ export class User extends use(HasFashionId, Model) {
     declare phoneVerificationCode: string | null
     declare suspendedAt: Date | null
     declare suspensionReason: string | null
-    declare isCurator: boolean
+    /** Admin-provisioned curator token; null = not a curator. Shareable for delegation. */
+    declare curationCode: string | null
 
     protected static factoryClass = UserFactory
 
@@ -50,15 +51,19 @@ export class User extends use(HasFashionId, Model) {
         lastName: 'last_name',
         suspendedAt: 'suspended_at',
         suspensionReason: 'suspension_reason',
-        isCurator: 'is_curator',
+        curationCode: 'curation_code',
     }
 
     protected override hidden = [
-        'password'
+        'password',
+        // The curation code is a delegation token — surface it deliberately (the
+        // curator's own /me/profiles), never in incidental user serialization.
+        'curationCode',
     ]
 
     protected override appends = [
-        'name'
+        'name',
+        'isCurator',
     ]
 
     personalAccessTokens () {
@@ -173,6 +178,17 @@ export class User extends use(HasFashionId, Model) {
                 this.setAttribute('firstName', firstName)
                 this.setAttribute('lastName', lastName.join(' '))
             }
+        })
+    }
+
+    /**
+     * Derived: a curator is any user holding a curation code. Computed as an
+     * accessor (not a global-scope select) so it never leaks into relation-filter
+     * or aggregate subqueries, which can't compile a raw select.
+     */
+    isCurator (): Attribute<boolean, never> {
+        return Attribute.make({
+            get: () => this.getAttribute('curationCode') != null,
         })
     }
 
