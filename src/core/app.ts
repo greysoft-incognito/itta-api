@@ -23,6 +23,13 @@ export default class Application extends Arkstack<Express, unknown, Handler> {
 
     this.app = app ?? this.driver.createApp()
 
+    // Behind a reverse proxy (nginx in staging/prod), trust it so `req.ip`
+    // reflects the real client from `X-Forwarded-For`. Without this,
+    // express-rate-limit throws ERR_ERL_UNEXPECTED_X_FORWARDED_FOR on
+    // rate-limited routes (e.g. /auth/register), which surfaced as an nginx 502.
+    // `1` = trust one proxy hop (nginx); bump via TRUST_PROXY for extra hops.
+    this.app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1) || 1)
+
     Application.app = this.app
     globalThis.app = () => this.app as never
   }

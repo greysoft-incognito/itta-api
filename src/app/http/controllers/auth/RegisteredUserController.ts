@@ -47,12 +47,6 @@ export default class RegisteredUserController extends BaseController {
             return user
         })
 
-        try {
-            await QuickActions.initVerify(user as never, 'email')
-        } catch (error: any) {
-            Logger.error('Unable to send registration verification notification: ' + error.message, error)
-        }
-
         if (data.referralCode) {
             try {
                 await attributeReferral(user, String(data.referralCode))
@@ -63,6 +57,13 @@ export default class RegisteredUserController extends BaseController {
 
         const pat = await auth.login(data.email, data.password)
         await user.loadProfile()
+
+        // Send the verification email out-of-band: registration must never block on
+        // (or fail from) the mail provider. A misconfigured/slow SMTP host should
+        // not delay the response or 502 the request.
+        void QuickActions.initVerify(user as never, 'email').catch((error: any) => {
+            Logger.error('Unable to send registration verification notification: ' + error.message, error)
+        })
 
         return new AuthUserDataResource(user)
             .additional({
