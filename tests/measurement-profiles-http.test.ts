@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
 
-async function client () {
+async function client() {
     const user = await new User().fill({
         firstName: 'Bola', lastName: 'Client',
         email: `mprof-${randomUUID()}@example.com`,
@@ -48,16 +48,19 @@ describe('Measurement profiles HTTP', () => {
         expect(second.body.data.unitPreference).toBe('in')
         const secondId = second.body.data.id
 
-        // set zones with range validation + completeness
+        for (const [zone, value] of [['shoulder', 43], ['bust', 92]] as const) {
+            const res = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token).send({ zone, value })
+            expect(res.status, res.text).toBe(200)
+        }
         const zones = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token)
-            .send({ values: { shoulder: 43, bust: 92, waist: 74 } })
+            .send({ zone: 'waist', value: 74 })
         expect(zones.status, zones.text).toBe(200)
         expect(zones.body.data.values).toMatchObject({ shoulder: 43, bust: 92, waist: 74 })
         expect(zones.body.data.completeness).toBe(50) // 3 of 6 zones
 
         // out-of-range zone is rejected
         const bad = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token)
-            .send({ values: { waist: 5 } })
+            .send({ zone: 'waist', value: 5 })
         expect(bad.status).toBe(422)
 
         // promote the second profile; the first is demoted

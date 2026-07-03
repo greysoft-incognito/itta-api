@@ -1,24 +1,24 @@
-import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import apiRequest from 'parasito'
-import { Hash } from '@arkstack/common'
-import { app } from 'src/core/bootstrap'
-import { auth } from 'src/core/auth-instance'
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Entitlement } from 'src/app/models/Entitlement'
 import { FashionId } from 'src/app/models/FashionId'
 import FashionIdResolutionResource from 'src/app/http/resources/FashionIdResolutionResource'
+import { Hash } from '@arkstack/common'
 import MediaResource from 'src/app/http/resources/MediaResource'
 import { PersonalAccessToken } from 'src/app/models/PersonalAccessToken'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import type { UserRole } from 'src/app/support/roles'
+import apiRequest from 'parasito'
+import { app } from 'src/core/bootstrap'
+import { auth } from 'src/core/auth-instance'
+import { randomUUID } from 'node:crypto'
 
 const timestamp = new Date('2026-06-07T10:20:30.000Z')
 const createdUserIds = new Set<string>()
 
-async function createAccount (role: UserRole) {
+async function createAccount(role: UserRole) {
     const password = 'password123'
     const email = `phase-1-${randomUUID()}@example.com`
     const user = await User.transaction(async () => {
@@ -125,7 +125,7 @@ describe('Phase 1 identity contracts', () => {
             audience: 'client',
             source: 'admin',
             activated_at: new Date(),
-            expiresAt: new Date('2026-07-01T00:00:00.000Z'),
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
             revokedAt: null,
         }).save()
 
