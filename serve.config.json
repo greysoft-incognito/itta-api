@@ -12,9 +12,14 @@
         },
         {
             "name": "itta-api-queue",
-            "cwd": "/htdocs/itta-api.greysoft.com.ng/itta-api",
-            "script": "pnpm",
-            "args": "ark queue:work --queue default"
+            "script": "./node_modules/.bin/ark",
+            "args": "queue:work --queue default",
+            "env": {
+                "NODE_ENV": "development"
+            },
+            "env_production": {
+                "NODE_ENV": "production"
+            }
         }
     ]
 }
