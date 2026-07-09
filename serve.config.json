@@ -12,8 +12,12 @@
         },
         {
             "name": "itta-api-queue",
-            "script": "./node_modules/.bin/ark",
-            "args": "queue:work --queue default",
+            "script": "npx",
+            "args": "ark queue:work --queue default",
+            "interpreter": "none",
+            "autorestart": true,
+            "restart_delay": 5000,
+            "kill_timeout": 10000,
             "env": {
                 "NODE_ENV": "development"
             },
