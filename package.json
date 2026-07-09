@@ -10,6 +10,7 @@
     "test:watch": "vitest",
     "dev": "ark dev",
     "build": "ark build",
+    "boot": "node dist/server.js",
     "serve": "pnpm build && pm2 startOrReload serve.config.json",
     "postinstall": "prepare"
   },
