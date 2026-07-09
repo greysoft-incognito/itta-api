@@ -6,6 +6,7 @@ import { IttaDemoEngagementSeeder } from './IttaDemoEngagementSeeder'
 import { IttaDemoIdentitySeeder } from './IttaDemoIdentitySeeder'
 import { IttaDemoInboxSeeder } from './IttaDemoInboxSeeder'
 import { IttaDemoRentalSeeder } from './IttaDemoRentalSeeder'
+import { IttaDemoReviewSeeder } from './IttaDemoReviewSeeder'
 import { IttaDemoWorkSeeder } from './IttaDemoWorkSeeder'
 import { PlanSeeder } from './PlanSeeder'
 
@@ -16,6 +17,8 @@ export class IttaDemoSeeder extends Seeder {
             IttaDemoDiscoverySeeder,
             // Marketplace orders need the sellers' listings from discovery.
             IttaDemoCommerceSeeder,
+            // Product reviews need the designs + listings from discovery.
+            IttaDemoReviewSeeder,
             IttaDemoWorkSeeder,
             IttaDemoEngagementSeeder,
             IttaDemoInboxSeeder,
