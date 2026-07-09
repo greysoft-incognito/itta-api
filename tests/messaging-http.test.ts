@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Bid } from 'src/app/models/Bid'
 import { ClientProfile } from 'src/app/models/ClientProfile'
-import { TailorProfile } from 'src/app/models/TailorProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { Media } from 'src/app/models/Media'
 import { SewRequest } from 'src/app/models/SewRequest'
 import { Storage } from '@arkstack/filesystem'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
@@ -20,7 +20,7 @@ const userIds: string[] = []
 const orderIds: string[] = []
 const postIds: string[] = []
 
-async function party (role: 'client' | 'tailor', first: string) {
+async function party(role: 'client' | 'tailor', first: string) {
     const user = await new User().fill({
         firstName: first, lastName: 'Msg', email: `msg-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role,
@@ -35,7 +35,7 @@ async function party (role: 'client' | 'tailor', first: string) {
 }
 
 /** A persisted (pending) Media row owned by `ownerId`, with its backing object. */
-async function makeMedia (ownerId: string): Promise<Media> {
+async function makeMedia(ownerId: string): Promise<Media> {
     const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
     await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
@@ -88,7 +88,7 @@ describe('Messaging HTTP', () => {
         expect(clientView.body.conversation.unreadCount).toBe(1)
         const badge = await apiRequest(app).get('/api/messages/unread-count').auth(client.token)
         expect(badge.body.data.unread).toBe(1)
-        console.log(clientView)
+
         // client reads, then replies
         const read = await apiRequest(app).post(`/api/orders/${job.id}/messages/read`).auth(client.token)
         expect([200, 201]).toContain(read.status)
