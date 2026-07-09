@@ -14,7 +14,7 @@
             "name": "itta-api-queue",
             "cwd": "/htdocs/itta-api.greysoft.com.ng/itta-api",
             "script": "pnpm",
-            "args": "ark queue:work"
+            "args": "ark queue:work --queue default"
         }
     ]
 }
