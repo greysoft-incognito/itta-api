@@ -89,11 +89,19 @@ export default class MeasurementController extends BaseController {
     async setZones(measurement: Measurement) {
         assertOwner(measurement.userId, this.userId())
 
-        const { zone, value } = await this.validate({
-            zone: ['required', 'string'],
-            value: ['required', 'numeric']
+        // The frontend batches zone writes per body region and resubmits the
+        // whole values map each time:
+        //   { measurements: [ { category, values: { zone: cm } } ] }
+        // The `category` is presentational — we flatten every group's `values`
+        // and validate per zone. Legacy shapes ({ values } and { zone, value })
+        // are still accepted so older clients keep working.
+        await this.validate({
+            measurements: ['nullable', 'array'],
+            values: ['nullable'],
+            zone: ['nullable', 'string'],
+            value: ['nullable', 'numeric'],
         })
-        const updates = sanitizeZoneValues({ [zone]: value })
+        const updates = sanitizeZoneValues(this.collectZoneValues())
 
         if (!Object.keys(updates).length) {
             throw new RequestException(`Provide at least one measurement zone: ${MEASUREMENT_ZONE_KEYS.join(', ')}`, 422)
@@ -151,6 +159,39 @@ export default class MeasurementController extends BaseController {
         })
 
         return this.ctx.res.status(204).send()
+    }
+
+    /**
+     * Flatten every accepted zone-write shape into one `{ zone: value }` map:
+     *  - grouped batch:  `{ measurements: [ { category, values } ] }` (current)
+     *  - direct map:     `{ values: { zone: value } }`
+     *  - single zone:    `{ zone, value }`                            (legacy)
+     */
+    private collectZoneValues(): Record<string, unknown> {
+        const body = (this.body ?? {}) as {
+            measurements?: unknown
+            values?: unknown
+            zone?: unknown
+            value?: unknown
+        }
+        const out: Record<string, unknown> = {}
+
+        if (Array.isArray(body.measurements)) {
+            for (const group of body.measurements) {
+                const groupValues = (group as { values?: unknown })?.values
+                if (groupValues && typeof groupValues === 'object') {
+                    Object.assign(out, groupValues)
+                }
+            }
+        }
+        if (body.values && typeof body.values === 'object') {
+            Object.assign(out, body.values)
+        }
+        if (typeof body.zone === 'string') {
+            out[body.zone] = body.value
+        }
+
+        return out
     }
 
     private userId(): string {

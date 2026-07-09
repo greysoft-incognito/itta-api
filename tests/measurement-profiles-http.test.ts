@@ -48,19 +48,27 @@ describe('Measurement profiles HTTP', () => {
         expect(second.body.data.unitPreference).toBe('in')
         const secondId = second.body.data.id
 
-        for (const [zone, value] of [['shoulder', 43], ['bust', 92]] as const) {
-            const res = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token).send({ zone, value })
-            expect(res.status, res.text).toBe(200)
-        }
+        // Zones arrive batched per body region (the current frontend shape),
+        // resubmitting the whole map each time.
         const zones = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token)
-            .send({ zone: 'waist', value: 74 })
+            .send({
+                measurements: [
+                    { category: 'torso', values: { shoulder: 43, bust: 92, waist: 74 } },
+                    { category: 'arms', values: { sleeve: 61 } },
+                ],
+            })
         expect(zones.status, zones.text).toBe(200)
-        expect(zones.body.data.values).toMatchObject({ shoulder: 43, bust: 92, waist: 74 })
-        expect(zones.body.data.completeness).toBe(50) // 3 of 6 zones
+        expect(zones.body.data.values).toMatchObject({ shoulder: 43, bust: 92, waist: 74, sleeve: 61 })
+        expect(zones.body.data.completeness).toBe(15) // 4 of 26 zones
+
+        // a later batch merges into the stored values rather than replacing them
+        const merged = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token)
+            .send({ measurements: [{ category: 'legs', values: { inseam: 80 } }] })
+        expect(merged.body.data.values).toMatchObject({ shoulder: 43, inseam: 80 })
 
         // out-of-range zone is rejected
         const bad = await apiRequest(app).patch(`/api/measurements/${firstId}/zones`).auth(token)
-            .send({ zone: 'waist', value: 5 })
+            .send({ measurements: [{ category: 'torso', values: { waist: 5 } }] })
         expect(bad.status).toBe(422)
 
         // promote the second profile; the first is demoted

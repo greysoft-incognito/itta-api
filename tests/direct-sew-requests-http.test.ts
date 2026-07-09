@@ -33,7 +33,7 @@ async function user (role: 'client' | 'tailor') {
 async function defaultProfile (clientId: string) {
     const profile = await new Measurement().fill({
         userId: clientId, label: 'Current', isDefault: true, unitPreference: 'cm',
-        values: { shoulder: 43, bust: 92, waist: 74, hip: 98 }, // 4/6 = 67%
+        values: { shoulder: 43, bust: 92, waist: 74, hip: 98 }, // 4/26 zones = 15%
     }).save()
 
     return profile
@@ -70,7 +70,7 @@ describe('Direct sew requests HTTP', () => {
         expect(created.body.data.fashionId).toMatch(/^ITT-P-/)
         expect(created.body.data.budget).toEqual({ kind: 'fixed', amount: 65000 })
         // measurement snapshot captured at creation
-        expect(created.body.data.measurementSnapshot.completeness).toBe(67)
+        expect(created.body.data.measurementSnapshot.completeness).toBe(15)
         expect(created.body.data.measurementSnapshot.values).toMatchObject({ shoulder: 43, bust: 92 })
         const requestId = created.body.data.id
 
@@ -78,7 +78,7 @@ describe('Direct sew requests HTTP', () => {
         await apiRequest(app).patch(`/api/measurements/${profile.id}/zones`).auth(client.token)
             .send({ values: { sleeve: 60, inseam: 78 } })
         const stillSnapshot = await apiRequest(app).get(`/api/sew-requests/${requestId}`).auth(client.token)
-        expect(stillSnapshot.body.data.measurementSnapshot.completeness).toBe(67)
+        expect(stillSnapshot.body.data.measurementSnapshot.completeness).toBe(15)
 
         // tailor inbox shows it as "new" with flattened fields
         const inbox = await apiRequest(app).get('/api/tailor/inbox').auth(tailor.token)
@@ -90,7 +90,7 @@ describe('Direct sew requests HTTP', () => {
         expect(item.clientInitials).toBe('OA')
         expect(item.designSummary).toBe('Royal agbada, burgundy, gold embroidery')
         expect(item.budget).toBe(65000)
-        expect(item.measurementCompletion).toBe(67)
+        expect(item.measurementCompletion).toBe(15)
 
         // reply (with questions) keeps it pending but marks it "replied"
         const replied = await apiRequest(app).patch(`/api/tailor/inbox/${requestId}/reply`).auth(tailor.token)
