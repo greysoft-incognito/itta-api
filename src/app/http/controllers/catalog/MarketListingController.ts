@@ -80,6 +80,7 @@ export default class MarketListingController extends BaseController {
             images: ['nullable', 'array'],
             variants: ['nullable', 'array'],
             sellerLocation: ['nullable', 'string'],
+            targetGender: ['nullable', 'in:female,male,unisex'],
         })
         const kind = KINDS[data.kind as keyof typeof KINDS]
         const userId = req.user!.id
@@ -110,6 +111,7 @@ export default class MarketListingController extends BaseController {
                 category: data.category,
                 price: data.price,
                 sellerLocation: data.sellerLocation,
+                targetGender: data.targetGender ?? null,
                 soldCount: 0,
             }).save()
         })
@@ -147,14 +149,17 @@ export default class MarketListingController extends BaseController {
             images: ['nullable', 'array'],
             variants: ['nullable', 'array'],
             sellerLocation: ['nullable', 'string'],
+            targetGender: ['nullable', 'in:female,male,unisex'],
         })
 
         // `data` only carries the keys the request actually sent, so filling the
         // detail with it leaves untouched fields alone. Accessories have no sizes.
         if (!(detail instanceof ReadyMadeProduct)) delete (data as { sizes?: unknown }).sizes
+        // targetGender lives on the listing index, not the per-kind detail.
+        const { targetGender, ...detailData } = data as Record<string, unknown>
 
         await MarketListing.transaction(async () => {
-            await detail.fill(data).save()
+            await detail.fill(detailData).save()
             await this.syncIndex(marketListing.id, data)
         })
 
@@ -202,6 +207,7 @@ export default class MarketListingController extends BaseController {
         if ('category' in data) columns.category = data.category
         if ('price' in data) columns.price = data.price
         if ('sellerLocation' in data) columns.sellerLocation = data.sellerLocation
+        if ('targetGender' in data) columns.targetGender = data.targetGender
         if (!Object.keys(columns).length) return
 
         await MarketListing.withoutGlobalScopes(() => MarketListing.query().where({ id }).update(columns))

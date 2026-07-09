@@ -33,6 +33,8 @@ Router.get('/marketplace/:marketListing/related', [MarketplaceController, 'relat
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
 
 Router.get('/catalogs/:catalog/designs', [CatalogController, 'designs'], [optionalAuth])
+Router.post('/catalogs/:catalog/archive', [CatalogController, 'archive'], tailor)
+Router.post('/catalogs/:catalog/unarchive', [CatalogController, 'unarchive'], tailor)
 Router.apiResource('/catalogs', CatalogController, {
   middlewares: {
     index: optionalAuth,
@@ -47,6 +49,8 @@ Router.apiResource('/catalogs', CatalogController, {
 // `trending` is not captured as a design id.
 Router.get('/designs/trending', [DesignController, 'trending'], [optionalAuth])
 Router.get('/designs/:design/related', [DesignController, 'related'], [optionalAuth])
+Router.post('/designs/:design/archive', [DesignController, 'archive'], tailor)
+Router.post('/designs/:design/unarchive', [DesignController, 'unarchive'], tailor)
 
 Router.apiResource('/designs', DesignController, {
   middlewares: {

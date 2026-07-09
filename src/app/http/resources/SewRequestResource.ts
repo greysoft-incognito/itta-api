@@ -11,12 +11,14 @@ import { resolveFashionId } from 'src/core/utils'
 export default class SewRequestResource extends Resource {
     data () {
         const user = this.resource.getAttribute?.('user')
+        const acceptedBidId = this.acceptedBidId ?? null
 
         return {
             id: this.id,
             fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
             clientId: this.userId,
             clientName: (user?.getAttribute?.('name') ?? user?.name ?? null) as string | null,
+            clientAvatarUrl: (this.resource.getAttribute?.('clientAvatarUrl') ?? null) as string | null,
             body: this.resource.getAttribute?.('body'),
             tags: this.tags ?? [],
             budget: { kind: this.budgetKind ?? 'open', amount: this.budgetAmount ?? null },
@@ -27,9 +29,15 @@ export default class SewRequestResource extends Resource {
             images: this.attachedImages() ?? (this.images ?? []),
             taggedStyleIds: this.taggedStyleIds ?? [],
             bidGates: this.bidGates ?? null,
+            targetGender: this.targetGender ?? null,
             visuals: this.resource.getAttribute?.('visuals') ?? [],
             bidCount: Number(this.resource.getAttribute?.('bidsCount') ?? this.bidsCount ?? 0),
+            // `status` is the stored open/closed flag; `state` is the FE's tri-state
+            // (awarded wins once a bid is accepted) so it needn't cross-fetch bids.
             status: this.status,
+            state: acceptedBidId ? 'awarded' : (this.status ?? 'open'),
+            acceptedBidId,
+            closedAt: this.closedAt ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

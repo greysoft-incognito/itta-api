@@ -33,6 +33,11 @@ export default class CatalogResource extends Resource {
             // `locked` is true for a premium catalog the viewer can't access;
             // its designs are omitted in that case.
             locked: Boolean(this.locked),
+            viewCount: Number(this.viewCount ?? 0),
+            archived: Boolean(this.archived),
+            // Catalog-level bookmarking isn't modelled yet (designs carry their
+            // own `bookmarksCount`); expose 0 so the contract field is present.
+            bookmarkCount: 0,
             designCount: Number(this.designsCount ?? (Array.isArray(designs) ? designs.length : 0)),
             // Cover + previews from media attachments (hydrated by the controller),
             // falling back to the legacy/seed `previewSwatches` column.

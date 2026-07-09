@@ -24,7 +24,9 @@ Router.get('/sew-posts/mine', [SewRequestController, 'mine'], client)
 Router.middleware(client, () => {
   Router.post('/sew-posts', [SewRequestController, 'create'])
   Router.patch('/sew-posts/:sewRequest/close', [SewRequestController, 'close'])
+  Router.patch('/sew-posts/:sewRequest/reopen', [SewRequestController, 'reopen'])
   Router.patch('/sew-posts/:sewRequest', [SewRequestController, 'update'])
+  Router.delete('/sew-posts/:sewRequest', [SewRequestController, 'destroy'])
 })
 Router.get('/sew-posts/:sewRequest', [SewRequestController, 'show'], [optionalAuth])
 

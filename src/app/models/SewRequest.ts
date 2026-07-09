@@ -38,6 +38,9 @@ export class SewRequest extends use(HasFashionId, Model) {
     declare taggedStyleIds?: string[] | null
     declare bidGates?: BidGateSpec | null
     declare status: SewPostStatus
+    declare targetGender?: string | null
+    declare closedAt: Date | null
+    declare acceptedBidId?: string | null
     declare takenDownAt: Date | null
     declare createdAt: Date
     declare updatedAt: Date
@@ -49,6 +52,9 @@ export class SewRequest extends use(HasFashionId, Model) {
         desiredDeliveryDays: 'desired_delivery_days',
         taggedStyleIds: 'tagged_style_ids',
         bidGates: 'bid_gates',
+        targetGender: 'target_gender',
+        closedAt: 'closed_at',
+        acceptedBidId: 'accepted_bid_id',
         takenDownAt: 'taken_down_at',
     }
 

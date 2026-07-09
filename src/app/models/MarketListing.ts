@@ -29,6 +29,7 @@ export class MarketListing extends use(Reviewable, Model) {
     declare price: number
     declare sellerLocation?: string
     declare soldCount?: number
+    declare targetGender?: string | null
     declare takenDownAt: Date | null
 
     protected static columns = {
@@ -36,6 +37,7 @@ export class MarketListing extends use(Reviewable, Model) {
         listableType: 'listable_type',
         listableId: 'listable_id',
         sellerLocation: 'seller_location',
+        targetGender: 'target_gender',
         takenDownAt: 'taken_down_at',
     }
 

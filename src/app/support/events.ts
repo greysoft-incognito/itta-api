@@ -8,6 +8,11 @@ interface NotifyInput {
     description?: string | null
     actionLink?: string | null
     meta?: Record<string, unknown> | null
+    /**
+     * Stable template key the frontend groups on (e.g. `bid.received`). Defaults
+     * to `type` when omitted, so grouping works without touching every callsite.
+     */
+    topic?: string | null
     /** When set, a repeat emission for the same (user, key) is a no-op. */
     dedupeKey?: string | null
 }
@@ -25,6 +30,7 @@ export async function notify (input: NotifyInput): Promise<UserNotification> {
         description: input.description ?? null,
         actionLink: input.actionLink ?? null,
         meta: input.meta ?? null,
+        topic: input.topic ?? input.type ?? null,
         dedupeKey: input.dedupeKey ?? null,
     }
 

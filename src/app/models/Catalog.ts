@@ -14,9 +14,12 @@ export class Catalog extends use(HasFashionId, Model) {
     declare name: string
     declare visibility: 'public' | 'premium'
     declare previewSwatches?: string[]
+    declare viewCount?: number
+    declare archived?: boolean
 
     protected static columns = {
         userId: 'user_id',
+        viewCount: 'view_count',
     }
 
     protected override casts: CastMap = {

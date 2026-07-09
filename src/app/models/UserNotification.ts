@@ -11,6 +11,7 @@ export class UserNotification extends BaseUserNotification {
     declare actionText: string | null
     declare actionLink: string | null
     declare meta: NotificationData | null
+    declare topic: string | null
     declare readAt: Date | null
     declare dedupeKey: string | null
 

@@ -26,6 +26,7 @@ Router.middleware([auth], () => {
   Router.get('/notifications/preferences', [NotificationController, 'preferences'])
   Router.put('/notifications/preferences', [NotificationController, 'updatePreferences'])
   Router.post('/notifications/read-all', [NotificationController, 'markAllRead'])
+  Router.post('/notifications/topic/:topic/mark-read', [NotificationController, 'markTopicRead'])
   Router.patch('/notifications/:notification/read', [NotificationController, 'markRead'])
   Router.delete('/notifications/:notification', [NotificationController, 'dismiss'])
 

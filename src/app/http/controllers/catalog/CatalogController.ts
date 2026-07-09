@@ -1,6 +1,7 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Catalog } from '@app/models/Catalog'
+import { DB } from '@arkstack/database'
 import CatalogCollection from 'src/app/http/resources/CatalogCollection'
 import CatalogResource from 'src/app/http/resources/CatalogResource'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
@@ -22,9 +23,14 @@ export default class CatalogController extends BaseController {
      * Get all catalogs from the database
      */
     async index (_ctx: HttpContext) {
+        const userId = _ctx.req.user?.id
+        // The owner browsing their own catalogs sees archived ones; public discovery does not.
+        const ownerViewing = Boolean(userId) && (this.query.userId === userId || this.query.providerId === userId)
+
         const query = Catalog.query()
             .with('fashionId')
             .withCount('designs')
+            .when(!ownerViewing, q => q.where({ archived: false }))
             .when(this.query.userId, q => q.where({ userId: this.query.userId }))
             .when(this.query.providerId, q => q.where({ userId: this.query.providerId }))
             .when(this.query.visibility, q => q.where({ visibility: String(this.query.visibility) }))
@@ -52,6 +58,12 @@ export default class CatalogController extends BaseController {
     async show (catalog: Catalog) {
         await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
         await catalog.load(['fashionId', 'user.tailorProfile'])
+
+        // Count a view when someone other than the owner opens the catalog.
+        if (this.ctx.req.user?.id !== catalog.userId) {
+            await DB.raw('update catalogs set view_count = coalesce(view_count, 0) + 1 where id = ?', [catalog.id])
+            catalog.setAttribute('viewCount', Number(catalog.viewCount ?? 0) + 1)
+        }
 
         const locked = await this.isLocked(catalog)
         catalog.setAttribute('locked', locked)
@@ -106,6 +118,35 @@ export default class CatalogController extends BaseController {
         if (viewerId && viewerId === catalog.userId) return false
 
         return !(await hasFeature(viewerId, FEATURE_KEYS.PREMIUM_CATALOGS))
+    }
+
+    /**
+     * Archive (owner-only): hide the catalog from public discovery, keeping it
+     * visible to its owner. Unpublish, not delete.
+     *
+     * @param catalog
+     */
+    @Bind()
+    async archive (catalog: Catalog) {
+        assertOwner(catalog.userId, this.ctx.req.user!.id)
+        if (!catalog.archived) await catalog.fill({ archived: true }).save()
+        await catalog.load('fashionId')
+
+        return new CatalogResource(catalog).additional({ status: 'success', message: 'Catalog archived', code: 200 })
+    }
+
+    /**
+     * Restore an archived catalog to public discovery (owner-only).
+     *
+     * @param catalog
+     */
+    @Bind()
+    async unarchive (catalog: Catalog) {
+        assertOwner(catalog.userId, this.ctx.req.user!.id)
+        if (catalog.archived) await catalog.fill({ archived: false }).save()
+        await catalog.load('fashionId')
+
+        return new CatalogResource(catalog).additional({ status: 'success', message: 'Catalog restored', code: 200 })
     }
 
     /**

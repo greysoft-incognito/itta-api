@@ -20,6 +20,7 @@ export default class NotificationController extends BaseController {
     async index () {
         const query = UserNotification.query()
             .where({ userId: this.userId() })
+            .when(this.query.topic, q => q.where({ topic: String(this.query.topic) }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
         return new NotificationCollection(await query.paginate(perPage(this.query))).additional({
@@ -50,6 +51,18 @@ export default class NotificationController extends BaseController {
         for (const notification of unread) await notification.fill({ readAt: now }).save()
 
         return { status: 'success', message: 'All notifications marked read', code: 200, data: { updated: unread.length } }
+    }
+
+    /** Mark every unread notification of one topic read, in a single round-trip. */
+    async markTopicRead () {
+        const topic = String(this.params.topic)
+        const unread = (await UserNotification.query()
+            .where({ userId: this.userId(), topic, readAt: null })
+            .get()).all()
+        const now = new Date()
+        for (const notification of unread) await notification.fill({ readAt: now }).save()
+
+        return { status: 'success', message: 'Topic marked read', code: 200, data: { topic, updated: unread.length } }
     }
 
     /** Dismiss (delete) one of the user's own notifications. */

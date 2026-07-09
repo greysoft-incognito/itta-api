@@ -22,6 +22,9 @@ export class Design extends use(Likeable, HasFashionId, Reviewable, Model) {
     declare soldCount?: number
     declare isPremium?: boolean
     declare audience?: string
+    declare targetGender?: string | null
+    declare viewCount?: number
+    declare archived?: boolean
     declare location?: string
     declare category?: string
     declare sizes?: string[]
@@ -34,6 +37,8 @@ export class Design extends use(Likeable, HasFashionId, Reviewable, Model) {
     protected static columns = {
         userId: 'user_id',
         catalogId: 'catalog_id',
+        targetGender: 'target_gender',
+        viewCount: 'view_count',
     }
 
     protected override casts: CastMap = {

@@ -22,6 +22,7 @@ export default class NotificationResource extends Resource {
             href: this.actionLink ?? notificationHref(meta),
             read: Boolean(this.readAt),
             iconTone: iconToneFor(kind),
+            topic: (this.topic ?? this.type) ?? null,
             type: this.type ?? null,
             meta: meta ?? null,
             createdAt: this.createdAt,

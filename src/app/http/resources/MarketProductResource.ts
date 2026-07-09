@@ -32,6 +32,8 @@ export default class MarketProductResource extends Resource {
             fashionId: resolveFashionId(this.attr('fashionId')),
             kind,
             category: this.attr('category') ?? null,
+            // targetGender lives on the listing index (not the per-kind detail).
+            targetGender: this.targetGender ?? null,
             name: this.attr('name') ?? null,
             price: price ?? null,
             unit: kind === 'fabric' ? (this.attr('unit') ?? null) : null,

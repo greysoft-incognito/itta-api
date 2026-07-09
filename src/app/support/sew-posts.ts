@@ -1,5 +1,31 @@
-import { BidGateSpec } from '@app/models/SewRequest'
+import { BidGateSpec, SewRequest } from '@app/models/SewRequest'
 import { FashionId } from '@app/models/FashionId'
+import { avatarUrlsForUsers } from './admin-avatars'
+
+/**
+ * A post has visuals when it carries an uploaded image (media attachment or the
+ * legacy `images` column) or references at least one tagged public style. Used
+ * to gate the homepage rail (`?hasVisuals=true`). Kept as a raw predicate so the
+ * filter runs in SQL rather than after pagination.
+ */
+export const POST_HAS_VISUALS_SQL =
+    `(jsonb_array_length(coalesce("tagged_style_ids"::jsonb, '[]'::jsonb)) > 0 ` +
+    `or jsonb_array_length(coalesce("images"::jsonb, '[]'::jsonb)) > 0 ` +
+    `or exists (select 1 from media_attachments ma ` +
+    `where ma.attachable_type = 'SewRequest' and ma.attachable_id = sew_requests.id and ma.collection = 'images'))`
+
+/**
+ * Attach each post author's current avatar URL as `clientAvatarUrl` (BACKEND_TODO
+ * §8.a/§29.z) — projected live from the author's profile, so it always matches
+ * what `/auth/me` serves rather than a stale snapshot.
+ */
+export async function hydratePostAuthorAvatars (posts: SewRequest[]): Promise<void> {
+    const ids = [...new Set(posts.map(post => String(post.userId)).filter(Boolean))]
+    const avatars = await avatarUrlsForUsers(ids)
+    for (const post of posts) {
+        post.setAttribute('clientAvatarUrl', avatars.get(String(post.userId)) ?? null)
+    }
+}
 
 const UPLOAD_SWATCH = 'linear-gradient(135deg, #1B2D45, #0D1B2A)'
 

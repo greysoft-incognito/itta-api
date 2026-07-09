@@ -191,7 +191,7 @@ export default class BidController extends BaseController {
 
             await bid.fill({ status: 'accepted', viewedByClient: true }).save()
             await this.declineSiblings(post.id, bid.id)
-            await post.fill({ status: 'closed' }).save()
+            await post.fill({ status: 'closed', closedAt: new Date(), acceptedBidId: bid.id }).save()
 
             return this.createOrder(post, bid, hardStopDate ? String(hardStopDate) : null)
         })

@@ -1,6 +1,7 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Catalog } from '@app/models/Catalog'
+import { DB } from '@arkstack/database'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
@@ -30,9 +31,13 @@ export default class DesignController extends BaseController {
     async index ({ req }: HttpContext) {
         const userId = req.user?.id
         const category = String(this.query.category ?? '').toLowerCase()
+        // The owner browsing their own listings sees archived ones (My listings);
+        // public discovery never does.
+        const ownerViewing = Boolean(userId) && (this.query.userId === userId || this.query.providerId === userId)
 
         const query = Design.query()
             .with('fashionId')
+            .when(!ownerViewing, q => q.where({ archived: false }))
             .when(category && category !== 'kids', q => q.whereIn('audience', [category, 'unisex']))
             .when(category && category === 'kids', q => q.where({ audience: 'kids' }))
             .when(this.query.tag, q => q.where({ tag: this.query.tag }))
@@ -61,6 +66,7 @@ export default class DesignController extends BaseController {
 
         const designs = await Design.query()
             .with('fashionId')
+            .where({ archived: false })
             .when(category && category !== 'kids', q => q.whereIn('audience', [category, 'unisex']))
             .when(category && category === 'kids', q => q.where({ audience: 'kids' }))
             .addSelect(`${engagementScore('designs', 'Design', { likeable: true })} as "engagement"`)
@@ -91,6 +97,7 @@ export default class DesignController extends BaseController {
 
         const designs = await Design.query()
             .with('fashionId')
+            .where({ archived: false })
             .whereNot({ id: design.id })
             .addSelect(`${engagementScore('designs', 'Design', { likeable: true })} as "engagement"`)
             .addSelect(`${affinity} as "affinity"`)
@@ -106,6 +113,35 @@ export default class DesignController extends BaseController {
     }
 
     /**
+     * Archive (owner-only): hide the design from public discovery while keeping
+     * it visible to its owner. Unpublish, not delete.
+     *
+     * @param design
+     */
+    @Bind()
+    async archive (design: Design) {
+        assertOwner(design.userId, this.ctx.req.user!.id)
+        if (!design.archived) await design.fill({ archived: true }).save()
+        await design.load('fashionId')
+
+        return new DesignResource(design).additional({ status: 'success', message: 'Design archived', code: 200 })
+    }
+
+    /**
+     * Restore an archived design to public discovery (owner-only).
+     *
+     * @param design
+     */
+    @Bind()
+    async unarchive (design: Design) {
+        assertOwner(design.userId, this.ctx.req.user!.id)
+        if (design.archived) await design.fill({ archived: false }).save()
+        await design.load('fashionId')
+
+        return new DesignResource(design).additional({ status: 'success', message: 'Design restored', code: 200 })
+    }
+
+    /**
      * Get a specific resource from the database
      *
      * @param design
@@ -115,6 +151,11 @@ export default class DesignController extends BaseController {
         await design.load(['fashionId', 'user.tailorProfile'])
 
         const viewerId = this.ctx.req.user?.id
+        // Count a view when someone other than the owner opens the detail.
+        if (viewerId !== design.userId) {
+            await DB.raw('update designs set view_count = coalesce(view_count, 0) + 1 where id = ?', [design.id])
+            design.setAttribute('viewCount', Number(design.viewCount ?? 0) + 1)
+        }
         const locked = Boolean(design.isPremium)
             && viewerId !== design.userId
             && !(await hasFeature(viewerId, FEATURE_KEYS.PREMIUM_CATALOGS))
@@ -144,6 +185,7 @@ export default class DesignController extends BaseController {
             imageRatio: ['nullable', 'numeric'],
             isPremium: ['nullable', 'boolean'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
+            targetGender: ['nullable', 'in:female,male,unisex'],
             location: ['nullable', 'string'],
             category: ['nullable', 'string'],
             sizes: ['nullable', 'array'],
@@ -155,6 +197,7 @@ export default class DesignController extends BaseController {
         const user = req.user!
         // `images` are uploaded-media ids, attached separately (not a column).
         const { images, ...attrs } = data
+        this.reconcileGender(attrs)
 
         await this.assertCatalogOwnership(data.catalogId, user.id)
 
@@ -195,6 +238,7 @@ export default class DesignController extends BaseController {
             imageRatio: ['nullable', 'numeric'],
             isPremium: ['nullable', 'boolean'],
             audience: ['nullable', 'in:men,women,kids,unisex'],
+            targetGender: ['nullable', 'in:female,male,unisex'],
             location: ['nullable', 'string'],
             category: ['nullable', 'string'],
             sizes: ['nullable', 'array'],
@@ -205,6 +249,7 @@ export default class DesignController extends BaseController {
         })
 
         const { images, ...attrs } = data
+        this.reconcileGender(attrs)
 
         await this.assertCatalogOwnership(data.catalogId, req.user!.id)
 
@@ -238,6 +283,22 @@ export default class DesignController extends BaseController {
         await design.delete()
 
         return this.ctx.res.status(204).send()
+    }
+
+    /**
+     * Keep the new `targetGender` and legacy `audience` fields coherent during
+     * the transition (BACKEND_TODO §29.x): whichever the client sent fills the
+     * other, so discovery (which still filters on `audience`) keeps working.
+     */
+    private reconcileGender (attrs: Record<string, unknown>): void {
+        const genderToAudience: Record<string, string> = { female: 'women', male: 'men', unisex: 'unisex' }
+        const audienceToGender: Record<string, string> = { women: 'female', men: 'male', kids: 'unisex', unisex: 'unisex' }
+
+        if (attrs.targetGender && attrs.audience == null) {
+            attrs.audience = genderToAudience[attrs.targetGender as string]
+        } else if (attrs.audience && attrs.targetGender == null) {
+            attrs.targetGender = audienceToGender[attrs.audience as string] ?? null
+        }
     }
 
     /**

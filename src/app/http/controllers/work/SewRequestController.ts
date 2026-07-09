@@ -4,10 +4,16 @@ import { RequestException } from '@arkstack/common'
 import { SewRequest } from '@app/models/SewRequest'
 import SewRequestCollection from 'src/app/http/resources/SewRequestCollection'
 import SewRequestResource from 'src/app/http/resources/SewRequestResource'
+import { Bid } from '@app/models/Bid'
+import { Job } from '@app/models/Job'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { assertOwner } from 'src/app/http/authorization'
 import { hydrateMedia, syncMedia } from 'src/app/support/media'
+import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
-import { resolvePostVisuals } from 'src/app/support/sew-posts'
+import { POST_HAS_VISUALS_SQL, hydratePostAuthorAvatars, resolvePostVisuals } from 'src/app/support/sew-posts'
+
+const TARGET_GENDERS = ['female', 'male', 'unisex']
 
 /**
  * SewRequestController (public sew posts)
@@ -30,10 +36,13 @@ export default class SewRequestController extends BaseController {
             .when(budgetKind === 'fixed' || budgetKind === 'open', q => q.where({ budgetKind }))
             .when(this.query.search, q => q.whereFullText(['body'], String(this.query.search)))
             .when(this.query.tag, q => q.whereRaw('"tags"::jsonb @> ?::jsonb', [JSON.stringify([this.query.tag])]))
+            .when(this.query.targetGender, q => q.where({ targetGender: String(this.query.targetGender) }))
+            .when(this.hasVisualsFilter(), q => q.whereRaw(POST_HAS_VISUALS_SQL))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
         const paginator = await query.paginate(perPage(this.query))
         await hydrateMedia(paginator.data.all(), 'SewRequest', 'images', 'imageUrls')
+        await hydratePostAuthorAvatars(paginator.data.all())
 
         return new SewRequestCollection(paginator).additional({
             status: 'success', message: 'OK', code: 200,
@@ -48,10 +57,12 @@ export default class SewRequestController extends BaseController {
             .withCount('bids')
             .where({ status: 'open' })
             .whereRaw('taken_down_at IS NULL')
+            .when(this.hasVisualsFilter(), q => q.whereRaw(POST_HAS_VISUALS_SQL))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .limit(limit)
             .get()
         await hydrateMedia(posts.all(), 'SewRequest', 'images', 'imageUrls')
+        await hydratePostAuthorAvatars(posts.all())
 
         return new SewRequestCollection(posts).additional({ status: 'success', message: 'OK', code: 200 })
     }
@@ -65,6 +76,7 @@ export default class SewRequestController extends BaseController {
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
             .get()
         await hydrateMedia(posts.all(), 'SewRequest', 'images', 'imageUrls')
+        await hydratePostAuthorAvatars(posts.all())
 
         return new SewRequestCollection(posts).additional({ status: 'success', message: 'OK', code: 200 })
     }
@@ -77,6 +89,7 @@ export default class SewRequestController extends BaseController {
         if (sewRequest.takenDownAt) throw new RequestException('This post is no longer available', 404)
         await sewRequest.load(['user', 'fashionId'])
         await sewRequest.loadCount('bids')
+        await hydratePostAuthorAvatars([sewRequest])
 
         return this.respond(await this.withVisuals(sewRequest))
     }
@@ -96,6 +109,7 @@ export default class SewRequestController extends BaseController {
             location: data.location ?? null,
             taggedStyleIds: data.taggedStyleIds ?? [],
             bidGates: data.bidGates ?? null,
+            targetGender: data.targetGender ?? null,
             status: 'open',
         }).save()
 
@@ -105,6 +119,7 @@ export default class SewRequestController extends BaseController {
             mediaIds: Array.isArray(data.images) ? data.images.map(String) : [], ownerId: this.userId(),
         })
         await post.load(['user', 'fashionId'])
+        await hydratePostAuthorAvatars([post])
 
         return this.respond(await this.withVisuals(post), 'Your sew post is live', 201)
     }
@@ -140,6 +155,7 @@ export default class SewRequestController extends BaseController {
         }
         await sewRequest.load(['user', 'fashionId'])
         await sewRequest.loadCount('bids')
+        await hydratePostAuthorAvatars([sewRequest])
 
         return this.respond(await this.withVisuals(sewRequest), 'Post updated')
     }
@@ -153,11 +169,87 @@ export default class SewRequestController extends BaseController {
     async close (sewRequest: SewRequest) {
         assertOwner(sewRequest.userId, this.userId())
 
-        if (sewRequest.status !== 'closed') await sewRequest.fill({ status: 'closed' }).save()
+        if (sewRequest.status !== 'closed') {
+            await sewRequest.fill({ status: 'closed', closedAt: new Date() }).save()
+        }
         await sewRequest.load(['user', 'fashionId'])
         await sewRequest.loadCount('bids')
+        await hydratePostAuthorAvatars([sewRequest])
 
         return this.respond(await this.withVisuals(sewRequest), 'Post closed')
+    }
+
+    /**
+     * Reopen a manually-closed post to new bids (BACKEND_TODO §29.zzz).
+     * Rejected once a bid has been accepted — the order surface owns it then.
+     *
+     * @param sewRequest
+     */
+    @Bind()
+    async reopen (sewRequest: SewRequest) {
+        assertOwner(sewRequest.userId, this.userId())
+        if (sewRequest.acceptedBidId) {
+            throw new RequestException('An awarded post cannot be reopened', 409)
+        }
+
+        if (sewRequest.status !== 'open') {
+            await sewRequest.fill({ status: 'open', closedAt: null }).save()
+        }
+        await sewRequest.load(['user', 'fashionId'])
+        await sewRequest.loadCount('bids')
+        await hydratePostAuthorAvatars([sewRequest])
+
+        return this.respond(await this.withVisuals(sewRequest), 'Post reopened')
+    }
+
+    /**
+     * Owner-only delete (BACKEND_TODO §8.i). Blocked once a bid is accepted or an
+     * order exists; otherwise outstanding bids are withdrawn and their tailors
+     * notified before the post is removed.
+     *
+     * @param sewRequest
+     */
+    @Bind()
+    async destroy (sewRequest: SewRequest) {
+        assertOwner(sewRequest.userId, this.userId())
+
+        if (sewRequest.acceptedBidId || await Job.query().where({ postId: sewRequest.id }).first()) {
+            throw new RequestException('A post with an accepted bid or an order cannot be deleted', 409)
+        }
+
+        const liveBids = (await Bid.query()
+            .where({ postId: sewRequest.id })
+            .whereIn('status', ['pending', 'shortlisted'])
+            .get()).all()
+
+        await SewRequest.transaction(async () => {
+            // Outstanding bids are withdrawn (the app models this as `declined`,
+            // same as a tailor's own withdraw).
+            for (const bid of liveBids) await bid.fill({ status: 'declined' }).save()
+            await sewRequest.delete()
+        })
+
+        for (const bid of liveBids) {
+            const tailorProfile = await TailorProfile.query().find(bid.providerId)
+            if (!tailorProfile?.userId) continue
+            await notify({
+                userId: tailorProfile.userId,
+                type: 'BID_WITHDRAWN',
+                topic: 'bid.post_deleted',
+                title: 'Request was deleted',
+                description: 'A request you bid on was deleted by the client — your bid has been withdrawn.',
+                meta: { bidId: bid.id, side: 'provider' },
+                dedupeKey: `bid-post-deleted:${bid.id}`,
+            })
+        }
+
+        return this.ctx.res.status(204).send()
+    }
+
+    /** Whether the request asked to keep only posts that carry a visual. */
+    private hasVisualsFilter (): boolean {
+        const value = this.query.hasVisuals
+        return value === true || value === 'true' || value === '1'
     }
 
     private userId (): string {
@@ -176,6 +268,7 @@ export default class SewRequestController extends BaseController {
             images: ['nullable', 'array'],
             taggedStyleIds: ['nullable', 'array'],
             bidGates: ['nullable', 'object'],
+            targetGender: ['nullable', `in:${TARGET_GENDERS.join(',')}`],
         })
     }
 
