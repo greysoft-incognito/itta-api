@@ -20,6 +20,3 @@ minimumReleaseAgeExclude:
   - arkormx
   - resora
   - kanun
-
-patchedDependencies:
-  '@arkstack/queue@0.17.1': patches/@arkstack__queue@0.17.1.patch
