@@ -64,7 +64,7 @@ describe('Admin audit log HTTP', () => {
         await apiRequest(app).post(`/api/admin/gamification/${member.model.id}/coins`).auth(admin.token)
             .send({ delta: 25, reason: 'Goodwill' })
 
-        const audit = await apiRequest(app).get(`/api/admin/audit?action=gamification.adjust`).auth(admin.token)
+        const audit = await apiRequest(app).get('/api/admin/audit?action=gamification.adjust').auth(admin.token)
         const entry = audit.body.data.find((e: { targetId: string }) => e.targetId === member.model.id)
         expect(entry).toBeDefined()
         expect(entry.permission).toBe('gamification.adjust')

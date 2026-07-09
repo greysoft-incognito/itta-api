@@ -25,13 +25,13 @@ export default class AddSewPostLifecycleMigration extends Migration {
         // Every already-closed post gets a closed_at (best-effort: its last update).
         // timestamps() creates camelCase columns, hence the quoted identifiers.
         await DB.raw(
-            `update sew_requests set closed_at = coalesce("updatedAt", "createdAt") ` +
-            `where status = 'closed' and closed_at is null`,
+            'update sew_requests set closed_at = coalesce("updatedAt", "createdAt") ' +
+            'where status = \'closed\' and closed_at is null',
         )
         // Link posts that already have an accepted bid.
         await DB.raw(
-            `update sew_requests sr set accepted_bid_id = b.id ` +
-            `from bids b where b.post_id = sr.id and b.status = 'accepted' and sr.accepted_bid_id is null`,
+            'update sew_requests sr set accepted_bid_id = b.id ' +
+            'from bids b where b.post_id = sr.id and b.status = \'accepted\' and sr.accepted_bid_id is null',
         )
     }
 

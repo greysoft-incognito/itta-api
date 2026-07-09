@@ -1,17 +1,17 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
-import TailorInboxCollection from 'src/app/http/resources/TailorInboxCollection'
-import TailorInboxResource from 'src/app/http/resources/TailorInboxResource'
-import { TailorProfile } from '@app/models/TailorProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
+import TailorInboxCollection from 'src/app/http/resources/TailorInboxCollection'
+import TailorInboxResource from 'src/app/http/resources/TailorInboxResource'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { awardGamification } from 'src/app/support/gamification/award'
 import { createOrder } from 'src/app/support/create-order'
-import { notify, recordActivity } from 'src/app/support/events'
+import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -26,7 +26,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
  */
 export default class TailorInboxController extends BaseController {
     /** Incoming requests for the tailor, newest first, excluding cancelled. */
-    async index () {
+    async index() {
         const query = DirectSewRequest.query()
             .with(['client', 'fashionId'])
             .whereKey('providerId', this.userId())
@@ -43,7 +43,7 @@ export default class TailorInboxController extends BaseController {
      * @param directSewRequest
      */
     @Bind()
-    async show (directSewRequest: DirectSewRequest) {
+    async show(directSewRequest: DirectSewRequest) {
         assertOwner(directSewRequest.providerId, this.userId())
         await directSewRequest.load(['client', 'fashionId'])
 
@@ -54,7 +54,7 @@ export default class TailorInboxController extends BaseController {
      * @param directSewRequest
      */
     @Bind()
-    async accept (directSewRequest: DirectSewRequest) {
+    async accept(directSewRequest: DirectSewRequest) {
         assertOwner(directSewRequest.providerId, this.userId())
         if (directSewRequest.status !== 'pending') {
             throw new RequestException(`Cannot accept a ${directSewRequest.status} request`, 422)
@@ -76,7 +76,7 @@ export default class TailorInboxController extends BaseController {
      * client and credit the tailor's "respond to a request" quest. Idempotent on
      * the request id + outcome.
      */
-    private async emitResponseEvents (request: DirectSewRequest, outcome: 'accepted' | 'declined' | 'replied'): Promise<void> {
+    private async emitResponseEvents(request: DirectSewRequest, outcome: 'accepted' | 'declined' | 'replied'): Promise<void> {
         await awardGamification(this.userId(), { type: 'request-responded', key: `request-responded:${request.id}` })
 
         // `reply` sends its own (message-bearing) notification; accept/declined notify here.
@@ -95,7 +95,7 @@ export default class TailorInboxController extends BaseController {
     }
 
     /** Turn an accepted direct request into a canonical order. */
-    private async createOrderFromRequest (request: DirectSewRequest): Promise<Job | null> {
+    private async createOrderFromRequest(request: DirectSewRequest): Promise<Job | null> {
         const tailorProfile = await TailorProfile.query().where({ userId: request.providerId }).first()
         if (!tailorProfile) return null
 
@@ -116,7 +116,7 @@ export default class TailorInboxController extends BaseController {
         })
     }
 
-    private promisedDays (request: DirectSewRequest): number {
+    private promisedDays(request: DirectSewRequest): number {
         if (request.desiredDeliveryDate) {
             const days = Math.ceil((new Date(request.desiredDeliveryDate).getTime() - Date.now()) / DAY_MS)
             if (days > 0) return days
@@ -129,7 +129,7 @@ export default class TailorInboxController extends BaseController {
      * @param directSewRequest
      */
     @Bind()
-    async decline (directSewRequest: DirectSewRequest) {
+    async decline(directSewRequest: DirectSewRequest) {
         const result = await this.transition(directSewRequest, { status: 'declined' }, 'decline')
         await this.emitResponseEvents(directSewRequest, 'declined')
 
@@ -143,7 +143,7 @@ export default class TailorInboxController extends BaseController {
      * @param directSewRequest
      */
     @Bind()
-    async reply (directSewRequest: DirectSewRequest) {
+    async reply(directSewRequest: DirectSewRequest) {
         const data = await this.validate({ message: ['required', 'string', 'min:1'] })
 
         const result = await this.transition(
@@ -169,7 +169,7 @@ export default class TailorInboxController extends BaseController {
      * Apply a tailor command, guarding that the request is still pending (only
      * pending requests can be accepted, declined, or replied to).
      */
-    private async transition (request: DirectSewRequest, changes: Record<string, unknown>, action: string) {
+    private async transition(request: DirectSewRequest, changes: Record<string, unknown>, action: string) {
         assertOwner(request.providerId, this.userId())
 
         if (request.status !== 'pending') {
@@ -182,11 +182,11 @@ export default class TailorInboxController extends BaseController {
         return this.respond(request)
     }
 
-    private userId (): string {
+    private userId(): string {
         return this.ctx.req.user!.id
     }
 
-    private respond (request: DirectSewRequest) {
+    private respond(request: DirectSewRequest) {
         return new TailorInboxResource(request).additional({ status: 'success', message: 'OK', code: 200 })
     }
 }

@@ -16,7 +16,7 @@ import { trait } from '@arkstack/common/utils'
  * matching how `View` stores `viewable_type`.
  */
 export const Viewable = trait((Base: typeof Model) => class Viewable extends Base {
-    protected static override boot (): void {
+    protected static override boot(): void {
         this.addGlobalScope('view-stats', (query) => {
             query.withCount('views as viewCount')
         })
@@ -28,7 +28,7 @@ export const Viewable = trait((Base: typeof Model) => class Viewable extends Bas
     /**
      * View events recorded against this model.
      */
-    public views (): MorphManyRelation<this, View> {
+    public views(): MorphManyRelation<this, View> {
         return this.morphMany(View, 'viewable')
     }
 
@@ -36,7 +36,7 @@ export const Viewable = trait((Base: typeof Model) => class Viewable extends Bas
      * Total views. Prefer the query-computed `viewCount` when it's already been
      * loaded; fall back to a fresh count.
      */
-    public async viewsCount (): Promise<number> {
+    public async viewsCount(): Promise<number> {
         return this.views().count()
     }
 
@@ -56,7 +56,7 @@ export const Viewable = trait((Base: typeof Model) => class Viewable extends Bas
      * global scope. Building `View` explicitly (same morph type the relation
      * uses — the model's class name) sidesteps that.
      */
-    public async recordView (user: Partial<User> | string | null): Promise<View | null> {
+    public async recordView(user: Partial<User> | string | null): Promise<View | null> {
         if (arguments.length === 0) return null
 
         const userId = typeof user === 'string' ? user : user?.id ?? null

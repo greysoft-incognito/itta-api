@@ -9,10 +9,10 @@ import { avatarUrlsForUsers } from './admin-avatars'
  * filter runs in SQL rather than after pagination.
  */
 export const POST_HAS_VISUALS_SQL =
-    `(jsonb_array_length(coalesce("tagged_style_ids"::jsonb, '[]'::jsonb)) > 0 ` +
-    `or jsonb_array_length(coalesce("images"::jsonb, '[]'::jsonb)) > 0 ` +
-    `or exists (select 1 from media_attachments ma ` +
-    `where ma.attachable_type = 'SewRequest' and ma.attachable_id = sew_requests.id and ma.collection = 'images'))`
+    '(jsonb_array_length(coalesce("tagged_style_ids"::jsonb, \'[]\'::jsonb)) > 0 ' +
+    'or jsonb_array_length(coalesce("images"::jsonb, \'[]\'::jsonb)) > 0 ' +
+    'or exists (select 1 from media_attachments ma ' +
+    'where ma.attachable_type = \'SewRequest\' and ma.attachable_id = sew_requests.id and ma.collection = \'images\'))'
 
 /**
  * Attach each post author's current avatar URL as `clientAvatarUrl` (BACKEND_TODO

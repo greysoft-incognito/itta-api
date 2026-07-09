@@ -38,12 +38,14 @@ export function notificationHref (meta: Record<string, unknown> | null | undefin
     if (orderId) {
         if (side === 'provider') return `/tailor/jobs/${orderId}`
         if (side === 'client') return `/client/orders/${orderId}`
-        return `/orders/${orderId}`
+        
+return `/orders/${orderId}`
     }
     if (meta.postId) {
         if (side === 'provider') return `/tailor/sew-posts/${meta.postId}`
         if (side === 'client') return `/client/posts/${meta.postId}`
-        return `/sew-posts/${meta.postId}`
+        
+return `/sew-posts/${meta.postId}`
     }
     if (meta.requestId) return `/requests/${meta.requestId}`
 

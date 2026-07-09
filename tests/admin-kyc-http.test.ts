@@ -44,7 +44,9 @@ describe('Admin KYC review queue HTTP', () => {
         profileIds.length = userIds.length = 0
     })
 
-    afterAll(() => { delete process.env.KYC_AUTO_VERIFY })
+    afterAll(() => {
+ delete process.env.KYC_AUTO_VERIFY 
+})
 
     it('queues a submission for manual review, then an admin approves it', async () => {
         process.env.KYC_AUTO_VERIFY = 'false'

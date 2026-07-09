@@ -81,7 +81,7 @@ describe('Admin marketplace oversight HTTP', () => {
         }).save()
         orderIds.push(order.id)
 
-        const list = await apiRequest(app).get(`/api/admin/marketplace-orders?status=paid`).auth(admin.token)
+        const list = await apiRequest(app).get('/api/admin/marketplace-orders?status=paid').auth(admin.token)
         expect(list.status, list.text).toBe(200)
         expect(list.body.data.some((o: { id: string }) => o.id === order.id)).toBe(true)
 

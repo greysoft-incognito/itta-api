@@ -20,7 +20,7 @@ export default class AddNotificationTopicMigration extends Migration {
     public async done (direction: 'up' | 'down'): Promise<void> {
         if (direction !== 'up') return
 
-        await DB.raw(`update user_notifications set topic = type where topic is null and type is not null`)
+        await DB.raw('update user_notifications set topic = type where topic is null and type is not null')
     }
 
     public async down (schema: SchemaBuilder): Promise<void> {

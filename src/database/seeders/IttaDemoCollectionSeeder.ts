@@ -50,7 +50,9 @@ export class IttaDemoCollectionSeeder extends Seeder {
         let position = 0
 
         for (const seed of EDITORIAL) {
-            if (await Collection.query().where({ slug: seed.slug }).first()) { position++; continue }
+            if (await Collection.query().where({ slug: seed.slug }).first()) {
+ position++; continue 
+}
 
             const chosen = pool.slice(cursor, cursor + (seed.picks ?? 4))
             cursor += seed.picks ?? 4
@@ -85,7 +87,9 @@ export class IttaDemoCollectionSeeder extends Seeder {
         }
 
         for (const seed of FEEDS) {
-            if (await Collection.query().where({ slug: seed.slug }).first()) { position++; continue }
+            if (await Collection.query().where({ slug: seed.slug }).first()) {
+ position++; continue 
+}
             await new Collection().fill({
                 slug: seed.slug,
                 title: seed.title,

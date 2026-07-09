@@ -14,7 +14,8 @@ const userIds: string[] = []
 async function seedCollection (over: Partial<Record<string, unknown>> = {}) {
     const slug = `test-${randomUUID().slice(0, 8)}`
     slugs.push(slug)
-    return new Collection().fill({
+    
+return new Collection().fill({
         slug, title: 'Test Edit', subtitle: 'A test collection', tagLabel: 'Spotlight', tagTone: 'gold',
         items: [{ kind: 'design', id: 'd1', preview: { title: 'Look', price: 50000 } }],
         position: 0, published: true, ...over,
@@ -27,7 +28,8 @@ async function admin () {
         password: await Hash.make('password123'), role: 'admin',
     }).save()
     userIds.push(model.id)
-    return (await auth.create(model)).token
+    
+return (await auth.create(model)).token
 }
 
 describe('Collections HTTP', () => {

@@ -30,10 +30,10 @@ export default class AddTargetGenderMigration extends Migration {
         if (direction !== 'up') return
 
         await DB.raw(
-            `update designs set target_gender = case audience ` +
-            `when 'men' then 'male' when 'women' then 'female' ` +
-            `when 'kids' then 'unisex' when 'unisex' then 'unisex' else null end ` +
-            `where target_gender is null and audience is not null`,
+            'update designs set target_gender = case audience ' +
+            'when \'men\' then \'male\' when \'women\' then \'female\' ' +
+            'when \'kids\' then \'unisex\' when \'unisex\' then \'unisex\' else null end ' +
+            'where target_gender is null and audience is not null',
         )
     }
 

@@ -1,5 +1,5 @@
-import { BaseController } from '@controllers/BaseController'
 import { Accessory } from '@app/models/Accessory'
+import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { MarketListing } from '@app/models/MarketListing'
 import MarketProductCollection from 'src/app/http/resources/MarketProductCollection'
@@ -35,7 +35,7 @@ const KINDS = {
  */
 export default class MarketListingController extends BaseController {
     /** GET /me/seller/products — the active seller's own listings, paginated. */
-    async index () {
+    async index() {
         const userId = this.ctx.req.user!.id
 
         const paginator = await MarketListing.query()
@@ -53,7 +53,7 @@ export default class MarketListingController extends BaseController {
 
     /** GET /me/seller/products/:marketListing — one of the seller's own listings. */
     @Bind()
-    async show (marketListing: MarketListing, req: Request<User>) {
+    async show(marketListing: MarketListing, req: Request<User>) {
         assertOwner(marketListing.userId, req.user!.id)
         await marketListing.load(['user', 'listable', 'listable.fashionId'])
 
@@ -68,7 +68,7 @@ export default class MarketListingController extends BaseController {
      * Create a listing and its per-kind detail in one transaction.
      */
     @Bind()
-    async create (req: Request<User>) {
+    async create(req: Request<User>) {
         const data = await this.validate({
             kind: ['required', 'in:ready-made,accessory'],
             name: ['required', 'string'],
@@ -131,7 +131,7 @@ export default class MarketListingController extends BaseController {
      * @param marketListing
      */
     @Bind()
-    async update (marketListing: MarketListing, req: Request<User>) {
+    async update(marketListing: MarketListing, req: Request<User>) {
         assertOwner(marketListing.userId, req.user!.id)
         this.assertManageable(marketListing)
 
@@ -156,7 +156,7 @@ export default class MarketListingController extends BaseController {
         // detail with it leaves untouched fields alone. Accessories have no sizes.
         if (!(detail instanceof ReadyMadeProduct)) delete (data as { sizes?: unknown }).sizes
         // targetGender lives on the listing index, not the per-kind detail.
-        const { targetGender, ...detailData } = data as Record<string, unknown>
+        const { targetGender: _, ...detailData } = data as Record<string, unknown>
 
         await MarketListing.transaction(async () => {
             await detail.fill(detailData).save()
@@ -180,7 +180,7 @@ export default class MarketListingController extends BaseController {
      * @param marketListing
      */
     @Bind()
-    async destroy (marketListing: MarketListing, req: Request<User>) {
+    async destroy(marketListing: MarketListing, req: Request<User>) {
         assertOwner(marketListing.userId, req.user!.id)
         this.assertManageable(marketListing)
 
@@ -201,7 +201,7 @@ export default class MarketListingController extends BaseController {
      * query builder rather than model.save() because the bound listing carries
      * the Reviewable scope's computed rating/reviewCount, which aren't columns.
      */
-    private async syncIndex (id: string, data: Record<string, unknown>) {
+    private async syncIndex(id: string, data: Record<string, unknown>) {
         const columns: Record<string, unknown> = {}
         if ('name' in data) columns.name = data.name
         if ('category' in data) columns.category = data.category
@@ -216,7 +216,7 @@ export default class MarketListingController extends BaseController {
     /**
      * Fabric listings are owned by the fabrics endpoint, not this controller.
      */
-    private assertManageable (marketListing: MarketListing) {
+    private assertManageable(marketListing: MarketListing) {
         if (marketListing.kind === 'fabric') {
             throw new RequestException('Fabric listings are managed through the fabrics endpoint', 422)
         }

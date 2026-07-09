@@ -37,6 +37,7 @@ export default defineConfig(
             'build/**',
             '.arkstack/**',
             'node_modules/**',
+            '**/k6-*'
         ])
     ],
     {

@@ -249,7 +249,8 @@ export default class SewRequestController extends BaseController {
     /** Whether the request asked to keep only posts that carry a visual. */
     private hasVisualsFilter (): boolean {
         const value = this.query.hasVisuals
-        return value === true || value === 'true' || value === '1'
+        
+return value === true || value === 'true' || value === '1'
     }
 
     private userId (): string {

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { Accessory } from 'src/app/models/Accessory'
 import { CartItem } from 'src/app/models/CartItem'
 import { Hash } from '@arkstack/common'
 import { MarketListing } from 'src/app/models/MarketListing'
@@ -14,7 +13,7 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const listingIds: string[] = []
 
-async function makeUser () {
+async function makeUser() {
     const model = await new User().fill({
         firstName: 'Cart', lastName: 'shopper', email: `cart-${randomUUID()}@example.com`,
         password: await Hash.make('password123'), role: 'client',
@@ -24,7 +23,7 @@ async function makeUser () {
     return { model, token: (await auth.create(model)).token }
 }
 
-async function makeListing (sellerId: string, price: number, stock: number | null) {
+async function makeListing(sellerId: string, price: number, stock: number | null) {
     const detail = await new ReadyMadeProduct().fill({ name: `prod-${randomUUID()}`, price, stock } as never).save()
     const model = await new MarketListing().fill({
         userId: sellerId, kind: 'ready-made', listableType: 'ReadyMadeProduct',

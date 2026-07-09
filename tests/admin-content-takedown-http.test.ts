@@ -109,7 +109,7 @@ describe('Admin content takedown HTTP', () => {
         const admin = await makeUser('admin')
         const member = await makeUser('client')
 
-        expect((await apiRequest(app).post(`/api/admin/content/widget/x/takedown`).auth(admin.token).send({})).status).toBe(422)
+        expect((await apiRequest(app).post('/api/admin/content/widget/x/takedown').auth(admin.token).send({})).status).toBe(422)
         expect((await apiRequest(app).post(`/api/admin/content/sew-post/${randomUUID()}/takedown`).auth(member.token).send({})).status).toBe(403)
     })
 })

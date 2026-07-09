@@ -20,8 +20,8 @@ export default class AddCurationCodeMigration extends Migration {
         if (direction !== 'up') return
 
         await DB.raw(
-            `update users set curation_code = 'CUR-' || upper(substr(md5(id::text), 1, 6)) ` +
-            `where is_curator = true and curation_code is null`,
+            'update users set curation_code = \'CUR-\' || upper(substr(md5(id::text), 1, 6)) ' +
+            'where is_curator = true and curation_code is null',
         )
     }
 
