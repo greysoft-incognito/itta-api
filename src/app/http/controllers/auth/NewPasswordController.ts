@@ -3,8 +3,8 @@ import { ValidationException, Validator } from 'kanun'
 import { BaseController } from '@controllers/BaseController'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { Hash } from '@arkstack/common'
-import { Notification } from '@arkstack/notifications'
 import { PasswordReset } from 'src/app/models/PasswordReset'
+import { SendNotification } from '@app/jobs/SendNotification'
 import { User } from 'src/app/models/User'
 
 /**
@@ -16,7 +16,7 @@ export default class NewPasswordController extends BaseController {
      * 
      * @param req 
      */
-    async create () {
+    async create() {
         const data = await this.validate({
             email: ['required_without:phone', 'email', 'exists:users,email'],
             phone: ['required_without:email', 'string', 'exists:users,phone'],
@@ -41,13 +41,20 @@ export default class NewPasswordController extends BaseController {
         const messageData = { code: token, name: user.firstName, reset_link: pr.link() }
 
         if (data.email) {
-            await Notification.email()
-                .recipient(user.email)
-                .send(msgs.template, 'subject' in msgs ? msgs.subject : '', undefined, messageData)
+            await SendNotification.dispatch({
+                channel: 'email',
+                recipient: user.email,
+                template: msgs.template,
+                subject: 'subject' in msgs ? msgs.subject : '',
+                data: messageData,
+            })
         } else {
-            await Notification.sms()
-                .recipient(user.phone!)
-                .send(msgs.template, undefined, undefined, messageData)
+            await SendNotification.dispatch({
+                channel: 'sms',
+                recipient: user.phone!,
+                template: msgs.template,
+                data: messageData,
+            })
         }
 
         return new EmptyResource({})
@@ -61,7 +68,7 @@ export default class NewPasswordController extends BaseController {
     /**
      * Delete a specific resource
      */
-    async show () {
+    async show() {
         const { token }: { token: string } = await Validator.make(this.params, {
             token: ['required', 'string', 'size:6'],
         }).validate()
@@ -92,7 +99,7 @@ export default class NewPasswordController extends BaseController {
      * @param req 
      * @param res 
      */
-    async update () {
+    async update() {
         const data = await Validator.make({ ...this.params, ...this.body }, {
             token: ['required', 'string', 'size:6'],
             password: ['required', 'string', 'confirmed'],

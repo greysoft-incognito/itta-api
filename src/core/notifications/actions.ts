@@ -1,13 +1,18 @@
 import { User as AuthUser, User } from '@app/models/User'
 
 import { Hash } from '@arkstack/common'
-import { Notification } from '@arkstack/notifications'
+import { SendNotification } from '@app/jobs/SendNotification'
 import { ValidationException } from 'kanun'
 
 type VerifyObject = 'email' | 'phone' | 'sms'
 const useConfig = config as (key: string, def?: any) => any
 
 export class QuickActions {
+    /**
+     * Queue a notification for delivery. The token/OTP has already been persisted
+     * by the caller, so the actual email/SMS send is decoupled onto the queue —
+     * a provider failure can't break verification or password-reset flows.
+     */
     private static async sendMessage (
         channel: VerifyObject,
         user: User,
@@ -15,16 +20,14 @@ export class QuickActions {
         subject: string | undefined,
         data: Record<string, unknown>,
     ) {
-        if (channel === 'sms') {
-            return await Notification.sms()
-                .recipient(user.phone!)
-                .send(template, undefined, undefined, data)
-        }
-
-        return await Notification.email()
-            .recipient(user.email)
-            .view('email/template')
-            .send(template, subject, undefined, data)
+        return await SendNotification.dispatch({
+            channel: channel === 'sms' ? 'sms' : 'email',
+            recipient: channel === 'sms' ? user.phone! : user.email,
+            template,
+            subject,
+            view: 'email/template',
+            data,
+        })
     }
 
     static async initVerify (user: User | AuthUser, type: VerifyObject = 'email') {

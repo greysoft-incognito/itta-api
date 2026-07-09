@@ -9,47 +9,50 @@ importers:
   .:
     dependencies:
       '@arkstack/auth':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
       '@arkstack/cache':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
       '@arkstack/common':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
       '@arkstack/console':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/foundry@0.17.0)(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/foundry@0.17.1)(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
       '@arkstack/contract':
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.17.1
+        version: 0.17.1
       '@arkstack/database':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
       '@arkstack/driver-express':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/auth@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2))(@arkstack/common@0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/auth@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2))(@arkstack/common@0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)
       '@arkstack/filesystem':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))
       '@arkstack/foundry':
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.17.1
+        version: 0.17.1
       '@arkstack/http':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
       '@arkstack/jobs':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
       '@arkstack/notifications':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@kanun-hq/plugin-phone@0.1.8(kanun@1.2.0))(arkormx@2.11.4(@types/node@25.9.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@kanun-hq/plugin-phone@0.1.8(kanun@1.2.0))(arkormx@2.11.4(@types/node@25.9.2))
       '@arkstack/queue':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/scheduler':
+        specifier: ^0.17.1
+        version: 0.17.1(66aa6c0774c17152e6eb69e18a2d5d1a)
       '@arkstack/view':
-        specifier: ^0.17.0
-        version: 0.17.0(@arkstack/common@0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
+        specifier: ^0.17.1
+        version: 0.17.1(@arkstack/common@0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
       '@h3ravel/musket':
         specifier: ^2.2.3
         version: 2.2.3(@types/node@25.9.2)
@@ -161,17 +164,17 @@ packages:
     peerDependencies:
       clear-router: ^2.9.0
 
-  '@arkstack/auth@0.17.0':
-    resolution: {integrity: sha512-pa7PQuqJGrFr4oxNJxZSCZwWSE6nLJ3LvxgWz2IJ2GoQ1nOV9CswsmM4QWkanX7DDQasRSM7CH8ttzFN+nEYig==}
+  '@arkstack/auth@0.17.1':
+    resolution: {integrity: sha512-JrKL2LLAWg08UCy71kP0LXapIFfdcsK+iSr2anYscNt/RTbPyh3mZoWnav5QWlOKHHI1iVTLxUUp8h37gD3khQ==}
     peerDependencies:
-      '@arkstack/database': ^0.17.0
+      '@arkstack/database': ^0.17.1
       '@h3ravel/support': ^2.2.4
 
-  '@arkstack/cache@0.17.0':
-    resolution: {integrity: sha512-tCcqRsKfeMaWygwurct7c58nT8A6I7jF6Ee6cl3Hq2mznfn6KKGcIpoCil5tyVdgd8Af2Us8FCOrzXaB/amCWQ==}
+  '@arkstack/cache@0.17.1':
+    resolution: {integrity: sha512-NNj1QSgJtEmNjU4Ig407y7TVVOTw3g1IhDPQqEOxVNvpG6XXsRwUXGafonApm2bDgJqB5/DAd35a++h6m+bsZg==}
     peerDependencies:
-      '@arkstack/contract': ^0.17.0
-      '@arkstack/database': ^0.17.0
+      '@arkstack/contract': ^0.17.1
+      '@arkstack/database': ^0.17.1
       '@h3ravel/musket': ^2.2.2
       ioredis: ^5.4.1
     peerDependenciesMeta:
@@ -180,19 +183,19 @@ packages:
       ioredis:
         optional: true
 
-  '@arkstack/common@0.17.0':
-    resolution: {integrity: sha512-c4HGUsW2jRfFK9w/905IJ1bg1297EsQy6nh3mMVHM9Kl+vth68295V0ssR7ce52nvU5lWtPmSFvvL+uaMfgkNw==}
+  '@arkstack/common@0.17.1':
+    resolution: {integrity: sha512-Lm37EWSHovhQridqCmm/RhGQ9mRZw1DQoRtBd+iXQERruUSKf2B7j4IhFOJHjOCa+xfANclnhZdPGhDGxxmMVg==}
     peerDependencies:
-      '@arkstack/contract': ^0.17.0
-      '@arkstack/foundry': ^0.17.0
+      '@arkstack/contract': ^0.17.1
+      '@arkstack/foundry': ^0.17.1
       '@h3ravel/support': ^2.2.4
       arkormx: ^2.11.4
     peerDependenciesMeta:
       arkormx:
         optional: true
 
-  '@arkstack/console@0.17.0':
-    resolution: {integrity: sha512-lx/shL2Muizm/F0HBTyWkzEKhiCqcG8MNXJXRoLEit2WHUPTWnA5vy4zCFSg1Ax01MboVWRO6ru6oUmtWyoILQ==}
+  '@arkstack/console@0.17.1':
+    resolution: {integrity: sha512-ub0sNBa2OZ7HAzVE2Mp1VrzEEDFJPv28MktCIFGt7kxGUIEF8Kthey5qiuzZ1LrEL/7TkR5xa7YzM7Zp33hwQQ==}
     hasBin: true
     peerDependencies:
       arkormx: ^2.11.4
@@ -201,22 +204,22 @@ packages:
       arkormx:
         optional: true
 
-  '@arkstack/contract@0.17.0':
-    resolution: {integrity: sha512-73byyaCZhRbIimfCGr67+1Au95IJfAyltkPBbSDanS/ofJ9f9H9A3g7QXY0ec7c4HJhngrFEO9UYQ5WvDLSecg==}
+  '@arkstack/contract@0.17.1':
+    resolution: {integrity: sha512-0OA9aBiQLr1MoKVfVJmeL7Q6QcTFLLwpNPr7m8SMdql2p7qs9rYgcAQXWevvVmf0xXnaQAFyqdT9hekZ3/y3bA==}
 
-  '@arkstack/database@0.17.0':
-    resolution: {integrity: sha512-BvXdQudcCzatpOzkjJ8eQXnMkdWJr6iPY3cgIymvosGg6phTK0EaZQ6jCkEReA1FGhHRNIiQ3EWzcoBfJCr57Q==}
+  '@arkstack/database@0.17.1':
+    resolution: {integrity: sha512-2mSnT9B5KwxyWcY/gcaScemLFmyZKPBs3BzxGgbBqTht4N2y079ns+1PTGheYvVZklUZrUSppebni/mzcbRfTQ==}
     peerDependencies:
       clear-router: ^2.9.1
       kanun: ^1.2.0
 
-  '@arkstack/driver-express@0.17.0':
-    resolution: {integrity: sha512-T2Ch32inuocVjAyCEJzXSowKelPRgcB4A0QLC3xSVJmbxty9949VZO+K6wlDr6FUg6RiewXDIbuxJaNezxNX4Q==}
+  '@arkstack/driver-express@0.17.1':
+    resolution: {integrity: sha512-RhZ2tl/uTDq7K3yxBYxoSO/cXhowt2+xreGszj06iz81SJCkGf9/gftEH2cdjO+AyILT+53f4QCGdwvjXpVg0g==}
     peerDependencies:
-      '@arkstack/auth': ^0.17.0
-      '@arkstack/common': ^0.17.0
-      '@arkstack/foundry': ^0.17.0
-      '@arkstack/inertia': ^0.17.0
+      '@arkstack/auth': ^0.17.1
+      '@arkstack/common': ^0.17.1
+      '@arkstack/foundry': ^0.17.1
+      '@arkstack/inertia': ^0.17.1
       express: ^5.2.1
     peerDependenciesMeta:
       '@arkstack/auth':
@@ -224,16 +227,16 @@ packages:
       '@arkstack/inertia':
         optional: true
 
-  '@arkstack/filesystem@0.17.0':
-    resolution: {integrity: sha512-MUpWvaiuviw0sIMh44SkPFcqfK/+bsESXOBrDnrzQx7DDgSeuFtg9k0wx5MuHijCXi4E9mJmp8Y8IfQVco7ynw==}
+  '@arkstack/filesystem@0.17.1':
+    resolution: {integrity: sha512-fvnmlXNMfTRBRjuS1QPigWb2VuaRj/qgyu5cHvM4KeYsnFlapOfFnJq9VAZMPJqdtNrf7h0S3YKBlt0nr984Tg==}
     peerDependencies:
       '@h3ravel/musket': ^2.2.2
 
-  '@arkstack/foundry@0.17.0':
-    resolution: {integrity: sha512-uM+dhZ69b+pIS940uYD9HeWSPDTSKLEMplLLacWORbc1YF1CTcdptWnS3gTB3ff/++49TVhXK3fO3SeILNlnQw==}
+  '@arkstack/foundry@0.17.1':
+    resolution: {integrity: sha512-otHt3OVIhEan+ZAfDo0Y5cQphA+HoJJCJ9tjmHNfEcqaMdAmNjYqGQHqQsxYcpUQVsE+q+7mi9E97YS8YG6KMA==}
 
-  '@arkstack/http@0.17.0':
-    resolution: {integrity: sha512-4zJhsRjyX8vnwu/yMVrzN87kfdC9D0W11W2OhmySQlMpg2eJ/rEBX44QIlACnh2JlfylL6pqSQxQFARUcWvakQ==}
+  '@arkstack/http@0.17.1':
+    resolution: {integrity: sha512-MjW722kOXinFg4Zw1F9Gq/nx4QkDsV9Q+RR2ExiO0qtSQwwQQz7udWjPDuu5diyZlRu4pXuMVIdx/PTZLdBpAg==}
     peerDependencies:
       arkormx: ^2.11.4
       kanun: ^1.2.0
@@ -241,17 +244,17 @@ packages:
       arkormx:
         optional: true
 
-  '@arkstack/jobs@0.17.0':
-    resolution: {integrity: sha512-pNGn9eqIiljl1O9qFMqPVVeUTaNS78ZKtk57SkUcqdc1opl5zIBOtJe5iVVevFnpVWYlh0OB3PdNOoEDhQaT1A==}
+  '@arkstack/jobs@0.17.1':
+    resolution: {integrity: sha512-sa1eYnhLP2h5uiaSaNdBbPsCOUQcLEE/KA+SnK4QkZ3bUv3B8IAQi3Eqc97qKi8xCMo1ap7rSAMudRczzzYBfA==}
     peerDependencies:
-      '@arkstack/contract': ^0.17.0
+      '@arkstack/contract': ^0.17.1
       '@h3ravel/musket': ^2.2.2
 
-  '@arkstack/notifications@0.17.0':
-    resolution: {integrity: sha512-bIB3F6+UrxZPKtz2TnrqX+Niqwx+XjVWzu0ituxKI5dtyftbP46gsR/5t2pLygdHkzaX1TIVADxSVpkNGepKBA==}
+  '@arkstack/notifications@0.17.1':
+    resolution: {integrity: sha512-2A3L4AsmCRSG09P1SEUB3gqKeFw0hU1Fdq4+k/zVCBqidpQyUXLgiihBx+8oncb4ZSUQaJmjNqHaYhGkWf5PaQ==}
     peerDependencies:
-      '@arkstack/contract': ^0.17.0
-      '@arkstack/database': ^0.17.0
+      '@arkstack/contract': ^0.17.1
+      '@arkstack/database': ^0.17.1
       '@kanun-hq/plugin-phone': ^0.1.8
       firebase-admin: ^13.0.0
       pusher: ^5.2.0
@@ -263,11 +266,11 @@ packages:
       pusher:
         optional: true
 
-  '@arkstack/queue@0.17.0':
-    resolution: {integrity: sha512-I15Aq8Z3C/QwgMEumPDw2bvO/M27SfBlDQ0otb1QqFv3o9/TynBlHA/lyJBLjR5orpgFRPV7jtPlaBjMZeae2A==}
+  '@arkstack/queue@0.17.1':
+    resolution: {integrity: sha512-sc/HrhFFEoSgFX+spCcb7JRtDeFxyqpSrLNKwb7rletQiZjdB2CJzQgjzdYZCNC6TXNGtLO5am7dix2HacmxQQ==}
     peerDependencies:
-      '@arkstack/contract': ^0.17.0
-      '@arkstack/database': ^0.17.0
+      '@arkstack/contract': ^0.17.1
+      '@arkstack/database': ^0.17.1
       '@h3ravel/musket': ^2.2.2
       ioredis: ^5.4.1
     peerDependenciesMeta:
@@ -276,11 +279,24 @@ packages:
       ioredis:
         optional: true
 
-  '@arkstack/view@0.17.0':
-    resolution: {integrity: sha512-mp2cRXOir0Du6/C7ODEcnMwWExzLsaRqZtIjVz5hct1JMziaj1U3/yqqbCL8zkV947nTH6WHZB444yzEIYjD+w==}
+  '@arkstack/scheduler@0.17.1':
+    resolution: {integrity: sha512-UFI92Lkw4OFp5c6tCikmrLu8Td5vZco6k37C1rAltZYKVb+eflQ59un1i/LRSxu8fSMOnfjrUJ8NYtMGdJn7Pg==}
     peerDependencies:
-      '@arkstack/common': ^0.17.0
-      '@arkstack/foundry': ^0.17.0
+      '@arkstack/cache': ^0.17.1
+      '@arkstack/contract': ^0.17.1
+      '@arkstack/jobs': ^0.17.1
+      '@h3ravel/musket': ^2.2.2
+    peerDependenciesMeta:
+      '@arkstack/cache':
+        optional: true
+      '@arkstack/jobs':
+        optional: true
+
+  '@arkstack/view@0.17.1':
+    resolution: {integrity: sha512-306ldQDLaOeLtIHLbw6E/KUSvZcfI5T2nozebcfQCtQr7UpNNo0N5VO2xt5/X/yiSKHWreH0eBhpHCh3qgmx8w==}
+    peerDependencies:
+      '@arkstack/common': ^0.17.1
+      '@arkstack/foundry': ^0.17.1
       '@h3ravel/musket': ^2.2.2
       clear-router: ^2.9.1
     peerDependenciesMeta:
@@ -1899,6 +1915,10 @@ packages:
   cpu-features@0.0.10:
     resolution: {integrity: sha512-9IkYqtX3YHPCzoVg1Py+o9057a3i0fp7S530UWokCSaFVTc7CwXPRiOjRjBQQ18ZCNafx78YfnG+HALxtVmOGA==}
     engines: {node: '>=10.0.0'}
+
+  croner@9.1.0:
+    resolution: {integrity: sha512-p9nwwR4qyT5W996vBZhdvBCnMhicY5ytZkR4D1Xj0wuTDEiMnjwR57Q3RXYY/s0EpX6Ay3vgIcfaR+ewGHsi+g==}
+    engines: {node: '>=18.0'}
 
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
@@ -3800,11 +3820,11 @@ snapshots:
       - crossws
       - pg-native
 
-  '@arkstack/auth@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)':
+  '@arkstack/auth@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/database': 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
-      '@arkstack/http': 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/database': 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
+      '@arkstack/http': 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
       '@h3ravel/support': 2.2.4(@types/node@25.9.2)
       jose: 6.2.3
       otpauth: 9.5.1
@@ -3822,22 +3842,22 @@ snapshots:
       - koa
       - reflect-metadata
 
-  '@arkstack/cache@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
+  '@arkstack/cache@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
       '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
     optionalDependencies:
-      '@arkstack/database': 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
+      '@arkstack/database': 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
     transitivePeerDependencies:
       - '@arkstack/foundry'
       - '@h3ravel/support'
       - arkormx
 
-  '@arkstack/common@0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
+  '@arkstack/common@0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
     dependencies:
-      '@arkstack/contract': 0.17.0
-      '@arkstack/foundry': 0.17.0
+      '@arkstack/contract': 0.17.1
+      '@arkstack/foundry': 0.17.1
       '@h3ravel/support': 2.2.4(@types/node@25.9.2)
       '@pictwo/faker': 1.1.0
       bcryptjs: 3.0.3
@@ -3852,10 +3872,10 @@ snapshots:
       '@faker-js/faker': 10.4.0
       arkormx: 2.11.4(@types/node@25.9.2)
 
-  '@arkstack/console@0.17.0(@arkstack/foundry@0.17.0)(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))':
+  '@arkstack/console@0.17.1(@arkstack/foundry@0.17.1)(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
       '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
       '@h3ravel/support': 2.2.4(@types/node@25.9.2)
       chalk: 5.6.2
@@ -3869,15 +3889,15 @@ snapshots:
       - '@types/node'
       - crossws
 
-  '@arkstack/contract@0.17.0':
+  '@arkstack/contract@0.17.1':
     dependencies:
-      '@arkstack/foundry': 0.17.0
+      '@arkstack/foundry': 0.17.1
 
-  '@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)':
+  '@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)':
     dependencies:
       '@arkormx/plugin-clear-router': 0.1.52(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
       arkormx: 2.11.4(@types/node@25.9.2)
       clear-router: 2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)
       dotenv: 17.4.2
@@ -3892,11 +3912,11 @@ snapshots:
       - crossws
       - pg-native
 
-  '@arkstack/driver-express@0.17.0(@arkstack/auth@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2))(@arkstack/common@0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)':
+  '@arkstack/driver-express@0.17.1(@arkstack/auth@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2))(@arkstack/common@0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
-      '@arkstack/foundry': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
+      '@arkstack/foundry': 0.17.1
       '@ngrok/ngrok': 1.7.0
       '@resora/plugin-clear-router': 1.0.67(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
       clear-router: 2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)
@@ -3905,7 +3925,7 @@ snapshots:
       multer: 2.1.1
       resora: 1.3.28(@types/node@25.9.2)
     optionalDependencies:
-      '@arkstack/auth': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
+      '@arkstack/auth': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)
     transitivePeerDependencies:
       - '@h3ravel/support'
       - '@koa/router'
@@ -3917,10 +3937,10 @@ snapshots:
       - koa
       - reflect-metadata
 
-  '@arkstack/filesystem@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))':
+  '@arkstack/filesystem@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(arkormx@2.11.4(@types/node@25.9.2))':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
       '@aws-sdk/client-s3': 3.1063.0
       '@aws-sdk/s3-request-presigner': 3.1063.0
       '@google-cloud/storage': 7.21.0
@@ -3937,12 +3957,12 @@ snapshots:
       - encoding
       - supports-color
 
-  '@arkstack/foundry@0.17.0': {}
+  '@arkstack/foundry@0.17.1': {}
 
-  '@arkstack/http@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)':
+  '@arkstack/http@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(kanun@1.2.0)(reflect-metadata@0.2.2)':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
       clear-router: 2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)
       dotenv: 17.4.2
       kanun: 1.2.0
@@ -3959,11 +3979,11 @@ snapshots:
       - koa
       - reflect-metadata
 
-  '@arkstack/jobs@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
+  '@arkstack/jobs@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
-      '@arkstack/queue': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
+      '@arkstack/queue': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
       '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
     transitivePeerDependencies:
       - '@arkstack/database'
@@ -3972,11 +3992,11 @@ snapshots:
       - arkormx
       - ioredis
 
-  '@arkstack/notifications@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@kanun-hq/plugin-phone@0.1.8(kanun@1.2.0))(arkormx@2.11.4(@types/node@25.9.2))':
+  '@arkstack/notifications@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@kanun-hq/plugin-phone@0.1.8(kanun@1.2.0))(arkormx@2.11.4(@types/node@25.9.2))':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
-      '@arkstack/database': 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
+      '@arkstack/database': 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
       africastalking: 0.8.0
       nodemailer: 8.0.10
       twilio: 6.0.2
@@ -3989,23 +4009,37 @@ snapshots:
       - debug
       - supports-color
 
-  '@arkstack/queue@0.17.0(@arkstack/contract@0.17.0)(@arkstack/database@0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
+  '@arkstack/queue@0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
       '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
     optionalDependencies:
-      '@arkstack/database': 0.17.0(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
+      '@arkstack/database': 0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0)
     transitivePeerDependencies:
       - '@arkstack/foundry'
       - '@h3ravel/support'
       - arkormx
 
-  '@arkstack/view@0.17.0(@arkstack/common@0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.0)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))':
+  '@arkstack/scheduler@0.17.1(66aa6c0774c17152e6eb69e18a2d5d1a)':
     dependencies:
-      '@arkstack/common': 0.17.0(@arkstack/contract@0.17.0)(@arkstack/foundry@0.17.0)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
-      '@arkstack/contract': 0.17.0
-      '@arkstack/foundry': 0.17.0
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
+      '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
+      croner: 9.1.0
+    optionalDependencies:
+      '@arkstack/cache': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/jobs': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/database@0.17.1(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(@types/node@25.9.2)(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))(kanun@1.2.0))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+    transitivePeerDependencies:
+      - '@arkstack/foundry'
+      - '@h3ravel/support'
+      - arkormx
+
+  '@arkstack/view@0.17.1(@arkstack/common@0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2)))(@arkstack/foundry@0.17.1)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))':
+    dependencies:
+      '@arkstack/common': 0.17.1(@arkstack/contract@0.17.1)(@arkstack/foundry@0.17.1)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.4(@types/node@25.9.2))
+      '@arkstack/contract': 0.17.1
+      '@arkstack/foundry': 0.17.1
       edge.js: 6.5.1
     optionalDependencies:
       '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
@@ -5625,6 +5659,8 @@ snapshots:
       buildcheck: 0.0.7
       nan: 2.27.0
     optional: true
+
+  croner@9.1.0: {}
 
   cross-spawn@7.0.6:
     dependencies:

@@ -47,14 +47,14 @@ export default class RegisteredUserController extends BaseController {
             return user
         })
 
-        // Verification email: awaited + contained so a mail failure is logged and
-        // registration still proceeds — but the send stays inside the request
-        // lifecycle. A background (fire-and-forget) send that errored AFTER the
-        // 201 was taking the worker down, 502-ing the follow-up /me/profiles call.
+        // Verification email: the OTP is persisted here, then delivery is queued
+        // (SendNotification job) so a provider failure can't break — or, on the
+        // async queue driver, even run inside — this request. The try/catch guards
+        // the enqueue itself (and the inline `sync` driver used in dev/tests).
         try {
             await QuickActions.initVerify(user as never, 'email')
         } catch (error: any) {
-            Logger.error('Unable to send registration verification notification: ' + error.message, error)
+            Logger.error('Unable to queue registration verification notification: ' + error.message, error)
         }
 
         if (data.referralCode) {

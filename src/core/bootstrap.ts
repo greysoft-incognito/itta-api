@@ -1,5 +1,6 @@
 import '@arkstack/database/setup'
 import '@arkstack/http/setup'
+import '@arkstack/jobs/setup'
 
 import * as express from 'express'
 
@@ -9,6 +10,8 @@ import { Validator } from 'kanun'
 import { View } from '@arkstack/view'
 import { fileValidatorPlugin } from '@kanun-hq/plugin-file'
 import { interopDefault } from '@arkstack/common'
+// Registers dispatchable jobs so a queue worker can reconstruct them by name.
+import '@app/jobs'
 
 View.boot()
 Validator.use(fileValidatorPlugin)
