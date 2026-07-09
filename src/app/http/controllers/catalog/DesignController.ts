@@ -1,7 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Catalog } from '@app/models/Catalog'
-import { DB } from '@arkstack/database'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
@@ -153,8 +152,8 @@ export default class DesignController extends BaseController {
         const viewerId = this.ctx.req.user?.id
         // Count a view when someone other than the owner opens the detail.
         if (viewerId !== design.userId) {
-            await DB.raw('update designs set view_count = coalesce(view_count, 0) + 1 where id = ?', [design.id])
-            design.setAttribute('viewCount', Number(design.viewCount ?? 0) + 1)
+            await design.recordView(viewerId ?? null)
+            design.setAttribute('viewCount', await design.viewsCount())
         }
         const locked = Boolean(design.isPremium)
             && viewerId !== design.userId

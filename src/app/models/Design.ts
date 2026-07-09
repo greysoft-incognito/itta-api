@@ -4,10 +4,11 @@ import { Likeable } from '@app/traits/Likeable'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { Reviewable } from '@app/traits/Reviewable'
+import { Viewable } from '@app/traits/Viewable'
 import { User } from './User'
 import { MoneyCast } from './Casts/MoneyCast'
 
-export class Design extends use(Likeable, HasFashionId, Reviewable, Model) {
+export class Design extends use(Likeable, HasFashionId, Reviewable, Viewable, Model) {
     protected static table = 'designs'
     protected static factoryClass = DesignFactory
 
@@ -23,7 +24,6 @@ export class Design extends use(Likeable, HasFashionId, Reviewable, Model) {
     declare isPremium?: boolean
     declare audience?: string
     declare targetGender?: string | null
-    declare viewCount?: number
     declare archived?: boolean
     declare location?: string
     declare category?: string
@@ -38,7 +38,6 @@ export class Design extends use(Likeable, HasFashionId, Reviewable, Model) {
         userId: 'user_id',
         catalogId: 'catalog_id',
         targetGender: 'target_gender',
-        viewCount: 'view_count',
     }
 
     protected override casts: CastMap = {

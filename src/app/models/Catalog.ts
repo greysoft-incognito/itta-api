@@ -4,8 +4,9 @@ import { CatalogFactory } from 'src/database/factories/CatalogFactory'
 import { Design } from './Design'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { User } from './User'
+import { Viewable } from '@app/traits/Viewable'
 
-export class Catalog extends use(HasFashionId, Model) {
+export class Catalog extends use(HasFashionId, Viewable, Model) {
     protected static table = 'catalogs'
     protected static factoryClass = CatalogFactory
 
@@ -14,12 +15,10 @@ export class Catalog extends use(HasFashionId, Model) {
     declare name: string
     declare visibility: 'public' | 'premium'
     declare previewSwatches?: string[]
-    declare viewCount?: number
     declare archived?: boolean
 
     protected static columns = {
         userId: 'user_id',
-        viewCount: 'view_count',
     }
 
     protected override casts: CastMap = {

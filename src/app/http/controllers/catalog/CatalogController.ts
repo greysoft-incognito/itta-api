@@ -1,18 +1,18 @@
+import { FEATURE_KEYS, hasFeature } from 'src/app/support/features'
+import { hydrateMedia, hydrateMediaRefs, syncMedia } from 'src/app/support/media'
+
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Catalog } from '@app/models/Catalog'
-import { DB } from '@arkstack/database'
 import CatalogCollection from 'src/app/http/resources/CatalogCollection'
 import CatalogResource from 'src/app/http/resources/CatalogResource'
-import DesignCollection from 'src/app/http/resources/DesignCollection'
 import { Design } from '@app/models/Design'
+import DesignCollection from 'src/app/http/resources/DesignCollection'
 import { HttpContext } from 'clear-router/types/express'
 import { Request } from '@arkstack/http'
 import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
-import { FEATURE_KEYS, hasFeature } from 'src/app/support/features'
-import { hydrateMedia, hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -22,7 +22,7 @@ export default class CatalogController extends BaseController {
     /**
      * Get all catalogs from the database
      */
-    async index (_ctx: HttpContext) {
+    async index(_ctx: HttpContext) {
         const userId = _ctx.req.user?.id
         // The owner browsing their own catalogs sees archived ones; public discovery does not.
         const ownerViewing = Boolean(userId) && (this.query.userId === userId || this.query.providerId === userId)
@@ -55,14 +55,14 @@ export default class CatalogController extends BaseController {
      * @param catalog
      */
     @Bind()
-    async show (catalog: Catalog) {
+    async show(catalog: Catalog) {
         await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
         await catalog.load(['fashionId', 'user.tailorProfile'])
 
         // Count a view when someone other than the owner opens the catalog.
         if (this.ctx.req.user?.id !== catalog.userId) {
-            await DB.raw('update catalogs set view_count = coalesce(view_count, 0) + 1 where id = ?', [catalog.id])
-            catalog.setAttribute('viewCount', Number(catalog.viewCount ?? 0) + 1)
+            await catalog.recordView(this.ctx.req.user?.id ?? null)
+            catalog.setAttribute('viewCount', await catalog.viewsCount())
         }
 
         const locked = await this.isLocked(catalog)
@@ -90,7 +90,7 @@ export default class CatalogController extends BaseController {
      * @param catalog
      */
     @Bind()
-    async designs (catalog: Catalog) {
+    async designs(catalog: Catalog) {
         if (await this.isLocked(catalog)) {
             throw new RequestException('This catalog requires Itta Plus', 403)
         }
@@ -111,7 +111,7 @@ export default class CatalogController extends BaseController {
      * A premium catalog is locked for viewers who are neither its owner nor hold
      * the `premium_catalogs` feature flag (granted by an active Itta Plus plan).
      */
-    private async isLocked (catalog: Catalog): Promise<boolean> {
+    private async isLocked(catalog: Catalog): Promise<boolean> {
         if (catalog.visibility !== 'premium') return false
 
         const viewerId = this.ctx.req.user?.id
@@ -127,7 +127,7 @@ export default class CatalogController extends BaseController {
      * @param catalog
      */
     @Bind()
-    async archive (catalog: Catalog) {
+    async archive(catalog: Catalog) {
         assertOwner(catalog.userId, this.ctx.req.user!.id)
         if (!catalog.archived) await catalog.fill({ archived: true }).save()
         await catalog.load('fashionId')
@@ -141,7 +141,7 @@ export default class CatalogController extends BaseController {
      * @param catalog
      */
     @Bind()
-    async unarchive (catalog: Catalog) {
+    async unarchive(catalog: Catalog) {
         assertOwner(catalog.userId, this.ctx.req.user!.id)
         if (catalog.archived) await catalog.fill({ archived: false }).save()
         await catalog.load('fashionId')
@@ -155,7 +155,7 @@ export default class CatalogController extends BaseController {
      * @param req
      */
     @Bind()
-    async create (req: Request<User>) {
+    async create(req: Request<User>) {
         const data = await this.validate({
             name: ['required', 'string'],
             visibility: ['nullable', 'in:public,premium'],
@@ -192,7 +192,7 @@ export default class CatalogController extends BaseController {
      * @param req
      */
     @Bind()
-    async update (catalog: Catalog, req: Request<User>) {
+    async update(catalog: Catalog, req: Request<User>) {
         assertOwner(catalog.userId, req.user!.id)
 
         const data = await this.validate({
@@ -226,7 +226,7 @@ export default class CatalogController extends BaseController {
      * @param req
      */
     @Bind()
-    async destroy (catalog: Catalog, req: Request<User>) {
+    async destroy(catalog: Catalog, req: Request<User>) {
         assertOwner(catalog.userId, req.user!.id)
 
         await catalog.delete()
