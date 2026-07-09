@@ -34,7 +34,7 @@
     "@kanun-hq/plugin-file": "^0.1.12",
     "@kanun-hq/plugin-phone": "^0.1.8",
     "@pictwo/faker": "^1.1.0",
-    "arkormx": "^2.11.4",
+    "arkormx": "^2.11.6",
     "clear-router": "^2.9.1",
     "cors": "^2.8.6",
     "dayjs": "^1.11.21",

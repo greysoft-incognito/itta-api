@@ -87,7 +87,7 @@ export class UsersCommand extends Command {
         if (userId) {
             const user = await User
                 .query()
-                .where({ id: userId })
+                .where({ [userId.includes('@') ? 'email' : 'id']: userId })
                 .firstOrFail()
 
             const action = await this.choice(
