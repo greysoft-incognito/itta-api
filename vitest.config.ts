@@ -41,7 +41,10 @@ export default defineConfig({
         fileParallelism: false,
         env: {
             NODE_ENV: 'test',
-            VERBOSITY: '0'
+            VERBOSITY: '0',
+            // Jobs run inline in tests (no worker); keep this regardless of the
+            // local .env, which may point QUEUE_CONNECTION at database/redis.
+            QUEUE_CONNECTION: 'sync',
         },
     },
 })

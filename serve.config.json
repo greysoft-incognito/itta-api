@@ -9,6 +9,12 @@
             "env_production": {
                 "NODE_ENV": "production"
             }
+        },
+        {
+            "name": "itta-api-queue",
+            "cwd": "/htdocs/itta-api.greysoft.com.ng/itta-api",
+            "script": "pnpm",
+            "args": "ark queue:work"
         }
     ]
 }

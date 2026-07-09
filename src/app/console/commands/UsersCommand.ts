@@ -3,6 +3,7 @@ import { Hash, Logger } from '@arkstack/common'
 import { Command } from '@h3ravel/musket'
 import { KycProfile } from 'src/app/models/KycProfile'
 import { PersonalAccessToken } from 'src/app/models/PersonalAccessToken'
+import { SendNotification } from 'src/app/jobs'
 import { User } from 'src/app/models/User'
 import { UserTwoFactor } from 'src/app/models/UserTwoFactor'
 import dayjs from 'dayjs'
@@ -18,7 +19,7 @@ export class UsersCommand extends Command {
 
     description = 'Manage users through an interactive prompt'
 
-    async handle () {
+    async handle() {
         let userId: string | undefined = this.argument('userId')
         const search = this.option('search')
         const accountType = this.option('accountType')
@@ -104,10 +105,15 @@ export class UsersCommand extends Command {
             } else if (action === 'delete') {
                 await this.deleteUser(user)
             } else if (action === 'notify') {
-                // const handler = new SendTestNotification(this.app, this.kernel)
-                // handler.setInput([], [user.id], [new Argument('userId')], {}, this.program)
-                // await handler.handle()
-                this.info('Not Implemented')
+                await SendNotification.dispatch({
+                    channel: 'email',
+                    recipient: user.email,
+                    template: 'Hello, this is a test message for {name}',
+                    subject: 'Test Subject',
+                    data: user,
+                })
+                this.info('Notification dispatched.')
+                process.exit(0)
             } else if (action === 'edit') {
                 await this.editUser(user)
             } else if (action === 'kyc') {
@@ -116,7 +122,7 @@ export class UsersCommand extends Command {
         }
     }
 
-    async fetchUsers (page = 1, perPage = 20, search?: string, accountType?: string) {
+    async fetchUsers(page = 1, perPage = 20, search?: string, accountType?: string) {
         const data = await User.query()
             .when(search, e => e.whereRaw(`
                     LOWER("firstname") LIKE ? OR
@@ -137,7 +143,7 @@ export class UsersCommand extends Command {
         return data
     }
 
-    async editUser (user: User) {
+    async editUser(user: User) {
         const fields = ['First Name', 'Last Name', 'Date Of Birth', 'Email', 'Phone', 'Password', Logger.log('✖ Exit', 'red', false)]
         let field = await this.choice('Which field do you want to edit?', fields)
 
@@ -168,7 +174,7 @@ export class UsersCommand extends Command {
         } while (!field.includes('Exit'))
     }
 
-    async viewUser (user: User) {
+    async viewUser(user: User) {
         const [session, twoFa] = await Promise.all([
             PersonalAccessToken.query()
                 .where({ userId: user.id })
@@ -196,7 +202,7 @@ export class UsersCommand extends Command {
         ], ': ', false)).join('\n'))
     }
 
-    async deleteUser (user: User) {
+    async deleteUser(user: User) {
         const confirm = await this.confirm(`Are you sure you want to delete user ${user.name}? This action cannot be undone.`, false)
 
         if (confirm) {
@@ -207,7 +213,7 @@ export class UsersCommand extends Command {
         }
     }
 
-    async kyc (user: User) {
+    async kyc(user: User) {
         const kyc = await KycProfile.query()
             .where({ userId: user.id })
             .get()
@@ -236,7 +242,7 @@ export class UsersCommand extends Command {
                 process.exit(0)
             } else if (action === 'reset') {
                 const id = await this.choice('Manage', kyc.map(e => ({
-                    name: e.legalName, value: e.id
+                    name: e.legalName!, value: e.id
                 })).all())
                 const spin = this.spinner('Reseting').start()
                 await KycProfile.query().where({ id }).delete()

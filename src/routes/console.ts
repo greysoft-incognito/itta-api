@@ -11,11 +11,6 @@ import { Schedule } from '@arkstack/scheduler'
  * During development, run `ark schedule:work` to evaluate tasks every minute.
  */
 
-// NOTE: the queue worker (`ark queue:work`) is a long-running daemon — run it
-// under a process manager (pm2/systemd), NOT on a schedule. The scheduler is for
-// periodic maintenance commands, e.g. flipping past-deadline orders / sweeping
-// media (see MaintenanceRunCommand). Enable once wired for cron:
-//
-// Schedule.command('maintenance:run').hourly().withoutOverlapping()
-
-void Schedule
+Schedule.command('maintenance:run').hourly().withoutOverlapping()
+// Schedule.call(() => console.log('tick')).everyMinute().withoutOverlapping()
+// // Schedule.exec('backup.sh').dailyAt('01:30').onOneServer()
