@@ -1,5 +1,6 @@
 import { Seeder } from '@arkstack/database'
 import { IttaDemoCollectionSeeder } from './IttaDemoCollectionSeeder'
+import { IttaDemoCommerceSeeder } from './IttaDemoCommerceSeeder'
 import { IttaDemoDiscoverySeeder } from './IttaDemoDiscoverySeeder'
 import { IttaDemoEngagementSeeder } from './IttaDemoEngagementSeeder'
 import { IttaDemoIdentitySeeder } from './IttaDemoIdentitySeeder'
@@ -13,6 +14,8 @@ export class IttaDemoSeeder extends Seeder {
         await this.call(
             IttaDemoIdentitySeeder,
             IttaDemoDiscoverySeeder,
+            // Marketplace orders need the sellers' listings from discovery.
+            IttaDemoCommerceSeeder,
             IttaDemoWorkSeeder,
             IttaDemoEngagementSeeder,
             IttaDemoInboxSeeder,

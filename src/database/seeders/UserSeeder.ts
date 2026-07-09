@@ -9,7 +9,10 @@ import { syncRbacCatalog } from 'src/app/support/permissions'
 
 export class UserSeeder extends Seeder {
     public async run (): Promise<void> {
-        await User.factory().count(15).createMany()
+        // The demo population (10 each of tailor/client/seller + 1 curator, all
+        // with profiles/avatars/entitlements) is built by IttaDemoSeeder. Only the
+        // operator account is bootstrapped here — no bare, profile-less filler
+        // users, which would otherwise inflate the role counts and admin lists.
         await this.createSuperAdmin()
     }
 
