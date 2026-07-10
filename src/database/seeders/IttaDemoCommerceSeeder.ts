@@ -1,3 +1,5 @@
+import { listableFor, listableImage } from 'src/app/support/checkout'
+
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { MarketListing } from 'src/app/models/MarketListing'
 import { MarketplaceOrder } from 'src/app/models/MarketplaceOrder'
@@ -100,6 +102,8 @@ export class IttaDemoCommerceSeeder extends Seeder {
                 listableType: line.listing.getAttribute('listableType'),
                 listableId: line.listing.getAttribute('listableId'),
                 name: line.listing.getAttribute('name'),
+                // Snapshot the product image at purchase time (BACKEND_TODO §29.y).
+                imageUrl: listableImage(await listableFor(line.listing)),
                 variant: null,
                 quantity: line.quantity,
                 unitPrice: line.unitPrice,

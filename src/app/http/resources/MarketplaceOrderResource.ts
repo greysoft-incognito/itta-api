@@ -13,6 +13,7 @@ function lineData (line: unknown) {
         listableType: read(line, 'listableType'),
         listableId: read(line, 'listableId'),
         name: read(line, 'name'),
+        imageUrl: read(line, 'imageUrl') ?? null,
         variant: read(line, 'variant') ?? null,
         quantity: Number(read(line, 'quantity') ?? 1),
         unitPrice: Number(read(line, 'unitPrice') ?? 0),

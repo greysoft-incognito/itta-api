@@ -13,7 +13,8 @@ export class FabricFactory extends ModelFactory<Fabric> {
 
         return {
             name,
-            tag: `FAB-${faker.string.numeric(6)}`,
+            // High entropy so the unique `tag` doesn't collide across many fabrics.
+            tag: `FAB-${faker.string.alphanumeric(10).toUpperCase()}`,
             category: faker.helpers.arrayElement(['ankara', 'aso-oke', 'lace', 'guinea', 'silk', 'chiffon', 'denim']),
             unit: faker.helpers.arrayElement(['yard', 'piece', '5 yards']),
             swatch: 'linear-gradient(135deg,#0f766e,#14b8a6)',

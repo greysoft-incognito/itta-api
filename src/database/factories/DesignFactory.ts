@@ -24,7 +24,8 @@ export class DesignFactory extends ModelFactory<Design> {
             category: faker.helpers.arrayElement(['Traditional', 'Casual', 'Formal', 'Bridal']),
             sizes: JSON.stringify(['S', 'M', 'L']) as any,
             variants: JSON.stringify([]) as any,
-            tag: `DES-${faker.string.numeric(6)}`,
+            // High entropy so the unique `tag` doesn't collide across many designs.
+            tag: `DES-${faker.string.alphanumeric(10).toUpperCase()}`,
             description: faker.commerce.productDescription(),
             images: JSON.stringify([faker.image.africanFashion({ seed: title.replace(' ', '-').toLowerCase() })]) as any,
         }

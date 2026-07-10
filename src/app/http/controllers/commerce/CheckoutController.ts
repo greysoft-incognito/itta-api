@@ -1,4 +1,4 @@
-import { listableFor, stockOf } from 'src/app/support/checkout'
+import { listableFor, listableImage, stockOf } from 'src/app/support/checkout'
 
 import { Address } from '@app/models/Address'
 import { BaseController } from '@controllers/BaseController'
@@ -15,6 +15,7 @@ interface ResolvedItem {
     quantity: number
     variant: Record<string, unknown> | null
     unitPrice: number
+    imageUrl: string | null
 }
 
 /**
@@ -74,6 +75,7 @@ export default class CheckoutController extends BaseController {
                         listableType: item.listing.listableType,
                         listableId: item.listing.listableId,
                         name: item.listing.name,
+                        imageUrl: item.imageUrl,
                         variant: item.variant,
                         quantity: item.quantity,
                         unitPrice: item.unitPrice,
@@ -104,7 +106,8 @@ export default class CheckoutController extends BaseController {
             if (!listing) throw new RequestException(`Listing ${item.listingId} is unavailable`, 422)
 
             const quantity = Math.max(1, Math.trunc(Number(item.quantity ?? 1)))
-            const stock = stockOf(await listableFor(listing))
+            const listable = await listableFor(listing)
+            const stock = stockOf(listable)
             if (stock != null && stock < quantity) {
                 throw new RequestException(`${listing.name} only has ${stock} left in stock`, 422)
             }
@@ -114,6 +117,8 @@ export default class CheckoutController extends BaseController {
                 quantity,
                 variant: (item.variant as Record<string, unknown>) ?? null,
                 unitPrice: Number(listing.price ?? 0),
+                // Snapshot the product image at purchase time (BACKEND_TODO §29.y).
+                imageUrl: listableImage(listable),
             })
         }
 

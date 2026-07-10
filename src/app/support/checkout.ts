@@ -22,6 +22,16 @@ export async function listableFor (listing: MarketListing): Promise<Model | null
     return ModelClass ? ModelClass.query().find(listing.listableId) : null
 }
 
+/** The primary image of a listable (its `imageUrl`, or the first of `images`). */
+export function listableImage (listable: Model | null): string | null {
+    if (!listable) return null
+    const single = listable.getAttribute('imageUrl') as string | null | undefined
+    if (single) return single
+    const images = listable.getAttribute('images') as string[] | null | undefined
+
+    return Array.isArray(images) && images.length ? images[0] : null
+}
+
 /** Available stock for a detail record, or null when stock is untracked (unlimited). */
 export function stockOf (listable: Model | null): number | null {
     const stock = listable?.getAttribute('stock')

@@ -17,6 +17,7 @@ export class OrderLine extends Model {
     declare listableType: string
     declare listableId: string
     declare name: string
+    declare imageUrl?: string | null
     declare variant?: Record<string, unknown> | null
     declare quantity: number
     declare unitPrice: number
@@ -29,6 +30,7 @@ export class OrderLine extends Model {
         marketListingId: 'market_listing_id',
         listableType: 'listable_type',
         listableId: 'listable_id',
+        imageUrl: 'image_url',
         unitPrice: 'unit_price',
         lineTotal: 'line_total',
     }

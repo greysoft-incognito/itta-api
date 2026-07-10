@@ -7,6 +7,7 @@ import { IttaDemoIdentitySeeder } from './IttaDemoIdentitySeeder'
 import { IttaDemoInboxSeeder } from './IttaDemoInboxSeeder'
 import { IttaDemoRentalSeeder } from './IttaDemoRentalSeeder'
 import { IttaDemoReviewSeeder } from './IttaDemoReviewSeeder'
+import { IttaDemoSocialSeeder } from './IttaDemoSocialSeeder'
 import { IttaDemoWorkSeeder } from './IttaDemoWorkSeeder'
 import { PlanSeeder } from './PlanSeeder'
 
@@ -19,6 +20,8 @@ export class IttaDemoSeeder extends Seeder {
             IttaDemoCommerceSeeder,
             // Product reviews need the designs + listings from discovery.
             IttaDemoReviewSeeder,
+            // Likes + follows over the seeded designs/fabrics/profiles.
+            IttaDemoSocialSeeder,
             IttaDemoWorkSeeder,
             IttaDemoEngagementSeeder,
             IttaDemoInboxSeeder,
