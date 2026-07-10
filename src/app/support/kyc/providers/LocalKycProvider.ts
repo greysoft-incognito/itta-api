@@ -7,6 +7,7 @@ import type {
 } from '../types'
 
 import { KycProvider } from '../KycProvider'
+import { KycProviderException } from '../KycProviderException'
 import { randomUUID } from 'node:crypto'
 
 /**
@@ -34,6 +35,13 @@ export class LocalKycProvider extends KycProvider {
     // The demo verifier always concludes "approved". A declined outcome can still be
     // simulated via a crafted webhook payload (whose `status` the webhook honours).
     async getSessionDecision (providerSessionId: string): Promise<KycSessionDecision> {
+        // Dev/test affordance: a session id carrying `expired` reports the same
+        // `session_expired` signal Arkyc would, so the delete-and-recreate path can be
+        // exercised without a live provider.
+        if (providerSessionId.includes('expired')) {
+            throw KycProviderException.sessionExpired(this.name, 'getSessionDecision')
+        }
+
         return {
             providerSessionId,
             status: 'approved',

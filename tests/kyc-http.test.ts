@@ -113,25 +113,34 @@ describe('KYC HTTP (provider sessions)', () => {
         expect(Number(rows)).toBe(1)
     })
 
-    it('replaces an expired provider session with a fresh one on the next open', async () => {
+    it('recreates the session when the PROVIDER reports it expired on reconcile', async () => {
+        // Expiry is the provider's call (Arkyc raises `session_expired`); the local
+        // provider mimics it for an id carrying `expired`. The controller must then
+        // delete the dead session and hand back a fresh one.
         const { token, model } = await user('client')
 
-        const first = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
-        const sessionId = first.body.data.sessionId as string
+        const staleId = `local-identity-expired-${randomUUID()}`
+        await new KycVerification().fill(
+            KycVerification.providerSessionPayload({
+                userId: model.id,
+                step: 'identity',
+                vendorData: model.id,
+                callback: 'https://x/cb',
+                session: {
+                    provider: 'local', providerSessionId: staleId, sessionToken: 'tok-1',
+                    verificationUrl: null, status: 'in_progress',
+                },
+            }) as never,
+        ).save()
 
-        // Age the session out: its provider token is now dead.
-        const row = await KycVerification.query().where({ providerSessionId: sessionId }).firstOrFail()
-        await KycVerification.query().where({ id: row.id })
-            .update({ metadata: { ...(row.metadata ?? {}), expiresAt: '2000-01-01T00:00:00.000Z' } })
-
-        const reopened = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
-        expect(reopened.status).toBe(201)
-        expect(reopened.body.data.sessionId).not.toBe(sessionId)
-        expect(reopened.body.data.sessionToken).toBeTruthy()
+        const res = await apiRequest(app).put(`/api/me/kyc/sessions/${staleId}`).auth(token).send({})
+        expect(res.status, res.text).toBe(201)
+        expect(res.body.data.sessionId).not.toBe(staleId)
+        expect(res.body.data.sessionToken).toBeTruthy()
 
         // Old expired row gone; only the fresh one remains (so it never eats an attempt).
         const remaining = (await KycVerification.query().where({ userId: model.id, step: 'identity' }).get()).all()
-        expect(remaining.map(r => r.providerSessionId)).toEqual([reopened.body.data.sessionId])
+        expect(remaining.map(r => r.providerSessionId)).toEqual([res.body.data.sessionId])
     })
 
     it('rejects an unknown step', async () => {

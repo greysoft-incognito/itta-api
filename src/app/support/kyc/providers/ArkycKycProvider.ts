@@ -196,8 +196,10 @@ export class ArkycKycProvider extends KycProvider {
 
     private providerException (error: unknown, operation: string) {
         if (error instanceof ArkycApiError) {
-            const expired = error.error === 'session_expired' || error.message.toLowerCase().includes('session expired')
-            if (expired) return KycProviderException.sessionExpired(this.name, operation, error)
+            // Arkyc is authoritative on expiry: it raises the stable `session_expired`
+            // key (HTTP 401) when a session and its client token have expired.
+            // https://arkyc.toneflix.net/docs/errors
+            if (error.error === 'session_expired') return KycProviderException.sessionExpired(this.name, operation, error)
 
             const isAuthError = [401, 403].includes(error.status)
 

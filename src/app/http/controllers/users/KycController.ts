@@ -68,13 +68,11 @@ export default class KycController extends BaseController {
 
         const existing = KycVerification.latestReusable(await this.stepVerifications(user.id, step))
         if (existing) {
-            // A concluded (approved) session is kept — the tier is already granted.
-            if (existing.status === 'approved') {
-                return this.sessionResponse(existing, { code: 200, message: 'Verification session already exists' })
-            }
-            // An expired provider session (its token is dead) is deleted and replaced
-            // with a fresh one, rather than reused; same on an explicit refresh.
-            if (Boolean(form.refresh) || existing.hasExpiredProviderSession()) {
+            // Reuse the open session as-is. We never decide expiry ourselves — only
+            // Arkyc does (its `session_expired` error, surfaced on reconcile or through
+            // the widget). An explicit `refresh` still forces a new session, e.g. when
+            // the client recovers from a widget-reported expiry.
+            if (existing.status !== 'approved' && Boolean(form.refresh)) {
                 const fresh = await this.recreateSession(existing, callback)
 
                 return this.sessionResponse(fresh, { code: 201, message: 'Verification session refreshed' })

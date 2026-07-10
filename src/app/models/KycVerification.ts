@@ -68,15 +68,6 @@ export class KycVerification extends Model {
         return this.provider === 'local'
     }
 
-    hasExpiredProviderSession (now = Date.now()) {
-        const expiresAt = this.metadata?.expiresAt
-        if (!expiresAt) return false
-        const expiresAtTime = new Date(String(expiresAt)).getTime()
-        if (!Number.isFinite(expiresAtTime)) return false
-
-        return expiresAtTime <= now
-    }
-
     static latestReusable (verifications: KycVerification[]) {
         return verifications
             .filter(verification => verification.isReusable())
