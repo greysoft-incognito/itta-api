@@ -83,6 +83,7 @@ export default class TailorInboxController extends BaseController {
         if (outcome !== 'replied') {
             await notify({
                 userId: request.clientId,
+                recipientRole: 'client',
                 type: outcome === 'accepted' ? 'REQUEST_ACCEPTED' : 'REQUEST_DECLINED',
                 title: outcome === 'accepted' ? 'Request accepted' : 'Request declined',
                 description: outcome === 'accepted'
@@ -155,6 +156,7 @@ export default class TailorInboxController extends BaseController {
         // Let the client know there are questions to answer.
         await notify({
             userId: directSewRequest.clientId,
+            recipientRole: 'client',
             type: 'REQUEST_REPLY',
             title: 'Tailor replied to your request',
             description: String(data.message).slice(0, 140),

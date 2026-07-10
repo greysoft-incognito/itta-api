@@ -63,6 +63,7 @@ export async function issueRefund (orderId: string, input: IssueRefundInput): Pr
 
     await notify({
         userId: order.buyerId,
+        recipientRole: 'client',
         type: 'order-refund',
         title: 'Refund issued',
         description: `A refund of ₦${amount.toLocaleString()} is on its way to you.`,

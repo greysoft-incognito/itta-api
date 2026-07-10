@@ -234,6 +234,7 @@ export default class SewRequestController extends BaseController {
             if (!tailorProfile?.userId) continue
             await notify({
                 userId: tailorProfile.userId,
+                recipientRole: 'tailor',
                 type: 'BID_WITHDRAWN',
                 topic: 'bid.post_deleted',
                 title: 'Request was deleted',

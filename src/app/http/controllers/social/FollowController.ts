@@ -112,6 +112,7 @@ export default class FollowController extends BaseController {
         })
         await notify({
             userId: target.userId,
+            recipientRole: type === 'TailorProfile' ? 'tailor' : type === 'SellerProfile' ? 'seller' : 'client',
             type: 'FOLLOW',
             title: 'New follower',
             description: `${followerName} started following you.`,

@@ -5,6 +5,7 @@ import NotificationCollection from 'src/app/http/resources/NotificationCollectio
 import { NotificationPreference } from '@app/models/NotificationPreference'
 import NotificationResource from 'src/app/http/resources/NotificationResource'
 import { UserNotification } from '@app/models/UserNotification'
+import { QueryBuilder } from 'arkormx'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
 
@@ -16,21 +17,33 @@ import { perPage } from '@arkstack/common'
  * but never create or edit notification content.
  */
 export default class NotificationController extends BaseController {
-    /** The user's notifications, newest first. */
+    /** The user's notifications for the active profile, newest first (§8.v). */
     async index () {
+        const role = this.scopeRole()
         const query = UserNotification.query()
             .where({ userId: this.userId() })
+            .where((sub: QueryBuilder<UserNotification>) => this.scopeToRole(sub, role))
             .when(this.query.topic, q => q.where({ topic: String(this.query.topic) }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new NotificationCollection(await query.paginate(perPage(this.query))).additional({
+        const paginator = await query.paginate(perPage(this.query))
+        // Account-level rows (null role) surface on every profile; stamp the serving
+        // role so the frontend's `recipientRole === activeRole` filter keeps them.
+        for (const row of paginator.data.all() as UserNotification[]) {
+            if (!row.recipientRole) row.setAttribute('recipientRole', role)
+        }
+
+        return new NotificationCollection(paginator).additional({
             status: 'success', message: 'OK', code: 200,
         })
     }
 
-    /** Unread count for a nav badge. */
+    /** Unread count for a nav badge, scoped to the active profile (§8.v). */
     async unreadCount () {
-        const count = await UserNotification.query().where({ userId: this.userId(), readAt: null }).count()
+        const count = await UserNotification.query()
+            .where({ userId: this.userId(), readAt: null })
+            .where((sub: QueryBuilder<UserNotification>) => this.scopeToRole(sub, this.scopeRole()))
+            .count()
 
         return { status: 'success', message: 'OK', code: 200, data: { unread: Number(count) } }
     }
@@ -44,9 +57,12 @@ export default class NotificationController extends BaseController {
         return new NotificationResource(notification).additional({ status: 'success', message: 'OK', code: 200 })
     }
 
-    /** Mark all of the user's unread notifications read. */
+    /** Mark the active profile's unread notifications read (§8.v: never the other profile's). */
     async markAllRead () {
-        const unread = (await UserNotification.query().where({ userId: this.userId(), readAt: null }).get()).all()
+        const unread = (await UserNotification.query()
+            .where({ userId: this.userId(), readAt: null })
+            .where((sub: QueryBuilder<UserNotification>) => this.scopeToRole(sub, this.scopeRole()))
+            .get()).all()
         const now = new Date()
         for (const notification of unread) await notification.fill({ readAt: now }).save()
 
@@ -58,6 +74,7 @@ export default class NotificationController extends BaseController {
         const topic = String(this.params.topic)
         const unread = (await UserNotification.query()
             .where({ userId: this.userId(), topic, readAt: null })
+            .where((sub: QueryBuilder<UserNotification>) => this.scopeToRole(sub, this.scopeRole()))
             .get()).all()
         const now = new Date()
         for (const notification of unread) await notification.fill({ readAt: now }).save()
@@ -106,5 +123,21 @@ export default class NotificationController extends BaseController {
 
     private userId (): string {
         return this.ctx.req.user!.id
+    }
+
+    /**
+     * The role to scope the stream to: the frontend's explicit `?role=` when sent,
+     * else the active profile role from the `X-Itta-Profile` header (§8.v).
+     */
+    private scopeRole (): string {
+        return this.query.role ? String(this.query.role) : this.activeRole()
+    }
+
+    /**
+     * Restrict a query to the active profile's rows: its own `recipient_role` plus
+     * account-level rows (null role: identity, security) that surface everywhere.
+     */
+    private scopeToRole (sub: QueryBuilder<UserNotification>, role: string): void {
+        sub.whereNull('recipientRole').orWhere('recipientRole', role)
     }
 }

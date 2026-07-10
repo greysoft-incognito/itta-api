@@ -47,6 +47,7 @@ export default class ExtensionController extends BaseController {
         if (clientUserId) {
             await notify({
                 userId: clientUserId,
+                recipientRole: 'client',
                 type: 'EXTENSION_REQUESTED',
                 title: 'Extension requested',
                 description: `The tailor requested more time on "${order.title}".`,
@@ -119,6 +120,7 @@ export default class ExtensionController extends BaseController {
         if (clientUserId) {
             await notify({
                 userId: clientUserId,
+                recipientRole: 'client',
                 type: 'EXTENSION_WITHDRAWN',
                 title: 'Extension withdrawn',
                 description: `The tailor withdrew their extension request on "${order.title}".`,
@@ -146,6 +148,7 @@ export default class ExtensionController extends BaseController {
         if (!providerUserId) return
         await notify({
             userId: providerUserId,
+            recipientRole: 'tailor',
             type: 'EXTENSION_DECIDED',
             title: `Extension ${outcome}`,
             description: `The client ${outcome} your extension request on "${order.title}".`,

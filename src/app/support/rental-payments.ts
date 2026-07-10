@@ -58,6 +58,7 @@ export async function applyRentalPayment (reference: string): Promise<Rental | n
     const itemName = (rental.itemSnapshot as { name?: string } | null)?.name ?? 'your rental'
     await notify({
         userId: rental.clientId,
+        recipientRole: 'client',
         type: 'rental-confirmed',
         title: 'Rental confirmed',
         description: `Payment received — ${itemName} is booked. Pick up on your start date.`,
@@ -65,6 +66,7 @@ export async function applyRentalPayment (reference: string): Promise<Rental | n
     })
     await notify({
         userId: rental.sellerId,
+        recipientRole: 'seller',
         type: 'rental-booked',
         title: 'New rental booking',
         description: 'A renter has paid for one of your items.',

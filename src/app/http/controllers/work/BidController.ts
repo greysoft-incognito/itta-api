@@ -269,6 +269,7 @@ export default class BidController extends BaseController {
         if (providerUserId) {
             await notify({
                 userId: providerUserId,
+                recipientRole: 'tailor',
                 type: 'BID_ACCEPTED',
                 title: 'Your bid was accepted',
                 description: 'A client accepted your bid. The order has been created.',

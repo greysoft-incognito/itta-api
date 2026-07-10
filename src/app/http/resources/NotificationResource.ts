@@ -17,6 +17,7 @@ export default class NotificationResource extends Resource {
         return {
             id: this.id,
             kind,
+            recipientRole: this.recipientRole ?? null,
             title: this.title,
             body: this.description ?? null,
             href: this.actionLink ?? notificationHref(meta),

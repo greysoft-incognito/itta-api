@@ -68,6 +68,7 @@ async function emitPaymentEvents (order: MarketplaceOrder): Promise<void> {
 
     await notify({
         userId: order.buyerId,
+        recipientRole: 'client',
         type: 'order-paid',
         title: 'Payment confirmed',
         description: 'Your order has been paid and sent to the seller.',
@@ -78,6 +79,7 @@ async function emitPaymentEvents (order: MarketplaceOrder): Promise<void> {
 
     await notify({
         userId: order.sellerId,
+        recipientRole: 'seller',
         type: 'order-new',
         title: 'New paid order',
         description: 'You have a new order ready to fulfil.',

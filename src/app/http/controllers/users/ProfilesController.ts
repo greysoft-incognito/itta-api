@@ -9,6 +9,7 @@ import { SELF_SERVE_ROLES } from '@app/support/roles'
 import type { SelfServeRole } from '@app/support/roles'
 import { User } from '@app/models/User'
 import { MANAGED_PROFILE_TYPES, activeGrantsForManager } from '@app/support/profile-managers'
+import { carriedIdentity, personVerifiedIdentity } from '@app/support/kyc'
 
 type Role = SelfServeRole
 type Profile = ClientProfile | TailorProfile | SellerProfile
@@ -133,6 +134,14 @@ export default class ProfilesController extends BaseController {
                 : {}),
         } as never)
         await profile.save()
+
+        // §8.w: identity is person-level. If the human already verified their
+        // legal identity on another profile, carry it onto the new one so linking
+        // a second role never asks them to re-verify the same NIN/selfie.
+        const identity = await personVerifiedIdentity(user)
+        if (identity) {
+            await (profile as Profile).kyc().make().fill(carriedIdentity(identity) as never).save()
+        }
 
         profile.setAttribute('user', user)
         profile.setAttribute('role', role)

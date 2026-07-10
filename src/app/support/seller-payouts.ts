@@ -196,6 +196,7 @@ export async function applyTransferEvent (event: string, data: Record<string, un
         await payout.fill({ status: 'paid', paidAt: new Date().toISOString(), providerData: data }).save()
         await notify({
             userId: payout.sellerId,
+            recipientRole: 'seller',
             type: 'payout-paid',
             title: 'Payout sent',
             description: `Your payout of ₦${Number(payout.amount ?? 0).toLocaleString()} has been sent.`,
@@ -209,6 +210,7 @@ export async function applyTransferEvent (event: string, data: Record<string, un
         }).save()
         await notify({
             userId: payout.sellerId,
+            recipientRole: 'seller',
             type: 'payout-failed',
             title: 'Payout failed',
             description: 'Your payout could not be completed. The amount is back in your balance.',

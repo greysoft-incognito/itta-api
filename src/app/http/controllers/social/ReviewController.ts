@@ -144,6 +144,7 @@ export default class ReviewController extends BaseController {
         if (tailorProfile?.userId) {
             await notify({
                 userId: tailorProfile.userId,
+                recipientRole: 'tailor',
                 type: 'REVIEW_RECEIVED',
                 title: 'New review',
                 description: `You received a ${review.rating}-star review.`,
@@ -160,6 +161,7 @@ export default class ReviewController extends BaseController {
 
         await notify({
             userId: clientProfile.userId,
+            recipientRole: 'client',
             type: 'REVIEW_REPLY',
             title: 'Tailor replied to your review',
             description: 'A tailor replied to a review you left.',

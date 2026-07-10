@@ -101,6 +101,7 @@ export default class DirectSewRequestController extends BaseController {
         // Let the targeted tailor know a request is waiting in their inbox.
         await notify({
             userId: providerUserId,
+            recipientRole: 'tailor',
             type: 'REQUEST_NEW',
             title: 'New sew request',
             description: 'A client sent you a direct sew request.',

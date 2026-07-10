@@ -5,7 +5,7 @@ import { ClientProfile } from '@app/models/ClientProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
-import { kycAutoVerify } from 'src/app/support/kyc'
+import { carriedIdentity, identityVerified, kycAutoVerify, personVerifiedIdentity } from 'src/app/support/kyc'
 import { syncMedia } from 'src/app/support/media'
 
 type Profile = ClientProfile | TailorProfile
@@ -36,12 +36,11 @@ interface AccountKyc {
  * real provider (Smile ID/Dojah/VerifyMe) and can be swapped for an async webhook.
  */
 export default class KycController extends BaseController {
-    /** GET /me/kyc — current verification state for the active profile. */
+    /** GET /me/kyc — verification state for the active profile, with person-level identity (§8.w). */
     async show () {
         const profile = await this.profile()
-        const kyc = await profile.kyc().first()
 
-        return { status: 'success', message: 'OK', code: 200, data: this.view(kyc) }
+        return { status: 'success', message: 'OK', code: 200, data: await this.personKycView(profile) }
     }
 
     /** POST /me/kyc/tier-1 — submit basic identity (NIN, selfie, phone). */
@@ -107,7 +106,18 @@ export default class KycController extends BaseController {
     async submitTier2 () {
         const user = this.user()
         const profile = await this.profile()
-        const kyc = await profile.kyc().first()
+        let kyc = await profile.kyc().first()
+
+        // §8.w: Tier-1 identity is person-level. If it isn't on THIS profile's row
+        // yet but the human verified it elsewhere, carry it over so Tier-2 (the
+        // profile-specific bank/address extras) can attach without re-verifying.
+        if (!identityVerified(kyc)) {
+            const identity = await personVerifiedIdentity(user)
+            if (identity) {
+                kyc = (kyc ?? profile.kyc().make()).fill(carriedIdentity(identity) as never)
+                await kyc.save()
+            }
+        }
         if (!kyc || kyc.tier < 1 || kyc.status !== 'verified') {
             throw new RequestException('Complete Basic verification before applying for Pro.', 422)
         }
@@ -155,6 +165,30 @@ export default class KycController extends BaseController {
 
     private respond (kyc: KycProfile, message: string) {
         return { status: 'success', message, code: 200, data: this.view(kyc) }
+    }
+
+    /**
+     * The active profile's KYC view, with the person's Tier-1 identity carried in
+     * (§8.w). Tier-2 extras (BVN, business address) stay whatever THIS profile
+     * submitted. When the person has no verified identity elsewhere, or the active
+     * profile already carries its own, the profile's own view is authoritative.
+     */
+    private async personKycView (profile: Profile): Promise<AccountKyc> {
+        const own = await profile.kyc().first()
+        if (own && own.tier >= 1) return this.view(own)
+
+        const identity = await personVerifiedIdentity(this.user())
+        if (!identity) return this.view(own)
+
+        return {
+            tier: 1,
+            status: 'verified',
+            submittedAt: own?.submittedAt ?? identity.submittedAt ?? identity.verifiedAt ?? null,
+            verifiedAt: identity.verifiedAt ?? null,
+            rejectionReason: null,
+            bvn: own?.bvn ?? null,
+            businessAddress: own?.businessAddress ?? null,
+        }
     }
 
     private view (kyc: KycProfile | null): AccountKyc {

@@ -13,6 +13,13 @@ interface NotifyInput {
      * to `type` when omitted, so grouping works without touching every callsite.
      */
     topic?: string | null
+    /**
+     * The profile role this notification belongs to (`client` | `tailor` |
+     * `seller`), so a person's stream can be scoped per active profile (§8.v).
+     * Omit / null for account-level events (identity, security) that must surface
+     * on every profile.
+     */
+    recipientRole?: string | null
     /** When set, a repeat emission for the same (user, key) is a no-op. */
     dedupeKey?: string | null
 }
@@ -31,6 +38,7 @@ export async function notify (input: NotifyInput): Promise<UserNotification> {
         actionLink: input.actionLink ?? null,
         meta: input.meta ?? null,
         topic: input.topic ?? input.type ?? null,
+        recipientRole: input.recipientRole ?? null,
         dedupeKey: input.dedupeKey ?? null,
     }
 

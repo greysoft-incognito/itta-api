@@ -28,14 +28,20 @@ export default class OrderController extends BaseController {
     /** Orders the authenticated user participates in (as client or tailor). */
     async index () {
         const { clientProfile, tailorProfile } = await this.profiles()
-        if (!clientProfile && !tailorProfile) {
+
+        // Scope to ONE side, chosen by the active profile's role. A person who
+        // holds BOTH a client and a tailor profile must not have the two scopes
+        // AND-ed together (`clientId = X AND providerId = Y`), which returned an
+        // empty list — the active-profile header decides which side is served.
+        const providerSide = this.activeRole() === 'tailor'
+        const scoped = providerSide ? tailorProfile : (this.activeRole() === 'client' ? clientProfile : null)
+        if (!scoped) {
             return new OrderCollection([]).additional({ status: 'success', message: 'OK', code: 200 })
         }
 
-        // A user holds a single role, so exactly one of these scopes applies.
         const query = this.withRelations<Job>(Job.query())
-            .when(clientProfile, q => q.where({ clientId: clientProfile!.id }))
-            .when(tailorProfile, q => q.where({ providerId: tailorProfile!.id }))
+            .when(providerSide, q => q.where({ providerId: tailorProfile!.id }))
+            .when(!providerSide, q => q.where({ clientId: clientProfile!.id }))
             .when(this.query.status, q => q.where({ status: String(this.query.status) }))
             .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
@@ -127,6 +133,7 @@ export default class OrderController extends BaseController {
         if (clientUserId) {
             await notify({
                 userId: clientUserId,
+                recipientRole: 'client',
                 type: 'MILESTONE_UPDATED',
                 title: 'Order progress',
                 description: `"${order.title}" is now ${label.toLowerCase()}.`,
@@ -178,6 +185,7 @@ export default class OrderController extends BaseController {
             await awardGamification(providerUserId, { type: 'order-completed', key: `order-completed:${order.id}`, meta: { onTime: true } })
             await notify({
                 userId: providerUserId,
+                recipientRole: 'tailor',
                 type: 'ORDER_COMPLETED',
                 title: 'Order completed',
                 description: `The client confirmed receipt of "${order.title}".`,
@@ -212,6 +220,7 @@ export default class OrderController extends BaseController {
         const side = recipientId === providerUserId ? 'provider' : 'client'
         await notify({
             userId: recipientId,
+            recipientRole: side === 'provider' ? 'tailor' : 'client',
             type: 'ORDER_CANCELLED',
             title: 'Order cancelled',
             description: `"${order.title}" was cancelled.`,

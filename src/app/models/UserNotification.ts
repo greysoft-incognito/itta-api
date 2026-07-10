@@ -12,6 +12,8 @@ export class UserNotification extends BaseUserNotification {
     declare actionLink: string | null
     declare meta: NotificationData | null
     declare topic: string | null
+    /** Intended profile role (client|tailor|seller); null = account-level (all profiles). */
+    declare recipientRole: string | null
     declare readAt: Date | null
     declare dedupeKey: string | null
 
@@ -19,6 +21,7 @@ export class UserNotification extends BaseUserNotification {
         userId: 'user_id',
         actionText: 'action_text',
         actionLink: 'action_link',
+        recipientRole: 'recipient_role',
         readAt: 'read_at',
         dedupeKey: 'dedupe_key',
     }

@@ -191,6 +191,7 @@ export default class MarketplaceOrderController extends BaseController {
     private async notifyBuyer (order: MarketplaceOrder, type: string, title: string, description: string): Promise<void> {
         await notify({
             userId: order.buyerId,
+            recipientRole: 'client',
             type,
             title,
             description,
