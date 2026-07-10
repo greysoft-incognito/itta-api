@@ -63,10 +63,11 @@ Router.middleware([auth], () => {
   Router.get('/me/referrals/code', [ReferralController, 'code'])
   Router.get('/me/referrals', [ReferralController, 'index'])
 
-  // Identity verification (KYC). Tier 2 is gated on Tier 1 in the controller.
+  // Identity verification (KYC), provider-driven (Arkyc). `identity` → Tier 1,
+  // `address` → Tier 2. The widget runs client-side; we open + reconcile sessions.
   Router.get('/me/kyc', [KycController, 'show'])
-  Router.post('/me/kyc/tier-1', [KycController, 'submitTier1'])
-  Router.post('/me/kyc/tier-2', [KycController, 'submitTier2'])
+  Router.post('/me/kyc/sessions', [KycController, 'createSession'])
+  Router.put('/me/kyc/sessions/:session', [KycController, 'reconcile'])
 
   // 2FA enrollment from settings (login-time challenge already lives on /auth).
   Router.get('/me/2fa', [TwoFactorController, 'status'])

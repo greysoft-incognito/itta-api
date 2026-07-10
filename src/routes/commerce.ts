@@ -2,6 +2,7 @@ import AddressController from 'src/app/http/controllers/commerce/AddressControll
 import BankController from 'src/app/http/controllers/commerce/BankController'
 import CartController from 'src/app/http/controllers/commerce/CartController'
 import CheckoutController from 'src/app/http/controllers/commerce/CheckoutController'
+import KycWebhookController from 'src/app/http/controllers/webhooks/KycWebhookController'
 import MarketplaceOrderController from 'src/app/http/controllers/commerce/MarketplaceOrderController'
 import PaymentController from 'src/app/http/controllers/commerce/PaymentController'
 import ProfileManagerController from 'src/app/http/controllers/commerce/ProfileManagerController'
@@ -16,6 +17,9 @@ import { requireRole } from 'src/app/http/middlewares/requireRole'
 
 // Paystack server-to-server confirmation — public, HMAC-verified in the handler.
 Router.post('/webhooks/paystack', [PaymentController, 'webhook'])
+
+// KYC provider (Arkyc) session-decision webhook — public, signature-verified.
+Router.post('/webhooks/kyc', [KycWebhookController, 'store'])
 
 // Shipping / fitting addresses. The `/default` action precedes the `:address` param.
 Router.middleware([auth], () => {

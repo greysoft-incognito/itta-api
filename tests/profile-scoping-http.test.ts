@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
+import { KycProfile } from 'src/app/models/KycProfile'
+import { KycVerification } from 'src/app/models/KycVerification'
 import { TailorProfile } from 'src/app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import { UserNotification } from 'src/app/models/UserNotification'
@@ -38,6 +40,12 @@ describe('Per-profile scoping (BACKEND_TODO §8.v / §8.w / orders dual-role)', 
         jobIds.length = 0
         for (const id of userIds) {
             await UserNotification.query().where({ userId: id }).delete()
+            await KycVerification.query().where({ userId: id }).delete()
+            for (const model of [ClientProfile, TailorProfile]) {
+                for (const p of (await model.query().where({ userId: id }).get()).all()) {
+                    await KycProfile.query().where({ ownerType: model.name, ownerId: p.id }).delete()
+                }
+            }
             await ClientProfile.query().where({ userId: id }).delete()
             await TailorProfile.query().where({ userId: id }).delete()
             await User.query().where({ id }).delete()
@@ -108,11 +116,10 @@ describe('Per-profile scoping (BACKEND_TODO §8.v / §8.w / orders dual-role)', 
         const u = await makeUser('client')
         await new ClientProfile().fill({ userId: u.model.id }).save()
 
-        const verify = await apiRequest(app).post('/api/me/kyc/tier-1').auth(u.token).send({
-            legalName: 'Ada Obi', dateOfBirth: '1990-01-01', nin: '12345678901',
-            phone: '08012345678', selfieUrl: 'https://example.test/selfie.jpg',
-        })
-        expect([200, 201], verify.text).toContain(verify.status)
+        const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(u.token).send({ step: 'identity' })
+        expect([200, 201], open.text).toContain(open.status)
+        await apiRequest(app).put(`/api/me/kyc/sessions/${open.body.data.sessionId}`).auth(u.token).send({})
+        const verify = await apiRequest(app).get('/api/me/kyc').auth(u.token)
         expect(verify.body.data.tier).toBe(1)
 
         const link = await apiRequest(app).post('/api/me/profiles').auth(u.token).send({ role: 'tailor' })

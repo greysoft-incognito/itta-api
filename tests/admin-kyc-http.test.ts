@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { Hash } from '@arkstack/common'
@@ -11,11 +11,6 @@ import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
 const profileIds: string[] = []
-
-const TIER1 = {
-    legalName: 'Ada Obi', dateOfBirth: '1995-05-05', nin: '12345678901',
-    phone: '08012345678', selfieUrl: 'https://cdn.test/selfie.jpg',
-}
 
 async function makeUser (role: 'client' | 'admin') {
     const user = await new User().fill({
@@ -34,6 +29,21 @@ async function makeUser (role: 'client' | 'admin') {
     return { user, profileId, token: (await auth.create(user)).token }
 }
 
+/**
+ * Seed a KYC profile awaiting manual admin review. In the provider flow this state
+ * arises when a session's decision is `requires_review`; the admin queue then acts on
+ * the profile record directly.
+ */
+async function seedPendingKyc (profileId: string) {
+    return new KycProfile().fill({
+        ownerType: 'ClientProfile', ownerId: profileId,
+        tier: 0 as never, status: 'pending', ninStatus: 'pending',
+        legalName: 'Ada Obi', dateOfBirth: '1995-05-05', nin: '12345678901',
+        phone: '08012345678', selfieUrl: 'https://cdn.test/selfie.jpg',
+        submittedAt: new Date().toISOString(),
+    } as never).save()
+}
+
 describe('Admin KYC review queue HTTP', () => {
     afterEach(async () => {
         for (const pid of profileIds) await KycProfile.query().where({ ownerType: 'ClientProfile', ownerId: pid }).delete()
@@ -44,42 +54,28 @@ describe('Admin KYC review queue HTTP', () => {
         profileIds.length = userIds.length = 0
     })
 
-    afterAll(() => {
- delete process.env.KYC_AUTO_VERIFY 
-})
-
-    it('queues a submission for manual review, then an admin approves it', async () => {
-        process.env.KYC_AUTO_VERIFY = 'false'
+    it('lists a pending submission, then an admin approves it', async () => {
         const member = await makeUser('client')
         const admin = await makeUser('admin')
+        await seedPendingKyc(member.profileId!)
 
-        // with auto-verify off, the submission is pending (not auto-verified)
-        const submit = await apiRequest(app).post('/api/me/kyc/tier-1').auth(member.token).send(TIER1)
-        expect(submit.body.data).toMatchObject({ tier: 0, status: 'pending' })
-
-        // it shows in the admin queue
         const queue = await apiRequest(app).get('/api/admin/kyc?status=pending').auth(admin.token)
         expect(queue.status, queue.text).toBe(200)
         const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
         expect(entry).toBeDefined()
 
-        // admin approves → tier 1 verified
         const approve = await apiRequest(app).post(`/api/admin/kyc/${entry.id}/approve`).auth(admin.token).send({})
         expect([200, 201]).toContain(approve.status)
         expect(approve.body.data).toMatchObject({ tier: 1, status: 'verified' })
 
-        // the user sees the verified state
         const me = await apiRequest(app).get('/api/me/kyc').auth(member.token)
         expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
-
-        delete process.env.KYC_AUTO_VERIFY
     })
 
     it('rejects a submission with a reason', async () => {
-        process.env.KYC_AUTO_VERIFY = 'false'
         const member = await makeUser('client')
         const admin = await makeUser('admin')
-        await apiRequest(app).post('/api/me/kyc/tier-1').auth(member.token).send(TIER1)
+        await seedPendingKyc(member.profileId!)
 
         const queue = await apiRequest(app).get('/api/admin/kyc').auth(admin.token)
         const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
@@ -91,8 +87,6 @@ describe('Admin KYC review queue HTTP', () => {
             .send({ reason: 'Selfie does not match ID' })
         expect([200, 201]).toContain(reject.status)
         expect(reject.body.data).toMatchObject({ status: 'rejected', rejectionReason: 'Selfie does not match ID' })
-
-        delete process.env.KYC_AUTO_VERIFY
     })
 
     it('gates the review queue on kyc.review', async () => {

@@ -26,7 +26,9 @@ export const PERSON_IDENTITY_FIELDS = ['legalName', 'dateOfBirth', 'nin', 'selfi
 export function identityVerified (kyc: KycProfile | null | undefined): boolean {
     if (!kyc) return false
 
-    return Boolean(kyc.nin) && (kyc.ninStatus === 'verified' || (kyc.tier >= 1 && kyc.status === 'verified'))
+    // Either a verified NIN, or a verified Tier-1 (a provider session may verify
+    // identity via a passport/licence, with no NIN captured).
+    return (kyc.tier >= 1 && kyc.status === 'verified') || (Boolean(kyc.nin) && kyc.ninStatus === 'verified')
 }
 
 /** Every runtime profile the person owns (client, tailor, seller). */

@@ -53,6 +53,9 @@ importers:
       '@arkstack/view':
         specifier: ^0.17.2
         version: 0.17.2(@arkstack/common@0.17.2(@arkstack/contract@0.17.2)(@arkstack/foundry@0.17.2)(@h3ravel/support@2.2.4(@types/node@25.9.2))(arkormx@2.11.6(@types/node@25.9.2)))(@arkstack/foundry@0.17.2)(@h3ravel/musket@2.2.3(@types/node@25.9.2))(clear-router@2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2))
+      '@arkyc/sdk':
+        specifier: ^1.2.11
+        version: 1.2.11
       '@h3ravel/musket':
         specifier: ^2.2.3
         version: 2.2.3(@types/node@25.9.2)
@@ -307,6 +310,18 @@ packages:
         optional: true
       clear-router:
         optional: true
+
+  '@arkyc/core@1.2.11':
+    resolution: {integrity: sha512-3r/Q475b9PJDUQ0c/8ryqQQoZZmF0QKynVfXELmecojZNPRQGO0elZcZWeG4ZHbacdRSEmkQC9TsHBCpydJRpg==}
+
+  '@arkyc/sdk@1.2.11':
+    resolution: {integrity: sha512-SNnTRXXXFYCsWwg9dz3W5bTCKtwtb9CQAx0aD03YtqxdEM02XGp8XP2XVw2wEFN33dIxvOpgktGlOehEIsfpMg==}
+
+  '@arkyc/types@1.2.11':
+    resolution: {integrity: sha512-Mx8lfQTK6EvBEWeEqSLx/K+Usdw0AZGNZROEOyql/h/JiBjKXB3gYZVLxGwl2WKdPaKaet0H5I8vSQpvBYpREg==}
+
+  '@arkyc/webhooks@1.2.11':
+    resolution: {integrity: sha512-Rxhp8MwK78F4QLbuD2OU/Jbr3BY3sD57glHMQ0m656BiXxKPhNxnlC2rgnKlwVmL7SJFKoFcsn5W1KtpPFHuZg==}
 
   '@aws-crypto/crc32@5.2.0':
     resolution: {integrity: sha512-nLbCWqQNgUiwwtFsen1AdzAtvuLRsQS8rYgMuxCrdKf9kOssamGLuPwyTY9wyYblNr9+1XM8v6zoDTPPSIeANg==}
@@ -4072,6 +4087,22 @@ snapshots:
     optionalDependencies:
       '@h3ravel/musket': 2.2.3(@types/node@25.9.2)
       clear-router: 2.9.1(@h3ravel/support@2.2.4(@types/node@25.9.2))(express@5.2.1)(h3@2.0.1-rc.22)(reflect-metadata@0.2.2)
+
+  '@arkyc/core@1.2.11':
+    dependencies:
+      '@arkyc/types': 1.2.11
+
+  '@arkyc/sdk@1.2.11':
+    dependencies:
+      '@arkyc/core': 1.2.11
+      '@arkyc/types': 1.2.11
+      '@arkyc/webhooks': 1.2.11
+
+  '@arkyc/types@1.2.11': {}
+
+  '@arkyc/webhooks@1.2.11':
+    dependencies:
+      '@arkyc/types': 1.2.11
 
   '@aws-crypto/crc32@5.2.0':
     dependencies:

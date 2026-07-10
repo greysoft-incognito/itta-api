@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Hash } from '@arkstack/common'
 import { KycProfile } from 'src/app/models/KycProfile'
+import { KycVerification } from 'src/app/models/KycVerification'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
@@ -20,6 +21,7 @@ async function user (role: 'client' | 'tailor') {
 
     cleanups.push(async () => {
         await KycProfile.query().where({ ownerType: profile.constructor.name, ownerId: profile.id }).delete()
+        await KycVerification.query().where({ userId: model.id }).delete()
         await profile.delete()
         await User.query().where({ id: model.id }).delete()
     })
@@ -27,68 +29,79 @@ async function user (role: 'client' | 'tailor') {
     return { token: (await auth.create(model)).token, model }
 }
 
-const TIER1 = { legalName: 'Ada Obi', dateOfBirth: '1995-04-02', nin: '12345678901', phone: '08012345678', selfieUrl: 'data:image/png;base64,xxx' }
+/** Run a step to approval via the local provider: open a session, then reconcile it. */
+async function verifyStep (token: string, step: 'identity' | 'address') {
+    const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step })
+    expect([200, 201], open.text).toContain(open.status)
+    const sessionId = open.body.data.sessionId as string
 
-describe('KYC HTTP', () => {
+    const done = await apiRequest(app).put(`/api/me/kyc/sessions/${sessionId}`).auth(token).send({})
+    expect(done.status, done.text).toBe(200)
+
+    return done.body.data
+}
+
+describe('KYC HTTP (provider sessions)', () => {
     afterEach(async () => {
         for (const fn of cleanups) await fn()
         cleanups.length = 0
     })
 
-    it('defaults to unverified', async () => {
+    it('defaults to unverified and reports the active provider + empty steps', async () => {
         const { token } = await user('client')
         const res = await apiRequest(app).get('/api/me/kyc').auth(token)
         expect(res.status).toBe(200)
-        expect(res.body.data).toMatchObject({ tier: 0, status: 'unverified' })
+        expect(res.body.data).toMatchObject({ tier: 0, status: 'unverified', provider: 'local' })
+        expect(res.body.data.steps).toMatchObject({ identity: null, address: null })
     })
 
-    it('verifies Tier 1, then Tier 2, and marks the phone verified', async () => {
-        const { token, model } = await user('client')
-
-        const t1 = await apiRequest(app).post('/api/me/kyc/tier-1').auth(token).send(TIER1)
-        expect([200, 201]).toContain(t1.status)
-        expect(t1.body.data).toMatchObject({ tier: 1, status: 'verified', rejectionReason: null })
-
-        const fresh = await User.query().findOrFail(model.id)
-        expect(String(fresh.phone)).toContain('8012345678')
-        expect(fresh.phoneVerifiedAt).toBeTruthy()
-
-        const t2 = await apiRequest(app).post('/api/me/kyc/tier-2').auth(token)
-            .send({ bvn: '22345678901', addressLine1: '1 Marina', city: 'Lagos', state: 'Lagos' })
-        expect([200, 201]).toContain(t2.status)
-        expect(t2.body.data).toMatchObject({ tier: 2, status: 'verified', bvn: '22345678901' })
-    })
-
-    it('rejects a mismatched NIN and a bad BVN with the demo triggers', async () => {
+    it('opens an identity session with a client token, then reconciles to Tier 1', async () => {
         const { token } = await user('client')
 
-        const bad = await apiRequest(app).post('/api/me/kyc/tier-1').auth(token)
-            .send({ ...TIER1, nin: '00001234567' }) // demo identity-mismatch trigger
-        expect(bad.body.data).toMatchObject({ tier: 0, status: 'unverified' })
-        expect(bad.body.data.rejectionReason).toContain('NIMC')
+        const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
+        expect(open.status).toBe(201)
+        expect(open.body.data).toMatchObject({ step: 'identity', provider: 'local', status: 'in_progress' })
+        expect(open.body.data.sessionToken).toBeTruthy()
 
-        // Verify Tier 1 properly, then a rejected BVN keeps Tier 1.
-        await apiRequest(app).post('/api/me/kyc/tier-1').auth(token).send(TIER1)
-        const badBvn = await apiRequest(app).post('/api/me/kyc/tier-2').auth(token).send({ bvn: '20000123456' })
-        expect(badBvn.body.data).toMatchObject({ tier: 1, status: 'verified' })
-        expect(badBvn.body.data.rejectionReason).toContain('BVN')
+        await apiRequest(app).put(`/api/me/kyc/sessions/${open.body.data.sessionId}`).auth(token).send({})
+
+        const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+        expect(status.body.data).toMatchObject({ tier: 1, status: 'verified' })
+        expect(status.body.data.steps.identity).toMatchObject({ status: 'approved', step: 'identity' })
     })
 
-    it('enforces validation and gating', async () => {
-        const client = await user('client')
-        const tailor = await user('tailor')
+    it('grants Tier 2 once address is verified on top of identity', async () => {
+        const { token } = await user('tailor')
 
-        // Invalid NIN length.
-        const badNin = await apiRequest(app).post('/api/me/kyc/tier-1').auth(client.token).send({ ...TIER1, nin: '123' })
-        expect(badNin.status).toBe(422)
+        await verifyStep(token, 'identity')
+        await verifyStep(token, 'address')
 
-        // Tier 2 before Tier 1.
-        const early = await apiRequest(app).post('/api/me/kyc/tier-2').auth(client.token).send({ bvn: '22345678901' })
-        expect(early.status).toBe(422)
+        const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+        expect(status.body.data).toMatchObject({ tier: 2, status: 'verified' })
+    })
 
-        // Tailor Tier 2 needs a business address.
-        await apiRequest(app).post('/api/me/kyc/tier-1').auth(tailor.token).send(TIER1)
-        const noBiz = await apiRequest(app).post('/api/me/kyc/tier-2').auth(tailor.token).send({ bvn: '22345678901' })
-        expect(noBiz.status).toBe(422)
+    it('reuses an in-progress session instead of opening a second one', async () => {
+        const { token } = await user('client')
+
+        const first = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
+        expect(first.status).toBe(201)
+        const again = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
+        expect(again.status).toBe(200)
+        expect(again.body.data.sessionId).toBe(first.body.data.sessionId)
+    })
+
+    it('does not grant Tier 2 when address is verified before identity', async () => {
+        const { token } = await user('client')
+
+        await verifyStep(token, 'address')
+
+        const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+        expect(status.body.data.tier).toBe(0)
+    })
+
+    it('rejects an unknown step', async () => {
+        const { token } = await user('client')
+        const bad = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'facial' })
+        expect(bad.status).toBe(422)
     })
 })

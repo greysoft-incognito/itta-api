@@ -30,6 +30,7 @@
     "@arkstack/queue": "^0.17.2",
     "@arkstack/scheduler": "^0.17.2",
     "@arkstack/view": "^0.17.2",
+    "@arkyc/sdk": "^1.2.11",
     "@h3ravel/musket": "^2.2.3",
     "@h3ravel/support": "^2.2.4",
     "@kanun-hq/plugin-file": "^0.1.12",

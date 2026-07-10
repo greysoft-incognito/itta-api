@@ -1,21 +1,20 @@
 import { KycProfile, KycStatus, KycTier } from '@app/models/KycProfile'
+import { CreateKycSessionInput, KycProviderManager, KycProviderName, KycVerificationStep, personVerifiedIdentity } from 'src/app/support/kyc'
 
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
-import { TailorProfile } from '@app/models/TailorProfile'
+import { KycProviderException } from 'src/app/support/kyc'
+import { KycVerification } from '@app/models/KycVerification'
 import { RequestException } from '@arkstack/common'
+import { SellerProfile } from '@app/models/SellerProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
-import { carriedIdentity, identityVerified, kycAutoVerify, personVerifiedIdentity } from 'src/app/support/kyc'
-import { syncMedia } from 'src/app/support/media'
+import { applyKycDecision } from 'src/app/support/kyc/apply'
+import { kycConfig } from 'src/app/support/kyc/config'
 
-type Profile = ClientProfile | TailorProfile
+type Profile = ClientProfile | TailorProfile | SellerProfile
 
-const NIN_RE = /^\d{11}$/
-const BVN_RE = /^2\d{10}$/
-const PHONE_RE = /^(234\d{10}|0\d{10})$/
-
-const NIN_REJECTION = 'Identity could not be matched against NIMC records. Double-check your NIN.'
-const BVN_REJECTION = 'Bank could not verify this BVN. Confirm it with your bank and try again.'
+const STEPS: KycVerificationStep[] = ['identity', 'address']
 
 interface AccountKyc {
     tier: KycTier
@@ -30,148 +29,236 @@ interface AccountKyc {
 /**
  * KycController
  *
- * Identity verification (KYC). Tier 1 verifies a NIN + selfie; Tier 2 (gated on
- * Tier 1) adds BVN + address. Validation and the demo accept/reject triggers are
- * ported from the frontend `kyc.ts`; the synchronous verify here stands in for a
- * real provider (Smile ID/Dojah/VerifyMe) and can be swapped for an async webhook.
+ * Provider-driven identity verification (Arkyc, or the built-in `local` demo
+ * provider). A session per step drives the person's tier: `identity` → Tier 1
+ * (person-level, §8.w), `address` → Tier 2 (profile-specific). Replaces the old
+ * synchronous NIN/BVN form; the widget runs client-side, we create/reconcile the
+ * session and receive the provider's webhook.
  */
 export default class KycController extends BaseController {
-    /** GET /me/kyc — verification state for the active profile, with person-level identity (§8.w). */
+    /** GET /me/kyc — tier/status for the active profile plus per-step session state. */
     async show () {
+        const user = this.user()
+        let verifications = await this.reconcilePendingReviews(await this.userVerifications(user.id), user)
         const profile = await this.profile()
 
-        return { status: 'success', message: 'OK', code: 200, data: await this.personKycView(profile) }
+        return {
+            status: 'success',
+            message: 'OK',
+            code: 200,
+            data: {
+                ...(await this.personKycView(profile)),
+                provider: KycProviderManager.defaultProvider(),
+                widgetUrl: kycConfig<string>('kyc.providers.arkyc.widget_url', ''),
+                steps: this.stepViews(verifications),
+            },
+        }
     }
 
-    /** POST /me/kyc/tier-1 — submit basic identity (NIN, selfie, phone). */
-    async submitTier1 () {
-        const data = await this.validate({
-            legalName: ['required', 'string'],
-            dateOfBirth: ['required', 'string'],
-            nin: ['required', 'string'],
-            phone: ['required', 'string'],
-            selfieUrl: ['required', 'string'],
-            selfieMediaId: ['nullable', 'string'],
-        })
-        if (!NIN_RE.test(String(data.nin).trim())) throw new RequestException('NIN must be exactly 11 digits.', 422)
-        if (!PHONE_RE.test(String(data.phone).replace(/\D+/g, ''))) {
-            throw new RequestException('Phone number looks wrong, try +2348… or 080…', 422)
-        }
-
+    /** POST /me/kyc/sessions — open (or reuse) a verification session for a step. */
+    async createSession () {
         const user = this.user()
-        const profile = await this.profile()
-        const kyc = (await profile.kyc().first()) ?? profile.kyc().make()
-        const now = new Date().toISOString()
+        const form = await this.validate({
+            step: ['required', 'string', `in:${STEPS.join(',')}`],
+            refresh: ['nullable', 'boolean'],
+        })
+        const step = form.step as KycVerificationStep
+        const provider = this.providerForStep(step)
+        const callback = this.callbackUrl(step)
 
-        // With auto-verify off, the submission queues as `pending` for an admin decision.
-        let decision: Record<string, unknown>
-        let message: string
-        if (!kycAutoVerify()) {
-            decision = { tier: 0, status: 'pending', ninStatus: 'pending', verifiedAt: null, rejectionReason: null }
-            message = 'Submitted for review'
-        } else if (String(data.nin).startsWith('0000')) {
-            decision = { tier: 0, status: 'unverified', ninStatus: 'rejected', verifiedAt: null, rejectionReason: NIN_REJECTION }
-            message = 'Verification could not be completed'
-        } else {
-            decision = { tier: 1, status: 'verified', ninStatus: 'verified', verifiedAt: now, rejectionReason: null }
-            message = 'Basic verification complete'
-        }
+        const existing = KycVerification.latestReusable(await this.stepVerifications(user.id, step))
+        if (existing) {
+            const refreshed = await this.refreshIfExpired(existing, callback, Boolean(form.refresh))
 
-        await kyc.fill({
-            legalName: String(data.legalName).trim(),
-            dateOfBirth: data.dateOfBirth,
-            nin: data.nin,
-            selfieUrl: data.selfieUrl,
-            phone: data.phone,
-            submittedAt: now,
-            ...decision,
-        }).save()
-
-        // Attach the uploaded selfie (keeps it alive past the media sweep). Only when
-        // a new media id is supplied — a re-submit with the same selfie keeps it.
-        if (data.selfieMediaId) {
-            await syncMedia({
-                attachableType: 'KycProfile', attachableId: kyc.id, collection: 'selfie',
-                mediaIds: [String(data.selfieMediaId)], ownerId: user.id,
+            return this.sessionResponse(refreshed, {
+                code: 200,
+                message: refreshed.providerSessionId === existing.providerSessionId
+                    ? 'Verification session already exists'
+                    : 'Verification session refreshed',
             })
         }
 
-        // KYC validated the phone; reflect it on the account.
-        await user.fill({ phone: data.phone, phoneVerifiedAt: now as never }).save()
+        this.assertUnderAttemptCap(await this.stepVerifications(user.id, step))
 
-        return this.respond(kyc, message)
-    }
-
-    /** POST /me/kyc/tier-2 — submit pro verification (BVN, address). Requires Tier 1. */
-    async submitTier2 () {
-        const user = this.user()
-        const profile = await this.profile()
-        let kyc = await profile.kyc().first()
-
-        // §8.w: Tier-1 identity is person-level. If it isn't on THIS profile's row
-        // yet but the human verified it elsewhere, carry it over so Tier-2 (the
-        // profile-specific bank/address extras) can attach without re-verifying.
-        if (!identityVerified(kyc)) {
-            const identity = await personVerifiedIdentity(user)
-            if (identity) {
-                kyc = (kyc ?? profile.kyc().make()).fill(carriedIdentity(identity) as never)
-                await kyc.save()
-            }
-        }
-        if (!kyc || kyc.tier < 1 || kyc.status !== 'verified') {
-            throw new RequestException('Complete Basic verification before applying for Pro.', 422)
-        }
-
-        const data = await this.validate({
-            bvn: ['required', 'string'],
-            businessAddress: ['nullable', 'string'],
-            addressLine1: ['nullable', 'string'],
-            city: ['nullable', 'string'],
-            state: ['nullable', 'string'],
+        const session = await KycProviderManager.resolve(provider).createSession({
+            callback, step, vendorData: user.id,
         })
-        if (!BVN_RE.test(String(data.bvn).trim())) throw new RequestException('BVN must be 11 digits, starting with 2.', 422)
-        if (user.role === 'tailor' && !String(data.businessAddress ?? '').trim()) {
-            throw new RequestException('Business address is required for Tailor Pro.', 422)
-        }
+        const verification = await KycVerification.query().create(
+            KycVerification.providerSessionPayload({
+                userId: user.id, step, vendorData: user.id, callback, session,
+                activeProfileId: this.activeProfileId(),
+            }),
+        )
 
-        const now = new Date().toISOString()
-
-        let decision: Record<string, unknown>
-        let message: string
-        if (!kycAutoVerify()) {
-            // Tier 1 stays valid; Tier 2 awaits an admin decision.
-            decision = { status: 'pending' }
-            message = 'Submitted for review'
-        } else if (String(data.bvn).startsWith('20000')) {
-            decision = { tier: 1, status: 'verified', rejectionReason: BVN_REJECTION }
-            message = 'Verification could not be completed'
-        } else {
-            decision = { tier: 2, status: 'verified', verifiedAt: now, rejectionReason: null }
-            message = 'Pro verification complete'
-        }
-
-        await kyc.fill({
-            bvn: data.bvn,
-            businessAddress: (data.businessAddress as string) ?? null,
-            addressLine1: (data.addressLine1 as string) ?? kyc.addressLine1 ?? null,
-            city: (data.city as string) ?? kyc.city ?? null,
-            state: (data.state as string) ?? kyc.state ?? null,
-            submittedAt: now,
-            ...decision,
-        }).save()
-
-        return this.respond(kyc, message)
+        return this.sessionResponse(verification, { code: 201, message: 'Verification session created' })
     }
 
-    private respond (kyc: KycProfile, message: string) {
-        return { status: 'success', message, code: 200, data: this.view(kyc) }
+    /** PUT /me/kyc/sessions/:session — reconcile the provider's decision for a session. */
+    async reconcile () {
+        const user = this.user()
+        const verification = await KycVerification.query()
+            .where({ userId: user.id, providerSessionId: String(this.params.session ?? '') })
+            .first()
+        RequestException.assertFound(verification, 'KYC session not found', 404)
+
+        let decision
+        try {
+            decision = await KycProviderManager.resolve(verification!.provider as KycProviderName)
+                .getSessionDecision(verification!.providerSessionId)
+        } catch (error) {
+            if (this.isSessionExpired(error)) {
+                const refreshed = await this.refreshProviderSession(verification!, this.callbackUrl(verification!.step))
+
+                return this.sessionResponse(refreshed, { code: 200, message: 'Verification session refreshed' })
+            }
+            throw error
+        }
+
+        await KycVerification.query().where({ id: verification!.id })
+            .update(KycVerification.decisionUpdatePayload(verification!, decision))
+        const updated = await KycVerification.query().where({ id: verification!.id }).firstOrFail()
+
+        await applyKycDecision(user, updated)
+
+        return this.sessionResponse(updated, { code: 200, message: 'Verification session updated' })
+    }
+
+    // ── session helpers ────────────────────────────────────────────────────────
+
+    private async refreshIfExpired (verification: KycVerification, callback: string, force: boolean) {
+        if (!verification.canRefreshProviderSession()) return verification
+        if (!force && !verification.hasExpiredProviderSession()) return verification
+
+        return this.refreshProviderSession(verification, callback)
+    }
+
+    private async refreshProviderSession (verification: KycVerification, callback: string) {
+        const session = await KycProviderManager.resolve(verification.provider as KycProviderName).createSession({
+            callback, step: verification.step, vendorData: verification.vendorData ?? this.user().id,
+        })
+        await KycVerification.query().where({ id: verification.id })
+            .update(KycVerification.refreshPayload(verification, session, callback))
+
+        return KycVerification.query().where({ id: verification.id }).firstOrFail()
     }
 
     /**
+     * Re-poll still-reviewing provider sessions on a status read, so a completed
+     * decision reconciles even without an inbound webhook (e.g. local dev). Throttled
+     * per verification; skips the local provider (which reconciles via explicit PUT).
+     */
+    private async reconcilePendingReviews (verifications: KycVerification[], user: User): Promise<KycVerification[]> {
+        const pending = verifications.filter(v =>
+            v.status === 'in_review' && Boolean(v.submittedAt) && !v.isLocalProvider()
+            && Boolean(v.providerSessionId) && this.shouldPoll(v))
+        if (!pending.length) return verifications
+
+        let changed = false
+        for (const verification of pending) {
+            try {
+                const decision = await KycProviderManager.resolve(verification.provider as KycProviderName)
+                    .getSessionDecision(verification.providerSessionId)
+                const payload = KycVerification.decisionUpdatePayload(verification, decision)
+                await KycVerification.query().where({ id: verification.id }).update({
+                    ...payload,
+                    metadata: { ...payload.metadata, lastReviewPollAt: new Date().toISOString() },
+                })
+                const updated = await KycVerification.query().where({ id: verification.id }).firstOrFail()
+                if (updated.status !== 'in_review') changed = true
+                await applyKycDecision(user, updated)
+            } catch (error) {
+                if (this.isSessionExpired(error)) continue
+            }
+        }
+
+        return changed ? this.userVerifications(user.id) : verifications
+    }
+
+    private shouldPoll (verification: KycVerification): boolean {
+        const last = String(verification.metadata?.lastReviewPollAt ?? '')
+        const lastTime = last ? new Date(last).getTime() : 0
+        const cooldown = kycConfig<number>('kyc.review_poll_seconds', 5) * 1_000
+
+        return !lastTime || Date.now() - lastTime >= cooldown
+    }
+
+    private assertUnderAttemptCap (verifications: KycVerification[]): void {
+        const cap = kycConfig<number>('kyc.max_attempts_per_step', 3)
+        RequestException.abortIf(
+            verifications.length >= cap,
+            'This verification needs support review before another attempt can be started.',
+            423,
+        )
+    }
+
+    private stepViews (verifications: KycVerification[]) {
+        return STEPS.reduce((acc, step) => {
+            const latest = verifications
+                .filter(v => v.step === step)
+                .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
+            acc[step] = latest ? this.sessionView(latest) : null
+
+            return acc
+        }, {} as Record<KycVerificationStep, ReturnType<KycController['sessionView']> | null>)
+    }
+
+    private sessionView (verification: KycVerification) {
+        const retryable = ['declined', 'abandoned', 'expired', 'failed'].includes(verification.status)
+
+        return {
+            id: verification.id,
+            step: verification.step,
+            provider: verification.provider,
+            status: verification.status,
+            sessionId: verification.providerSessionId,
+            sessionToken: verification.sessionToken,
+            verificationUrl: verification.verificationUrl,
+            canRetry: retryable,
+            reason: (verification.decision as { reason?: string } | null)?.reason ?? null,
+            submittedAt: verification.submittedAt,
+            decidedAt: verification.decidedAt,
+            createdAt: verification.createdAt,
+        }
+    }
+
+    private sessionResponse (verification: KycVerification, meta: { code: number, message: string }) {
+        // Set the HTTP status explicitly: a POST otherwise defaults to 201, but a
+        // reused session must answer 200.
+        return this.ctx.res.status(meta.code).json({
+            status: 'success',
+            message: meta.message,
+            code: meta.code,
+            data: this.sessionView(verification),
+        })
+    }
+
+    private async userVerifications (userId: string) {
+        return (await KycVerification.query().where({ userId }).get()).all()
+    }
+
+    private async stepVerifications (userId: string, step: KycVerificationStep) {
+        return (await KycVerification.query().where({ userId, step }).get()).all()
+    }
+
+    private providerForStep (step: KycVerificationStep): KycProviderName {
+        return kycConfig<KycProviderName>(`kyc.${step}.provider`, KycProviderManager.defaultProvider())
+    }
+
+    private callbackUrl (step: CreateKycSessionInput['step']) {
+        const frontendUrl = String(config('app.frontend_url', config('app.url'))).replace(/\/$/, '')
+
+        return `${frontendUrl}/settings/kyc/${step}`
+    }
+
+    private isSessionExpired (error: unknown): boolean {
+        return error instanceof KycProviderException && error.code === 'session_expired'
+    }
+
+    // ── tier view (person-level identity, §8.w) ──────────────────────────────────
+
+    /**
      * The active profile's KYC view, with the person's Tier-1 identity carried in
-     * (§8.w). Tier-2 extras (BVN, business address) stay whatever THIS profile
-     * submitted. When the person has no verified identity elsewhere, or the active
-     * profile already carries its own, the profile's own view is authoritative.
+     * (§8.w). Tier-2 extras (BVN, business address) stay whatever THIS profile has.
      */
     private async personKycView (profile: Profile): Promise<AccountKyc> {
         const own = await profile.kyc().first()
@@ -207,7 +294,6 @@ export default class KycController extends BaseController {
         }
     }
 
-    /** The authenticated user's active runtime profile, which owns the KYC. */
     private async profile (): Promise<Profile> {
         const profile = await this.user().profile().first() as Profile | null
         if (!profile) throw new RequestException('Set up your profile before verifying your identity.', 422)
