@@ -77,13 +77,6 @@ export class KycVerification extends Model {
         return expiresAtTime <= now
     }
 
-    canRefreshProviderSession () {
-        if (this.isLocalProvider()) return false
-        if (['not_started', 'in_progress'].includes(this.status)) return true
-
-        return this.status === 'in_review' && !this.submittedAt
-    }
-
     static latestReusable (verifications: KycVerification[]) {
         return verifications
             .filter(verification => verification.isReusable())
@@ -133,24 +126,4 @@ export class KycVerification extends Model {
         }
     }
 
-    static refreshPayload (verification: KycVerification, session: KycSession, callback: string, now = new Date()) {
-        return {
-            provider: session.provider,
-            providerSessionId: session.providerSessionId,
-            sessionToken: session.sessionToken,
-            verificationUrl: session.verificationUrl,
-            status: normalizeKycStatus(session.status),
-            decision: null,
-            submittedAt: null,
-            decidedAt: null,
-            metadata: {
-                ...(verification.metadata ?? {}),
-                callback,
-                refreshedFromSessionId: verification.providerSessionId,
-                refreshedAt: now.toISOString(),
-                initialStatus: session.status,
-                ...(session.metadata ?? {}),
-            },
-        }
-    }
 }

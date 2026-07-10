@@ -99,6 +99,41 @@ describe('KYC HTTP (provider sessions)', () => {
         expect(status.body.data.tier).toBe(0)
     })
 
+    it('recreates the session on an explicit refresh (deletes the stale row)', async () => {
+        const { token, model } = await user('client')
+
+        const first = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
+        const refreshed = await apiRequest(app).post('/api/me/kyc/sessions').auth(token)
+            .send({ step: 'identity', refresh: true })
+
+        expect(refreshed.status).toBe(201)
+        expect(refreshed.body.data.sessionId).not.toBe(first.body.data.sessionId)
+        // The expired/refreshed row is deleted, not left lying around.
+        const rows = await KycVerification.query().where({ userId: model.id, step: 'identity' }).count()
+        expect(Number(rows)).toBe(1)
+    })
+
+    it('replaces an expired provider session with a fresh one on the next open', async () => {
+        const { token, model } = await user('client')
+
+        const first = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
+        const sessionId = first.body.data.sessionId as string
+
+        // Age the session out: its provider token is now dead.
+        const row = await KycVerification.query().where({ providerSessionId: sessionId }).firstOrFail()
+        await KycVerification.query().where({ id: row.id })
+            .update({ metadata: { ...(row.metadata ?? {}), expiresAt: '2000-01-01T00:00:00.000Z' } })
+
+        const reopened = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
+        expect(reopened.status).toBe(201)
+        expect(reopened.body.data.sessionId).not.toBe(sessionId)
+        expect(reopened.body.data.sessionToken).toBeTruthy()
+
+        // Old expired row gone; only the fresh one remains (so it never eats an attempt).
+        const remaining = (await KycVerification.query().where({ userId: model.id, step: 'identity' }).get()).all()
+        expect(remaining.map(r => r.providerSessionId)).toEqual([reopened.body.data.sessionId])
+    })
+
     it('rejects an unknown step', async () => {
         const { token } = await user('client')
         const bad = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'facial' })

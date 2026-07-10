@@ -1,5 +1,5 @@
-import { KycProfile, KycStatus, KycTier } from '@app/models/KycProfile'
 import { CreateKycSessionInput, KycProviderManager, KycProviderName, KycVerificationStep, personVerifiedIdentity } from 'src/app/support/kyc'
+import { KycProfile, KycStatus, KycTier } from '@app/models/KycProfile'
 
 import { BaseController } from '@controllers/BaseController'
 import { ClientProfile } from '@app/models/ClientProfile'
@@ -37,9 +37,9 @@ interface AccountKyc {
  */
 export default class KycController extends BaseController {
     /** GET /me/kyc — tier/status for the active profile plus per-step session state. */
-    async show () {
+    async show() {
         const user = this.user()
-        let verifications = await this.reconcilePendingReviews(await this.userVerifications(user.id), user)
+        const verifications = await this.reconcilePendingReviews(await this.userVerifications(user.id), user)
         const profile = await this.profile()
 
         return {
@@ -56,7 +56,7 @@ export default class KycController extends BaseController {
     }
 
     /** POST /me/kyc/sessions — open (or reuse) a verification session for a step. */
-    async createSession () {
+    async createSession() {
         const user = this.user()
         const form = await this.validate({
             step: ['required', 'string', `in:${STEPS.join(',')}`],
@@ -68,14 +68,19 @@ export default class KycController extends BaseController {
 
         const existing = KycVerification.latestReusable(await this.stepVerifications(user.id, step))
         if (existing) {
-            const refreshed = await this.refreshIfExpired(existing, callback, Boolean(form.refresh))
+            // A concluded (approved) session is kept — the tier is already granted.
+            if (existing.status === 'approved') {
+                return this.sessionResponse(existing, { code: 200, message: 'Verification session already exists' })
+            }
+            // An expired provider session (its token is dead) is deleted and replaced
+            // with a fresh one, rather than reused; same on an explicit refresh.
+            if (Boolean(form.refresh) || existing.hasExpiredProviderSession()) {
+                const fresh = await this.recreateSession(existing, callback)
 
-            return this.sessionResponse(refreshed, {
-                code: 200,
-                message: refreshed.providerSessionId === existing.providerSessionId
-                    ? 'Verification session already exists'
-                    : 'Verification session refreshed',
-            })
+                return this.sessionResponse(fresh, { code: 201, message: 'Verification session refreshed' })
+            }
+
+            return this.sessionResponse(existing, { code: 200, message: 'Verification session already exists' })
         }
 
         this.assertUnderAttemptCap(await this.stepVerifications(user.id, step))
@@ -94,7 +99,7 @@ export default class KycController extends BaseController {
     }
 
     /** PUT /me/kyc/sessions/:session — reconcile the provider's decision for a session. */
-    async reconcile () {
+    async reconcile() {
         const user = this.user()
         const verification = await KycVerification.query()
             .where({ userId: user.id, providerSessionId: String(this.params.session ?? '') })
@@ -107,9 +112,11 @@ export default class KycController extends BaseController {
                 .getSessionDecision(verification!.providerSessionId)
         } catch (error) {
             if (this.isSessionExpired(error)) {
-                const refreshed = await this.refreshProviderSession(verification!, this.callbackUrl(verification!.step))
+                // The provider session lapsed — drop it and hand back a fresh one so
+                // the widget can be reopened.
+                const fresh = await this.recreateSession(verification!, this.callbackUrl(verification!.step))
 
-                return this.sessionResponse(refreshed, { code: 200, message: 'Verification session refreshed' })
+                return this.sessionResponse(fresh, { code: 201, message: 'Verification session refreshed' })
             }
             throw error
         }
@@ -125,21 +132,32 @@ export default class KycController extends BaseController {
 
     // ── session helpers ────────────────────────────────────────────────────────
 
-    private async refreshIfExpired (verification: KycVerification, callback: string, force: boolean) {
-        if (!verification.canRefreshProviderSession()) return verification
-        if (!force && !verification.hasExpiredProviderSession()) return verification
-
-        return this.refreshProviderSession(verification, callback)
-    }
-
-    private async refreshProviderSession (verification: KycVerification, callback: string) {
+    /**
+     * Replace an expired (or force-refreshed) session: open a NEW provider session,
+     * then delete the stale verification and persist a fresh one. Delete-and-create
+     * (not update-in-place) keeps an expired token from lingering and means an
+     * expired session never counts as a spent attempt against the per-step cap.
+     * The new session is opened before the old row is removed, so a provider failure
+     * leaves the existing row intact.
+     */
+    private async recreateSession(verification: KycVerification, callback: string) {
+        const vendorData = verification.vendorData ?? this.user().id
         const session = await KycProviderManager.resolve(verification.provider as KycProviderName).createSession({
-            callback, step: verification.step, vendorData: verification.vendorData ?? this.user().id,
+            callback, step: verification.step, vendorData,
         })
-        await KycVerification.query().where({ id: verification.id })
-            .update(KycVerification.refreshPayload(verification, session, callback))
 
-        return KycVerification.query().where({ id: verification.id }).firstOrFail()
+        await KycVerification.query().where({ id: verification.id }).delete()
+
+        return KycVerification.query().create(
+            KycVerification.providerSessionPayload({
+                userId: verification.userId,
+                step: verification.step,
+                vendorData,
+                callback,
+                session,
+                activeProfileId: (verification.metadata?.activeProfileId as string | undefined) ?? this.activeProfileId(),
+            }),
+        )
     }
 
     /**
@@ -147,7 +165,7 @@ export default class KycController extends BaseController {
      * decision reconciles even without an inbound webhook (e.g. local dev). Throttled
      * per verification; skips the local provider (which reconciles via explicit PUT).
      */
-    private async reconcilePendingReviews (verifications: KycVerification[], user: User): Promise<KycVerification[]> {
+    private async reconcilePendingReviews(verifications: KycVerification[], user: User): Promise<KycVerification[]> {
         const pending = verifications.filter(v =>
             v.status === 'in_review' && Boolean(v.submittedAt) && !v.isLocalProvider()
             && Boolean(v.providerSessionId) && this.shouldPoll(v))
@@ -174,7 +192,7 @@ export default class KycController extends BaseController {
         return changed ? this.userVerifications(user.id) : verifications
     }
 
-    private shouldPoll (verification: KycVerification): boolean {
+    private shouldPoll(verification: KycVerification): boolean {
         const last = String(verification.metadata?.lastReviewPollAt ?? '')
         const lastTime = last ? new Date(last).getTime() : 0
         const cooldown = kycConfig<number>('kyc.review_poll_seconds', 5) * 1_000
@@ -182,7 +200,7 @@ export default class KycController extends BaseController {
         return !lastTime || Date.now() - lastTime >= cooldown
     }
 
-    private assertUnderAttemptCap (verifications: KycVerification[]): void {
+    private assertUnderAttemptCap(verifications: KycVerification[]): void {
         const cap = kycConfig<number>('kyc.max_attempts_per_step', 3)
         RequestException.abortIf(
             verifications.length >= cap,
@@ -191,7 +209,7 @@ export default class KycController extends BaseController {
         )
     }
 
-    private stepViews (verifications: KycVerification[]) {
+    private stepViews(verifications: KycVerification[]) {
         return STEPS.reduce((acc, step) => {
             const latest = verifications
                 .filter(v => v.step === step)
@@ -202,7 +220,7 @@ export default class KycController extends BaseController {
         }, {} as Record<KycVerificationStep, ReturnType<KycController['sessionView']> | null>)
     }
 
-    private sessionView (verification: KycVerification) {
+    private sessionView(verification: KycVerification) {
         const retryable = ['declined', 'abandoned', 'expired', 'failed'].includes(verification.status)
 
         return {
@@ -221,7 +239,7 @@ export default class KycController extends BaseController {
         }
     }
 
-    private sessionResponse (verification: KycVerification, meta: { code: number, message: string }) {
+    private sessionResponse(verification: KycVerification, meta: { code: number, message: string }) {
         // Set the HTTP status explicitly: a POST otherwise defaults to 201, but a
         // reused session must answer 200.
         return this.ctx.res.status(meta.code).json({
@@ -232,25 +250,25 @@ export default class KycController extends BaseController {
         })
     }
 
-    private async userVerifications (userId: string) {
+    private async userVerifications(userId: string) {
         return (await KycVerification.query().where({ userId }).get()).all()
     }
 
-    private async stepVerifications (userId: string, step: KycVerificationStep) {
+    private async stepVerifications(userId: string, step: KycVerificationStep) {
         return (await KycVerification.query().where({ userId, step }).get()).all()
     }
 
-    private providerForStep (step: KycVerificationStep): KycProviderName {
+    private providerForStep(step: KycVerificationStep): KycProviderName {
         return kycConfig<KycProviderName>(`kyc.${step}.provider`, KycProviderManager.defaultProvider())
     }
 
-    private callbackUrl (step: CreateKycSessionInput['step']) {
+    private callbackUrl(step: CreateKycSessionInput['step']) {
         const frontendUrl = String(config('app.frontend_url', config('app.url'))).replace(/\/$/, '')
 
         return `${frontendUrl}/settings/kyc/${step}`
     }
 
-    private isSessionExpired (error: unknown): boolean {
+    private isSessionExpired(error: unknown): boolean {
         return error instanceof KycProviderException && error.code === 'session_expired'
     }
 
@@ -260,7 +278,7 @@ export default class KycController extends BaseController {
      * The active profile's KYC view, with the person's Tier-1 identity carried in
      * (§8.w). Tier-2 extras (BVN, business address) stay whatever THIS profile has.
      */
-    private async personKycView (profile: Profile): Promise<AccountKyc> {
+    private async personKycView(profile: Profile): Promise<AccountKyc> {
         const own = await profile.kyc().first()
         if (own && own.tier >= 1) return this.view(own)
 
@@ -278,7 +296,7 @@ export default class KycController extends BaseController {
         }
     }
 
-    private view (kyc: KycProfile | null): AccountKyc {
+    private view(kyc: KycProfile | null): AccountKyc {
         if (!kyc) {
             return { tier: 0, status: 'unverified', submittedAt: null, verifiedAt: null, rejectionReason: null, bvn: null, businessAddress: null }
         }
@@ -294,14 +312,14 @@ export default class KycController extends BaseController {
         }
     }
 
-    private async profile (): Promise<Profile> {
+    private async profile(): Promise<Profile> {
         const profile = await this.user().profile().first() as Profile | null
         if (!profile) throw new RequestException('Set up your profile before verifying your identity.', 422)
 
         return profile
     }
 
-    private user (): User {
+    private user(): User {
         return this.ctx.req.user!
     }
 }
