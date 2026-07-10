@@ -28,6 +28,7 @@ const config = (_app: Express): MiddlewareConfig => {
       (req, res, next) => {
         const bypass =
           req.headers.origin?.includes('192.168') ||
+          req.headers.origin?.includes('127.0.0.1') ||
           req.headers.origin?.includes('localhost')
 
         return cors({
