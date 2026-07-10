@@ -72,7 +72,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
 
         // Avatar — profile resources render `avatarMedia.url` directly.
         if (profile && !profile.getAttribute('avatarMediaId')) {
-            const media = await seedAvatarMedia(user.id, faker.image.profile({ seed: user.id }))
+            const media = await seedAvatarMedia(user.id, faker.image.africanFashion({ seed: user.id }))
             await profile.fill({ avatarMediaId: media.id }).save()
         }
 

@@ -8,7 +8,7 @@ export const faker = { ...fakerEN_NG, image: pictwoImage() }
 export class AccessoryFactory extends ModelFactory<Accessory> {
     protected model = Accessory
 
-    protected definition (_sequence: number) {
+    protected definition(_sequence: number) {
         const name = faker.commerce.productName()
 
         return {
