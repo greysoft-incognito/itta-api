@@ -1,10 +1,10 @@
 import { Resource } from 'resora'
 
 export default class MediaResource extends Resource {
-    data () {
+    data() {
         return {
             id: this.id,
-            url: this.url,
+            url: this.resource.signedUrl(),
             mimeType: this.mimeType,
             byteSize: this.byteSize,
             checksum: this.checksum,

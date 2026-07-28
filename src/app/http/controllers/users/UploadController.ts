@@ -1,6 +1,5 @@
 import { BaseController } from '@controllers/BaseController'
 import { HttpContext } from 'clear-router/types/express'
-import { Media } from 'src/app/models/Media'
 import MediaResource from 'src/app/http/resources/MediaResource'
 import { Storage } from '@arkstack/filesystem'
 import type { User } from 'src/app/models/User'
@@ -22,20 +21,20 @@ interface UploadedFile {
  */
 export default class UploadController extends BaseController {
     /** Upload one image → persisted to disk → returns the stored Media (with `url`). */
-    async image ({ req }: HttpContext) {
+    async image({ req }: HttpContext) {
         const { file }: { file: UploadedFile } = await this.validate({
             file: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
         })
         const user = req.user as User
 
-        const disk = Storage.disk('public')
+        const disk = Storage.disk()
         const [url, objectKey] = await disk.saveFile(file, `uploads/${user.id}`)
         const checksum = createHash('sha256').update(file.buffer).digest('hex')
 
         try {
             const media = await user.media().create({
                 disk: disk.diskName,
-                objectKey,
+                objectKey: str(objectKey).after('uploads').prepend('uploads').toString(),
                 url,
                 mimeType: file.mimetype,
                 byteSize: file.size,
@@ -47,7 +46,7 @@ export default class UploadController extends BaseController {
                 variants: {},
             })
 
-            return new MediaResource(media as Media).additional({
+            return new MediaResource(media).additional({
                 status: 'success',
                 message: 'Uploaded successfully',
                 code: 201,

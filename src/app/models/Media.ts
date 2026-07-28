@@ -34,17 +34,21 @@ export class Media extends Model {
 
     protected static override dispatchesEvents = {
         deleting: class DeleteMedia {
-            async handle (model: Media) {
+            async handle(model: Media) {
                 await Storage.disk(model.disk).delete(model.objectKey)
             }
         },
     }
 
-    owner () {
+    owner() {
         return this.belongsTo(User, 'ownerId', 'id')
     }
 
-    attachments () {
+    attachments() {
         return this.hasMany(MediaAttachment, 'mediaId', 'id')
+    }
+
+    async signedUrl() {
+        return await Storage.disk(this.disk).getSignedUrl(this.objectKey)
     }
 }

@@ -14,14 +14,14 @@ interface UploadedFile {
 }
 
 export default class AvatarController extends BaseController {
-    async create ({ req }: HttpContext) {
+    async create({ req }: HttpContext) {
         const { avatar }: { avatar: UploadedFile } = await this.validate({
             avatar: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png', 'max:5120'],
         })
         const user = req.user!
         const profile = (await user.loadProfile()).getAttribute('profile')!
 
-        const disk = Storage.disk('public')
+        const disk = Storage.disk()
         const [url, objectKey] = await disk.saveFile(avatar, `avatars/${user.id}`)
         const checksum = createHash('sha256').update(avatar.buffer).digest('hex')
         const oldMedia = profile.getAttribute('avatarMedia') as Media | null
@@ -59,7 +59,7 @@ export default class AvatarController extends BaseController {
         }).response().setStatusCode(201)
     }
 
-    async destroy () {
+    async destroy() {
         const user = this.ctx.req.user as User
         const profile = (await user.loadProfile()).getAttribute('profile')!
         const media = profile.avatarMediaId

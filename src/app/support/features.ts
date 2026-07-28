@@ -38,19 +38,79 @@ export interface PlanFeatureBlueprint {
  * so the client never hard-codes the list). `audience` hints which plan kind a
  * feature is meant for; `label`/`description` seed the row when a key is picked.
  */
-export const FEATURE_CATALOG: { key: FeatureKey, label: string, description: string, audience: 'client' | 'tailor' }[] = [
-    { key: FEATURE_KEYS.PREMIUM_CATALOGS, label: 'Premium catalogs', description: 'See and request designs from premium-only catalogs.', audience: 'client' },
-    { key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS, label: 'Unlimited measurement profiles', description: 'Save as many bodies as you need.', audience: 'client' },
-    { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top tailors.', audience: 'client' },
-    { key: FEATURE_KEYS.REDUCED_FEES, label: 'Reduced marketplace fees', description: '0% platform fee on fabric orders.', audience: 'client' },
-    { key: FEATURE_KEYS.EXPANDED_WISHLIST, label: 'Expanded wishlist', description: 'Save unlimited designs across catalogs.', audience: 'client' },
-    { key: FEATURE_KEYS.BOOSTED_VISIBILITY, label: 'Boosted search visibility', description: 'Your profile ranks higher in client discovery.', audience: 'tailor' },
-    { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO tailors 3× more often.', audience: 'tailor' },
-    { key: FEATURE_KEYS.GATED_PORTFOLIO, label: 'Premium catalogs', description: 'Gate part of your portfolio behind Itta Plus.', audience: 'tailor' },
-    { key: FEATURE_KEYS.ADVANCED_ANALYTICS, label: 'Advanced analytics', description: 'See profile views, conversion and churn in one place.', audience: 'tailor' },
-    { key: FEATURE_KEYS.FEATURED_PLACEMENT, label: 'Featured placement', description: 'Periodic placement on the home carousel.', audience: 'tailor' },
-    { key: FEATURE_KEYS.UNLIMITED_BIDS, label: 'Unlimited bids', description: 'Bid on as many public posts as you want.', audience: 'tailor' },
-]
+export const FEATURE_CATALOG: {
+    key: FeatureKey,
+    label: string,
+    description: string,
+    audience: 'client' | 'tailor'
+}[] = [
+        {
+            key: FEATURE_KEYS.PREMIUM_CATALOGS,
+            label: 'Premium catalogs',
+            description: 'See and request designs from premium-only catalogs.',
+            audience: 'client'
+        },
+        {
+            key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS,
+            label: 'Unlimited measurement profiles',
+            description: 'Save as many bodies as you need.',
+            audience: 'client'
+        },
+        {
+            key: FEATURE_KEYS.PRIORITY_BIDS,
+            label: 'Priority in bid feeds',
+            description: 'Your sew posts get surfaced first to top tailors.',
+            audience: 'client'
+        },
+        {
+            key: FEATURE_KEYS.REDUCED_FEES,
+            label: 'Reduced marketplace fees',
+            description: '0% platform fee on fabric orders.',
+            audience: 'client'
+        },
+        {
+            key: FEATURE_KEYS.EXPANDED_WISHLIST,
+            label: 'Expanded wishlist',
+            description: 'Save unlimited designs across catalogs.',
+            audience: 'client'
+        },
+        {
+            key: FEATURE_KEYS.BOOSTED_VISIBILITY,
+            label: 'Boosted search visibility',
+            description: 'Your profile ranks higher in client discovery.',
+            audience: 'tailor'
+        },
+        {
+            key: FEATURE_KEYS.PRO_BADGE,
+            label: 'PRO badge',
+            description: 'Trust signal — clients pick PRO tailors 3× more often.',
+            audience: 'tailor'
+        },
+        {
+            key: FEATURE_KEYS.GATED_PORTFOLIO,
+            label: 'Premium catalogs',
+            description: 'Gate part of your portfolio behind Itta Plus.',
+            audience: 'tailor'
+        },
+        {
+            key: FEATURE_KEYS.ADVANCED_ANALYTICS,
+            label: 'Advanced analytics',
+            description: 'See profile views, conversion and churn in one place.',
+            audience: 'tailor'
+        },
+        {
+            key: FEATURE_KEYS.FEATURED_PLACEMENT,
+            label: 'Featured placement',
+            description: 'Periodic placement on the home carousel.',
+            audience: 'tailor'
+        },
+        {
+            key: FEATURE_KEYS.UNLIMITED_BIDS,
+            label: 'Unlimited bids',
+            description: 'Bid on as many public posts as you want.',
+            audience: 'tailor'
+        },
+    ]
 
 export interface PlanBlueprint {
     code: string
@@ -80,11 +140,31 @@ export const PLAN_BLUEPRINTS: PlanBlueprint[] = [
         interval: 'monthly',
         sortOrder: 1,
         features: [
-            { key: FEATURE_KEYS.PREMIUM_CATALOGS, label: 'Premium catalogs', description: 'See and request designs from premium-only catalogs.' },
-            { key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS, label: 'Unlimited measurement profiles', description: 'Save as many bodies as you need.' },
-            { key: FEATURE_KEYS.PRIORITY_BIDS, label: 'Priority in bid feeds', description: 'Your sew posts get surfaced first to top tailors.' },
-            { key: FEATURE_KEYS.REDUCED_FEES, label: 'Reduced marketplace fees', description: '0% platform fee on fabric orders.' },
-            { key: FEATURE_KEYS.EXPANDED_WISHLIST, label: 'Expanded wishlist', description: 'Save unlimited designs across catalogs.' },
+            {
+                key: FEATURE_KEYS.PREMIUM_CATALOGS,
+                label: 'Premium catalogs',
+                description: 'See and request designs from premium-only catalogs.'
+            },
+            {
+                key: FEATURE_KEYS.UNLIMITED_MEASUREMENTS,
+                label: 'Unlimited measurement profiles',
+                description: 'Save as many bodies as you need.'
+            },
+            {
+                key: FEATURE_KEYS.PRIORITY_BIDS,
+                label: 'Priority in bid feeds',
+                description: 'Your sew posts get surfaced first to top tailors.'
+            },
+            {
+                key: FEATURE_KEYS.REDUCED_FEES,
+                label: 'Reduced marketplace fees',
+                description: '0% platform fee on fabric orders.'
+            },
+            {
+                key: FEATURE_KEYS.EXPANDED_WISHLIST,
+                label: 'Expanded wishlist',
+                description: 'Save unlimited designs across catalogs.'
+            },
         ],
     },
     {
@@ -97,12 +177,36 @@ export const PLAN_BLUEPRINTS: PlanBlueprint[] = [
         interval: 'monthly',
         sortOrder: 2,
         features: [
-            { key: FEATURE_KEYS.BOOSTED_VISIBILITY, label: 'Boosted search visibility', description: 'Your profile ranks higher in client discovery.' },
-            { key: FEATURE_KEYS.PRO_BADGE, label: 'PRO badge', description: 'Trust signal — clients pick PRO tailors 3× more often.' },
-            { key: FEATURE_KEYS.GATED_PORTFOLIO, label: 'Premium catalogs', description: 'Gate part of your portfolio behind Itta Plus.' },
-            { key: FEATURE_KEYS.ADVANCED_ANALYTICS, label: 'Advanced analytics', description: 'See profile views, conversion and churn in one place.' },
-            { key: FEATURE_KEYS.FEATURED_PLACEMENT, label: 'Featured placement', description: 'Periodic placement on the home carousel.' },
-            { key: FEATURE_KEYS.UNLIMITED_BIDS, label: 'Unlimited bids', description: 'Bid on as many public posts as you want.' },
+            {
+                key: FEATURE_KEYS.BOOSTED_VISIBILITY,
+                label: 'Boosted search visibility',
+                description: 'Your profile ranks higher in client discovery.'
+            },
+            {
+                key: FEATURE_KEYS.PRO_BADGE,
+                label: 'PRO badge',
+                description: 'Trust signal — clients pick PRO tailors 3× more often.'
+            },
+            {
+                key: FEATURE_KEYS.GATED_PORTFOLIO,
+                label: 'Premium catalogs',
+                description: 'Gate part of your portfolio behind Itta Plus.'
+            },
+            {
+                key: FEATURE_KEYS.ADVANCED_ANALYTICS,
+                label: 'Advanced analytics',
+                description: 'See profile views, conversion and churn in one place.'
+            },
+            {
+                key: FEATURE_KEYS.FEATURED_PLACEMENT,
+                label: 'Featured placement',
+                description: 'Periodic placement on the home carousel.'
+            },
+            {
+                key: FEATURE_KEYS.UNLIMITED_BIDS,
+                label: 'Unlimited bids',
+                description: 'Bid on as many public posts as you want.'
+            },
         ],
     },
 ]
@@ -111,7 +215,7 @@ export const PLAN_BLUEPRINTS: PlanBlueprint[] = [
 export const DEFAULT_PLAN_FEATURES: Record<string, FeatureKey[]> =
     Object.fromEntries(PLAN_BLUEPRINTS.map(plan => [plan.entitlementPlan, plan.features.map(feature => feature.key)]))
 
-const collect = <T> (value: unknown): T[] => (value as { all?(): T[] } | null)?.all?.() ?? []
+const collect = <T>(value: unknown): T[] => (value as { all?(): T[] } | null)?.all?.() ?? []
 
 /**
  * The feature keys a user currently holds: the union of the (included) features of
@@ -119,7 +223,7 @@ const collect = <T> (value: unknown): T[] => (value as { all?(): T[] } | null)?.
  * back to {@link DEFAULT_PLAN_FEATURES}, so admin-granted entitlements still confer
  * capabilities without a seeded catalogue.
  */
-export async function featureKeysForUser (userId?: string): Promise<Set<string>> {
+export async function featureKeysForUser(userId?: string): Promise<Set<string>> {
     const keys = new Set<string>()
     if (!userId) return keys
 
@@ -130,13 +234,14 @@ export async function featureKeysForUser (userId?: string): Promise<Set<string>>
     )
     if (activePlans.size === 0) return keys
 
-    const plans = (await Plan.query()
+    const plans = await Plan.query()
         .whereIn('entitlementPlan', [...activePlans])
         .where({ status: 'active' })
         .with('features')
-        .get()).all()
+        .get()
 
     const covered = new Set<EntitlementPlan>()
+
     for (const plan of plans) {
         covered.add(plan.entitlementPlan)
         for (const feature of collect<PlanFeature>(plan.getAttribute('features'))) {
@@ -152,8 +257,17 @@ export async function featureKeysForUser (userId?: string): Promise<Set<string>>
     return keys
 }
 
-/** Whether a user currently holds a given premium feature flag. */
-export async function hasFeature (userId: string | undefined, key: FeatureKey): Promise<boolean> {
+/** 
+ * Whether a user currently holds a given premium feature flag.
+ * 
+ * @param userId 
+ * @param key 
+ * @returns 
+ */
+export async function hasFeature(
+    userId: string | undefined,
+    key: FeatureKey
+): Promise<boolean> {
     return (await featureKeysForUser(userId)).has(key)
 }
 
@@ -162,7 +276,7 @@ export async function hasFeature (userId: string | undefined, key: FeatureKey): 
  * (idempotent — plans matched by `code`, features by plan + key). Seeds the
  * data-driven plans without clobbering admin edits to other fields.
  */
-export async function syncPlanCatalog (): Promise<void> {
+export async function syncPlanCatalog(): Promise<void> {
     for (const blueprint of PLAN_BLUEPRINTS) {
         const plan = await Plan.query().firstOrCreate(
             { code: blueprint.code },
