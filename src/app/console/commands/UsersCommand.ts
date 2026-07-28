@@ -1,20 +1,28 @@
-import { Hash, Logger } from '@arkstack/common'
+import * as dayjsModule from 'dayjs'
+
+import { Hash, Logger, interopDefault } from '@arkstack/common'
 
 import { Command } from '@h3ravel/musket'
 import { KycProfile } from 'src/app/models/KycProfile'
 import { PersonalAccessToken } from 'src/app/models/PersonalAccessToken'
+import { QueryBuilder } from 'arkormx'
+import { Role } from 'src/app/models/Role'
 import { SendNotification } from 'src/app/jobs'
 import { User } from 'src/app/models/User'
+import { UserRole } from 'src/app/models/UserRole'
 import { UserTwoFactor } from 'src/app/models/UserTwoFactor'
-import dayjs from 'dayjs'
 import { perPage } from '@arkstack/common'
+import { syncPlanCatalog } from 'src/app/support/features'
+import { syncRbacCatalog } from 'src/app/support/permissions'
+
+const dayjs = interopDefault(dayjsModule)
 
 export class UsersCommand extends Command {
     signature = `users
         {userId? : The ID of the user to manage, will prompt if not provided)}
         {--p|perPage=20 : Number of users to show per page when prompting.}
         {--s|search? : Search term for filtering users.}
-        {--a|accountType? : Filter users by account type.}
+        {--r|role? : Filter users by account type. [user,admin]}
     `
 
     description = 'Manage users through an interactive prompt'
@@ -22,7 +30,7 @@ export class UsersCommand extends Command {
     async handle() {
         let userId: string | undefined = this.argument('userId')
         const search = this.option('search')
-        const accountType = this.option('accountType')
+        const role = this.option('role')
 
         if (!userId) {
             let page = 1
@@ -32,7 +40,7 @@ export class UsersCommand extends Command {
                     page,
                     perPage(this.options()),
                     search,
-                    accountType
+                    role
                 )
 
                 const choices = data.data.all().map((user) => ({
@@ -87,6 +95,7 @@ export class UsersCommand extends Command {
         if (userId) {
             const user = await User
                 .query()
+                .with(['roles', 'permissionOverrides'])
                 .where({ [userId.includes('@') ? 'email' : 'id']: userId })
                 .firstOrFail()
 
@@ -96,6 +105,7 @@ export class UsersCommand extends Command {
                 { name: 'Edit', value: 'edit' },
                 { name: 'Send Notification', value: 'notify' },
                 { name: 'Delete User', value: 'delete' },
+                { name: 'Grant Super Admin', value: 'superadmin' },
                 { name: 'KYC', value: 'kyc' },
                 { name: Logger.log('✖ Exit', 'red', false), value: 'exit' },
             ])
@@ -116,26 +126,41 @@ export class UsersCommand extends Command {
                 process.exit(0)
             } else if (action === 'edit') {
                 await this.editUser(user)
+            } else if (action === 'superadmin') {
+                await syncRbacCatalog()
+                await syncPlanCatalog()
+                const role = await Role.query().where({ key: 'superadmin' }).first()
+                if (role) {
+                    await UserRole.query().firstOrCreate(
+                        { userId: user.id, roleId: role.id },
+                        { userId: user.id, roleId: role.id },
+                    )
+                    this.success(`Super admin role has been granted to ${user.getAttribute('name')}`)
+                } else {
+                    this.error('Super admin role does not exist')
+                }
             } else if (action === 'kyc') {
                 await this.kyc(user)
             }
         }
     }
 
-    async fetchUsers(page = 1, perPage = 20, search?: string, accountType?: string) {
+    async fetchUsers(page = 1, perPage = 20, search?: string, role?: string) {
         const data = await User.query()
             .when(search, e => e.whereRaw(`
                     LOWER("firstname") LIKE ? OR
                     LOWER("lastname") LIKE ? OR
                     CONCAT_WS(' ', LOWER("firstname"), LOWER("lastname")) LIKE ?
                 `, Array(3).fill(`%${String(search).toLowerCase()}%`)))
-            .when(accountType, e => e.where({ accountType }))
+            .when(role === 'admin', q => q.where((e: QueryBuilder<User>) => {
+                e.having('rolesExists', true).orHaving('permissionOverridesExists', true)
+            }))
+            .withExists(['roles', 'permissionOverrides'])
             .select({
                 id: true,
                 firstName: true,
                 lastName: true,
             }).paginate(perPage, page)
-
         if (data.meta.total < 1) {
             Logger.error('No users found.', true)
         }
@@ -190,6 +215,7 @@ export class UsersCommand extends Command {
             ['Name', String(user.name)],
             ['Email', String(user.email)],
             ['Phone', String(user.phone || 'N/A')],
+            ['Is Admin', user.getAttribute('roles') || user.getAttribute('permissionOverrides') ? 'Yes' : 'No'],
             ['Avatar URL', String(user.getAttribute('avatarUrl') || 'N/A')],
             ['Two-Factor Method', String(twoFa?.method || 'N/A')],
             ['Two-Factor Enabled At', twoFa?.enabledAt ? dayjs(twoFa.enabledAt).format('YYYY-MM-DD h:MM A') : 'N/A'],
