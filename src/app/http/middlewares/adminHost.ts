@@ -4,18 +4,32 @@ import { RequestException } from '@arkstack/common'
 
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
 
+const hostname = (value?: string) => {
+    if (!value) return undefined
+
+    try {
+        return new URL(value).hostname.toLowerCase()
+    } catch {
+        return undefined
+    }
+}
+
 /**
- * Gate the admin surface to localhost or a configured `ADMIN_HOST` subdomain.
- * Any other host gets a 404 — not a 403 — so the surface isn't discoverable from
- * the public app. Applied before the permission check (host first, then ability).
+ * Gate the admin surface to localhost or a configured `ADMIN_HOST`.
+ *
+ * In production the SPA and API can live on different hosts, so browser requests
+ * must be checked against their Origin rather than the API request's Host header.
+ * Requests without an Origin (tests/server-to-server) retain the direct-host check.
+ * Any other host gets a 404 so the surface isn't discoverable from the public app.
  */
 export const adminHost = () => {
     return (req: Request, _res: Response, next: NextFunction) => {
-        const host = String(req.headers.host ?? '').split(':')[0].toLowerCase()
-
         const configured = process.env.ADMIN_HOST?.toLowerCase()
+        const originHost = hostname(req.get('origin'))
+        const requestHost = String(req.headers.host ?? '').split(':')[0].toLowerCase()
+        const candidate = originHost ?? requestHost
 
-        if (LOCAL.has(host) || (configured && host === configured)) return next()
+        if (LOCAL.has(candidate) || (configured && candidate === configured)) return next()
 
         next(new RequestException('Not found', 404))
     }

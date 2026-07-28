@@ -75,6 +75,20 @@ describe('Admin RBAC + host gate HTTP', () => {
         delete process.env.ADMIN_HOST
     })
 
+    it('honours the admin SPA origin when the API uses a separate host', async () => {
+        process.env.ADMIN_HOST = 'admin.itta.test'
+        const admin = await makeUser('admin')
+
+        const ok = await probe(admin.token, 'api.itta.test')
+            .set('Origin', 'https://admin.itta.test')
+        expect(ok.status, ok.text).toBe(200)
+
+        const bad = await probe(admin.token, 'api.itta.test')
+            .set('Origin', 'https://shop.itta.test')
+        expect(bad.status).toBe(404)
+        delete process.env.ADMIN_HOST
+    })
+
     it('denies a regular user with no admin roles or permissions', async () => {
         const user = await makeUser('client')
         const res = await probe(user.token)
