@@ -62,7 +62,7 @@ export default class RiderController extends BaseController {
     const offers = await Shipment.query()
       .where({ status: 'unassigned' })
       .when(Boolean(cityKey(rider.city)), (q) => q.where({ city: cityKey(rider.city) }))
-      .with('events')
+      .with(['events', 'fashionId'])
       // Oldest first: a run that has waited longest is offered first.
       .orderBy([{ requestedAt: 'asc' }, { id: 'asc' }])
       .paginate(perPage(this.query))
@@ -81,7 +81,9 @@ export default class RiderController extends BaseController {
       return { status: 'success', message: 'No active run', code: 200, data: null }
     }
 
-    const shipment = await Shipment.query().with('events').findOrFail(rider.activeShipmentId)
+    const shipment = await Shipment.query()
+      .with(['events', 'fashionId'])
+      .findOrFail(rider.activeShipmentId)
 
     return new ShipmentResource(shipment).additional({
       status: 'success',
@@ -97,7 +99,7 @@ export default class RiderController extends BaseController {
     const runs = await Shipment.query()
       .where({ riderId: rider.id })
       .whereIn('status', ['delivered', 'failed', 'cancelled'])
-      .with('events')
+      .with(['events', 'fashionId'])
       .orderBy([{ deliveredAt: 'desc' }, { id: 'desc' }])
       .paginate(perPage(this.query))
 

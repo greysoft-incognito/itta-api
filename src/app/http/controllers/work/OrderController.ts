@@ -17,10 +17,14 @@ import { QueryBuilder } from 'arkormx'
 import { RequestException } from '@arkstack/common'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { awardGamification } from 'src/app/support/gamification/award'
+import { createGarmentShipment } from 'src/app/support/create-shipment'
 import { milestoneLabel } from 'src/app/support/orders'
 import { orderParticipantUserIds } from 'src/app/support/order-participants'
 import { perPage } from '@arkstack/common'
 import { recomputeProviderReliability } from 'src/app/support/reliability'
+
+/** Sewing complete: the garment exists and can be collected. */
+const SEWING_STAGE = 'sewing-in-progress'
 
 /**
  * OrderController
@@ -139,6 +143,12 @@ export default class OrderController extends BaseController {
         ownerId: this.ctx.req.user!.id,
       })
       await this.emitMilestoneEvents(order, String(data.stage), milestone.id)
+
+      // §8.z: the garment is ready once sewing completes, so its delivery run is
+      // created here — as a DRAFT. It is not offered to riders until the tailor
+      // calls request-pickup, because the record exists before the item is
+      // physically in a bag by the door.
+      if (data.stage === SEWING_STAGE) await createGarmentShipment(order)
     }
 
     return this.respond(await this.loadOrder(order), 'Milestone updated')

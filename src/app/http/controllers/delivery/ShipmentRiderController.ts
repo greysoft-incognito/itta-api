@@ -178,7 +178,7 @@ export default class ShipmentRiderController extends BaseController {
   }
 
   private async respond(shipment: Shipment, message: string) {
-    await shipment.load('events')
+    await shipment.load(['events', 'fashionId'])
 
     return new ShipmentResource(shipment).additional({
       status: 'success',
