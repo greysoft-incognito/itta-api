@@ -36,14 +36,14 @@ export class SendNotification extends Job {
     tries = 3
     backoff = 30
 
-    constructor (public payload: SendNotificationPayload) {
+    constructor(public payload: SendNotificationPayload) {
         super()
     }
 
     /**
      * Execute the job.
      */
-    async handle () {
+    async handle() {
         const { channel, recipient, template, subject, view, data } = this.payload
 
         if (channel === 'sms') {
@@ -65,12 +65,12 @@ export class SendNotification extends Job {
      * Runs once every retry is exhausted. Log and move on — the triggering
      * request has long since completed, so there's nothing to fail back to.
      */
-    async failed (error: unknown) {
+    async failed(error: unknown) {
         const message = error instanceof Error ? error.message : String(error)
         Logger.error(
             `Notification delivery failed after ${this.tries} attempts ` +
             `(${this.payload.channel} → ${this.payload.recipient}): ${message}`,
-            error as never,
+            false,
         )
     }
 }

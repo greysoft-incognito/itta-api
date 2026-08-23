@@ -17,7 +17,7 @@ export default class RegisteredUserController extends BaseController {
      * @param req 
      * @param res 
      */
-    async create () {
+    async create() {
         const data = await this.validate({
             name: ['nullable', 'required_without_all:firstname,lastname', 'string', 'min:2'],
             firstname: ['nullable', 'required_without:name', 'string', 'min:2'],
@@ -54,14 +54,14 @@ export default class RegisteredUserController extends BaseController {
         try {
             await QuickActions.initVerify(user as never, 'email')
         } catch (error: any) {
-            Logger.error('Unable to queue registration verification notification: ' + error.message, error)
+            Logger.error('Unable to queue registration verification notification: ' + error.message, false)
         }
 
         if (data.referralCode) {
             try {
                 await attributeReferral(user, String(data.referralCode))
             } catch (error: any) {
-                Logger.error('Unable to attribute referral: ' + error.message, error)
+                Logger.error('Unable to attribute referral: ' + error.message, false)
             }
         }
 
