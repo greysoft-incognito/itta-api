@@ -13,6 +13,10 @@ export default class AddressResource extends Resource {
             state: this.state,
             country: this.country ?? 'NG',
             postalCode: this.postalCode ?? null,
+            // Optional rider-routing coordinates (§8.z) — a bonus that upgrades a
+            // delivery quote from zone to geo banding, never a requirement.
+            lat: this.lat ?? null,
+            lng: this.lng ?? null,
             isDefault: Boolean(this.isDefault),
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,

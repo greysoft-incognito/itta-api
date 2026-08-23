@@ -87,6 +87,11 @@ export default class AddressController extends BaseController {
             state: [rule, 'string'],
             country: ['nullable', 'string'],
             postalCode: ['nullable', 'string'],
+            // Rider-routing coordinates (§8.z). Optional by design — Nigerian
+            // addresses are frequently descriptive, so a run must stay quotable
+            // and workable from the text address + phone alone.
+            lat: ['nullable', 'numeric'],
+            lng: ['nullable', 'numeric'],
             isDefault: ['nullable', 'boolean'],
         })
     }
