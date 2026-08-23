@@ -4,7 +4,9 @@ export default class MediaResource extends Resource {
     data() {
         return {
             id: this.id,
-            url: this.resource.signedUrl(),
+            // `signedUrl()` is a Media model method; resources built over a plain
+            // object (unit tests, assembled payloads) fall back to the stored URL.
+            url: typeof this.resource.signedUrl === 'function' ? this.resource.signedUrl() : this.url,
             mimeType: this.mimeType,
             byteSize: this.byteSize,
             checksum: this.checksum,

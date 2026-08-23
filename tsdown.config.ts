@@ -1,9 +1,8 @@
-import { nodeEnv, outputDir } from '@arkstack/common'
+import { devServer, nodeEnv, outputDir } from '@arkstack/common'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 import { defineConfig } from 'tsdown'
 import path from 'node:path'
-import run from '@rollup/plugin-run'
 
 const env = nodeEnv()
 const dist = path.relative(process.cwd(), outputDir())
@@ -24,28 +23,24 @@ export default defineConfig([
     deps: {
       skipNodeModulesBundle: true,
     },
+    copy: [{ from: 'src/resources', to: dist }],
     watch: env === 'dev' && process.env.CLI_BUILD !== 'true' ? ['.env', '.env.*', 'src', 'tsconfig.json', '*.config.js', '*.config.ts'] : false,
-    plugins:
-      env === 'dev' && process.env.CLI_BUILD !== 'true'
-        ? [
-          run({
-            env: Object.assign({}, process.env, {
-              NODE_ENV: env,
-            }),
-            execArgv: ['-r', 'source-map-support/register'],
-            allowRestarts: true,
-            input: path.join(process.cwd(), 'src/server.ts'),
-          })
-        ]
-        : [
-        ],
+    plugins: [
+      devServer({
+        env: Object.assign({}, process.env, {
+          NODE_ENV: env,
+        }),
+        execArgv: ['-r', 'source-map-support/register'],
+        input: path.join(process.cwd(), 'src/server.ts'),
+      })
+    ],
     outExtensions: (e) => {
       return {
         js: e.format === 'es' ? '.js' : '.cjs',
         dts: '.d.ts',
       }
     },
-    hooks (e) {
+    hooks(e) {
       e.hook('build:done', async (e) => {
         for (let i = 0; i < e.chunks.length; i++) {
           const chunk = e.chunks[i]

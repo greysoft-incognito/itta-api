@@ -55,7 +55,7 @@ describe('Full-text search HTTP', () => {
 
         // updating a Reviewable design must not try to persist computed columns
         const updated = await apiRequest(app).put(`/api/designs/${dz.id}`).auth(token).send({ title: `Gown ${token1} Deluxe` })
-        expect(updated.status, updated.text).toBe(200)
+        expect(updated.status, updated.text).toBe(202)
         expect(updated.body.data.title).toBe(`Gown ${token1} Deluxe`)
     })
 

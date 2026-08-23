@@ -2,6 +2,7 @@ import { BaseController } from '@controllers/BaseController'
 import { HttpContext } from 'clear-router/types/express'
 import MediaResource from 'src/app/http/resources/MediaResource'
 import { Storage } from '@arkstack/filesystem'
+import { storageKeyFor } from 'src/app/support/media'
 import type { User } from 'src/app/models/User'
 import { createHash } from 'node:crypto'
 
@@ -28,13 +29,15 @@ export default class UploadController extends BaseController {
         const user = req.user as User
 
         const disk = Storage.disk()
-        const [url, objectKey] = await disk.saveFile(file, `uploads/${user.id}`)
+        const directory = `uploads/${user.id}`
+        const [url, savedKey] = await disk.saveFile(file, directory)
+        const objectKey = storageKeyFor(directory, savedKey)
         const checksum = createHash('sha256').update(file.buffer).digest('hex')
 
         try {
             const media = await user.media().create({
                 disk: disk.diskName,
-                objectKey: str(objectKey).after('uploads').prepend('uploads').toString(),
+                objectKey,
                 url,
                 mimeType: file.mimetype,
                 byteSize: file.size,

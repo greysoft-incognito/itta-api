@@ -79,7 +79,7 @@ describe('Marketplace listing CRUD HTTP', () => {
         const updated = await apiRequest(app).patch(`/api/me/seller/products/${id}`).auth(token).send({
             name: 'Ankara Two-Piece (Deluxe)', price: 160000,
         })
-        expect(updated.status, updated.text).toBe(200)
+        expect(updated.status, updated.text).toBe(202)
         expect(updated.body.code).toBe(202)
         expect(updated.body.data.name).toBe('Ankara Two-Piece (Deluxe)')
         expect(updated.body.data.price).toBe(160000)

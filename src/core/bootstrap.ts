@@ -1,6 +1,9 @@
 import '@arkstack/database/setup'
 import '@arkstack/http/setup'
 import '@arkstack/jobs/setup'
+// Must follow the setup imports above: it mirrors the plugins they register
+// on `CoreRouter` onto the Express router that serves requests.
+import './route-binding'
 
 import * as express from 'express'
 

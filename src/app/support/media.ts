@@ -5,6 +5,21 @@ import { Storage } from '@arkstack/filesystem'
 /** Uploads not attached to anything within this window are swept. */
 const PENDING_TTL_MS = 24 * 60 * 60 * 1000
 
+/**
+ * The storage key for a file `Storage.saveFile()` just wrote.
+ *
+ * `saveFile` returns `[url, key]`, but on every non-local driver (s3, gcs, ftp)
+ * the "key" is the public URL, not a key the disk can address — passing it back
+ * to `delete`/`getSignedUrl` throws ("has unallowed characters"). Rebuild the
+ * real key from the directory we uploaded into plus the generated file name, so
+ * media rows carry a key that works on any disk.
+ */
+export function storageKeyFor (directory: string, savedKey: string): string {
+    const name = savedKey.split('?')[0].split('/').filter(Boolean).pop() ?? savedKey
+
+    return `${directory.replace(/^\/+|\/+$/g, '')}/${name}`
+}
+
 /** Build a media's public URL fresh from its disk + objectKey (host-agnostic). */
 export async function resolveMediaUrl (media: Media): Promise<string> {
     return Storage.disk(media.disk).getUrl(media.objectKey)

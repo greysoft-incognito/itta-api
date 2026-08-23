@@ -3,6 +3,7 @@ import { HttpContext } from 'clear-router/types/express'
 import { Media } from 'src/app/models/Media'
 import MediaResource from 'src/app/http/resources/MediaResource'
 import { Storage } from '@arkstack/filesystem'
+import { storageKeyFor } from 'src/app/support/media'
 import type { User } from 'src/app/models/User'
 import { createHash } from 'node:crypto'
 
@@ -22,7 +23,9 @@ export default class AvatarController extends BaseController {
         const profile = (await user.loadProfile()).getAttribute('profile')!
 
         const disk = Storage.disk()
-        const [url, objectKey] = await disk.saveFile(avatar, `avatars/${user.id}`)
+        const directory = `avatars/${user.id}`
+        const [url, savedKey] = await disk.saveFile(avatar, directory)
+        const objectKey = storageKeyFor(directory, savedKey)
         const checksum = createHash('sha256').update(avatar.buffer).digest('hex')
         const oldMedia = profile.getAttribute('avatarMedia') as Media | null
 

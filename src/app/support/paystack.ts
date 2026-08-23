@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { Paystack } from 'paystack-sdk'
+import Paystack from 'paystack-sdk'
 import { RequestException } from '@arkstack/common'
 
 /**

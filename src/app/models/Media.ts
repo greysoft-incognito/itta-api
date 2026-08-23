@@ -3,6 +3,7 @@ import { User } from './User'
 import { MediaAttachment } from './MediaAttachment'
 import { MediaFactory } from 'src/database/factories/MediaFactory'
 import { KnownDisks, Storage } from '@arkstack/filesystem'
+import { Logger } from '@arkstack/common'
 
 export class Media extends Model {
     declare id: string
@@ -35,7 +36,15 @@ export class Media extends Model {
     protected static override dispatchesEvents = {
         deleting: class DeleteMedia {
             async handle(model: Media) {
-                await Storage.disk(model.disk).delete(model.objectKey)
+                // The row goes either way: a file that is already gone, or a
+                // legacy `objectKey` holding a public URL the disk can't
+                // address, must not abort the delete — the media sweep walks
+                // rows in a loop and one bad key would stall the whole GC.
+                try {
+                    await Storage.disk(model.disk).delete(model.objectKey)
+                } catch (error) {
+                    Logger.warn(`Unable to delete media object "${model.objectKey}": ${(error as Error).message}`)
+                }
             }
         },
     }
