@@ -41,6 +41,8 @@ export class SewRequest extends use(HasFashionId, Model) {
     declare targetGender?: string | null
     declare closedAt: Date | null
     declare acceptedBidId?: string | null
+    /** The order the accepted bid produced (§8.x); null until awarded. */
+    declare orderId?: string | null
     declare takenDownAt: Date | null
     declare createdAt: Date
     declare updatedAt: Date
@@ -55,6 +57,7 @@ export class SewRequest extends use(HasFashionId, Model) {
         targetGender: 'target_gender',
         closedAt: 'closed_at',
         acceptedBidId: 'accepted_bid_id',
+        orderId: 'order_id',
         takenDownAt: 'taken_down_at',
     }
 

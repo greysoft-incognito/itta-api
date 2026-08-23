@@ -63,6 +63,12 @@ export class Rental extends Model {
     declare damageClaim?: RentalDamageClaim | null
     declare damageDispute?: RentalDamageDispute | null
     declare disputeId?: string | null
+    /**
+     * The renter's round-trip delivery charge (§8.z), covering both the
+     * `rental-out` and `rental-return` runs. NOT part of `deposit` — a deposit
+     * is refundable and this never is.
+     */
+    declare deliveryFee?: number | null
     declare createdAt: Date
     declare updatedAt: Date
 
@@ -83,10 +89,12 @@ export class Rental extends Model {
         damageClaim: 'damage_claim',
         damageDispute: 'damage_dispute',
         disputeId: 'dispute_id',
+        deliveryFee: 'delivery_fee',
     }
 
     protected override casts: CastMap = {
         rentalFee: MoneyCast,
+        deliveryFee: MoneyCast,
         deposit: MoneyCast,
         total: MoneyCast,
         itemSnapshot: 'json',

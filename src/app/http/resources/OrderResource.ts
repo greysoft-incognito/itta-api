@@ -39,6 +39,10 @@ export default class OrderResource extends Resource {
             originalPromisedDate: this.originalPromisedDate ?? null,
             hardStopDate: hardStop,
             deliveredDate: delivered,
+            // Locked at bid acceptance; null when the client had no address yet.
+            deliveryAddressId: this.deliveryAddressId ?? null,
+            deliveryAddress: this.deliveryAddress ?? null,
+            deliveryFee: this.deliveryFee ?? null,
             deadlineState: hardStop ? deadlineState(hardStop, delivered) : null,
             extensions: extensions.map(extension => this.extensionData(extension)),
             createdAt: this.createdAt,

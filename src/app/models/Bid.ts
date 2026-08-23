@@ -30,6 +30,12 @@ export class Bid extends use(HasFashionId, Model) {
     declare message?: string | null
     declare viewedByClient: boolean
     declare status: BidStatus
+    /**
+     * The order this bid produced once accepted (§8.x). Stamped inside the
+     * acceptance transaction so the awarded post links straight to its order
+     * instead of dropping the user on /orders to hunt for it.
+     */
+    declare orderId?: string | null
     declare createdAt: Date
     declare updatedAt: Date
 
@@ -44,6 +50,7 @@ export class Bid extends use(HasFashionId, Model) {
         portfolioSampleSwatches: 'portfolio_sample_swatches',
         estimatedDays: 'estimated_days',
         viewedByClient: 'viewed_by_client',
+        orderId: 'order_id',
     }
 
     protected override casts: CastMap = {

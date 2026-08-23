@@ -24,6 +24,8 @@ export default class BidResource extends Resource {
             portfolioSampleSwatches: this.portfolioSampleSwatches ?? [],
             viewedByClient: Boolean(this.viewedByClient),
             status: this.status,
+            // §8.x: set once this bid is accepted; null otherwise.
+            orderId: this.orderId ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,
         }

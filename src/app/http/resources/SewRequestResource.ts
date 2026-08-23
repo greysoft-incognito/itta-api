@@ -37,6 +37,9 @@ export default class SewRequestResource extends Resource {
             status: this.status,
             state: acceptedBidId ? 'awarded' : (this.status ?? 'open'),
             acceptedBidId,
+            // §8.x: the order the accepted bid produced, so an awarded post links
+            // straight to it instead of dropping the user on /orders to hunt.
+            orderId: this.orderId ?? null,
             closedAt: this.closedAt ?? null,
             createdAt: this.createdAt,
             updatedAt: this.updatedAt,

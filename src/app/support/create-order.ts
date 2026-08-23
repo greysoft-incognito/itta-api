@@ -14,6 +14,14 @@ export interface CreateOrderInput {
     hardStopDate?: string | null
     postId?: string | null
     selectedBidId?: string | null
+    /**
+     * Delivery, quoted and locked at acceptance (§8.z). All three are nullable:
+     * a client may not have an address yet, and acceptance — the app's primary
+     * conversion — must not fail for want of one.
+     */
+    deliveryAddressId?: string | null
+    deliveryAddress?: Record<string, unknown> | null
+    deliveryFee?: number | null
 }
 
 /**
@@ -47,6 +55,9 @@ export async function createOrder (input: CreateOrderInput): Promise<Job> {
         hardStopDate,
         progress: 0,
         progressUpdates: [],
+        deliveryAddressId: input.deliveryAddressId ?? null,
+        deliveryAddress: input.deliveryAddress ?? null,
+        deliveryFee: input.deliveryFee ?? null,
     }).save()
 
     let position = 0

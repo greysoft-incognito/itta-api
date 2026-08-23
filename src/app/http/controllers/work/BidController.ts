@@ -11,6 +11,9 @@ import OrderResource from 'src/app/http/resources/OrderResource'
 import { RequestException } from '@arkstack/common'
 import { SewRequest } from '@app/models/SewRequest'
 import { User } from '@app/models/User'
+import { Address } from '@app/models/Address'
+import AddressResource from 'src/app/http/resources/AddressResource'
+import { cityKey, pricingForCity, quoteDelivery } from 'src/app/support/delivery-pricing'
 import { createOrder } from 'src/app/support/create-order'
 import { hasPro } from 'src/app/support/entitlements'
 import { notify, recordActivity } from 'src/app/support/events'
@@ -22,6 +25,13 @@ import { notify, recordActivity } from 'src/app/support/events'
  * winning bid into an order. Only domain-safe commands are exposed — there is no
  * unrestricted bid CRUD.
  */
+/** What acceptance locked in for the garment-to-client run. */
+interface AcceptedDelivery {
+    addressId: string | null
+    snapshot: Record<string, unknown> | null
+    fee: number | null
+}
+
 export default class BidController extends BaseController {
     /**
      * List bids on a post. The post owner sees every bid; a tailor sees only
@@ -175,7 +185,13 @@ export default class BidController extends BaseController {
     async accept () {
         const bid = await this.resolveBid()
         const post = await this.assertPostOwner(bid)
-        const { hardStopDate } = await this.validate({ hardStopDate: ['nullable', 'string'] })
+        const { hardStopDate, deliveryAddressId } = await this.validate({
+            hardStopDate: ['nullable', 'string'],
+            // §8.z: a sew order has no delivery address anywhere else, and the
+            // client is already being interrupted by the hard-stop sheet, so
+            // acceptance is where it costs one field to collect.
+            deliveryAddressId: ['nullable', 'string'],
+        })
         await bid.load('fashionId')
 
         // Idempotent: already accepted → return the existing bid + order.
@@ -185,15 +201,27 @@ export default class BidController extends BaseController {
             return this.acceptResponse(bid, existing)
         }
 
+        // Quote-and-LOCK: the client sees one delivery figure at the moment they
+        // commit and that is the figure charged. Quoted before the transaction
+        // so a pricing lookup can never hold the acceptance open.
+        const delivery = await this.quoteDelivery(post, bid, deliveryAddressId ? String(deliveryAddressId) : null)
+
         const job = await Bid.transaction(async () => {
             const accepted = await Bid.query().where({ postId: post.id, status: 'accepted' }).first()
             if (accepted) throw new RequestException('Another bid on this post has already been accepted', 422)
 
-            await bid.fill({ status: 'accepted', viewedByClient: true }).save()
             await this.declineSiblings(post.id, bid.id)
-            await post.fill({ status: 'closed', closedAt: new Date(), acceptedBidId: bid.id }).save()
 
-            return this.createOrder(post, bid, hardStopDate ? String(hardStopDate) : null)
+            const order = await this.createOrder(post, bid, hardStopDate ? String(hardStopDate) : null, delivery)
+
+            // §8.x: stamp the produced order on both the bid and the post so the
+            // awarded surfaces can link straight to it.
+            await bid.fill({ status: 'accepted', viewedByClient: true, orderId: order.id }).save()
+            await post.fill({
+                status: 'closed', closedAt: new Date(), acceptedBidId: bid.id, orderId: order.id,
+            }).save()
+
+            return order
         })
 
         await this.emitAcceptanceEvents(post, bid)
@@ -234,7 +262,12 @@ export default class BidController extends BaseController {
     }
 
     /** Build the order capturing the accepted bid's commercial terms. */
-    private async createOrder (post: SewRequest, bid: Bid, hardStopDate: string | null): Promise<Job> {
+    private async createOrder (
+        post: SewRequest,
+        bid: Bid,
+        hardStopDate: string | null,
+        delivery: AcceptedDelivery,
+    ): Promise<Job> {
         const clientProfile = await ClientProfile.query().where({ userId: post.userId }).first()
         const client = await User.query().find(post.userId)
         const title = (post.body.split(/[.!?,]/)[0]?.trim().slice(0, 40)) || 'New sew job'
@@ -250,7 +283,46 @@ export default class BidController extends BaseController {
             hardStopDate,
             postId: post.id,
             selectedBidId: bid.id,
+            deliveryAddressId: delivery.addressId,
+            deliveryAddress: delivery.snapshot,
+            deliveryFee: delivery.fee,
         })
+    }
+
+    /**
+     * Quote the `garment-to-client` run and snapshot the address it was quoted
+     * against. Acceptance must never fail for want of a delivery address — the
+     * client may not have one yet — so a missing address yields a null fee and
+     * the order is quoted later, rather than blocking the conversion.
+     */
+    private async quoteDelivery (post: SewRequest, bid: Bid, addressId: string | null): Promise<AcceptedDelivery> {
+        if (!addressId) return { addressId: null, snapshot: null, fee: null }
+
+        const address = await Address.query().where({ id: addressId, userId: post.userId }).first()
+        if (!address) throw new RequestException('Delivery address not found', 422)
+
+        // v1 banding: neither end is geocoded at acceptance (the tailor's
+        // location is a free-text string, not an Address), so the quote uses the
+        // zone ladder rather than a real distance. Same city bands as cross-town
+        // — Lagos alone spans ~40km, so "same city" is not "same area" — and a
+        // different city bands as outskirts. §8.z requires a re-quote at charge
+        // time regardless, and Itta absorbs the drift in between.
+        const tailor = await TailorProfile.query().find(bid.providerId)
+        const sameCity = cityKey(tailor?.location).includes(cityKey(address.city))
+            && Boolean(cityKey(address.city))
+
+        const card = await pricingForCity(address.city)
+        const quote = quoteDelivery({
+            leg: 'garment-to-client',
+            zone: sameCity ? 'cross-town' : 'outskirts',
+        }, card)
+
+        return {
+            addressId: address.id,
+            // People move; the run must use the address as agreed at acceptance.
+            snapshot: new AddressResource(address).data() as Record<string, unknown>,
+            fee: quote.shippingFee,
+        }
     }
 
     private async emitAcceptanceEvents (post: SewRequest, bid: Bid): Promise<void> {

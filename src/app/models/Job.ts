@@ -44,12 +44,22 @@ export class Job extends use(HasFashionId, Model) {
     declare durationDays?: number
     declare endDate?: string
     declare progressUpdates?: Record<string, unknown>[]
+    /**
+     * Delivery, quoted and LOCKED at bid acceptance (§8.z). `deliveryAddress`
+     * snapshots the address as agreed — people move, and the run must use what
+     * both sides saw when the client committed.
+     */
+    declare deliveryAddressId?: string | null
+    declare deliveryAddress?: Record<string, unknown> | null
+    declare deliveryFee?: number | null
     declare createdAt: Date
     declare updatedAt: Date
 
     protected override casts: CastMap = {
         progressUpdates: 'json',
+        deliveryAddress: 'json',
         price: MoneyCast,
+        deliveryFee: MoneyCast,
     }
 
     protected static boot () {
