@@ -8,6 +8,8 @@ export const typeCodes: Record<FashionResourceType, string> = {
     sew_post: 'P',
     ready_made: 'R',
     accessory: 'A',
+    // ITT-S-… — the code a rider and a tailor read to each other at handover.
+    shipment: 'S',
 }
 
 // Stored morph class names whose canonical resource type isn't just a lowercase
