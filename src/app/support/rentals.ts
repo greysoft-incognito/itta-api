@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { RequestException } from '@arkstack/common'
+import { RequestException, config } from '@arkstack/common'
 import { Rental, RentalDamageClaim, RentalItemSnapshot, RentalStatus } from '@app/models/Rental'
 import { RentalItem } from '@app/models/RentalItem'
 import { getSetting, setSetting } from './settings'
@@ -80,12 +80,20 @@ export interface BookInput {
   endDate: string
   termsVersion?: string
   termsAcceptedAt?: string
+  /**
+   * The round-trip delivery quote (§8.z) covering BOTH the `rental-out` and
+   * `rental-return` runs. Whether it joins this charge or is collected later is
+   * `config/charge.ts`; it is stored on the booking either way so the amount
+   * owed is known from the moment the renter agreed to it.
+   */
+  deliveryFee?: number | null
 }
 
 /**
  * Create a `pending_payment` booking against an item, validating the window
  * against the item's min/max days and existing active bookings. Fee = days ×
- * pricePerDay; total = fee + deposit.
+ * pricePerDay; total = fee + deposit (+ delivery, when `config/charge.ts` puts
+ * the delivery fee at booking — the default).
  */
 export async function bookRental(clientId: string, input: BookInput): Promise<Rental> {
   const item = await RentalItem.query().where({ id: input.itemId, published: true }).first()
@@ -111,6 +119,12 @@ export async function bookRental(clientId: string, input: BookInput): Promise<Re
 
   const rentalFee = Number(item.pricePerDay ?? 0) * days
   const deposit = Number(item.deposit ?? 0)
+  const deliveryFee = Math.max(0, Math.round(Number(input.deliveryFee ?? 0)))
+
+  // The deposit is refundable; the delivery fee never is — it pays for runs that
+  // were actually ridden — so it is added to `total` rather than to `deposit`.
+  const chargeAt = config('charge.rental.deliveryFee', 'booking')
+  const upfrontDelivery = chargeAt === 'booking' ? deliveryFee : 0
 
   return new Rental()
     .fill({
@@ -123,7 +137,8 @@ export async function bookRental(clientId: string, input: BookInput): Promise<Re
       endDate: input.endDate,
       rentalFee,
       deposit,
-      total: rentalFee + deposit,
+      deliveryFee: deliveryFee || null,
+      total: rentalFee + deposit + upfrontDelivery,
       currency: 'NGN',
       status: 'pending_payment',
       termsVersion: input.termsVersion ?? null,
