@@ -7,7 +7,7 @@ import { syncPlanCatalog } from 'src/app/support/features'
  * and feature key, so admin edits to existing rows are preserved.
  */
 export class PlanSeeder extends Seeder {
-    public async run (): Promise<void> {
-        await syncPlanCatalog()
-    }
+  public async run(): Promise<void> {
+    await syncPlanCatalog()
+  }
 }

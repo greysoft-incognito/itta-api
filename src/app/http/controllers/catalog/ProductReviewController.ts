@@ -11,10 +11,10 @@ import { perPage } from '@arkstack/common'
 type Reviewable = typeof Design | typeof Fabric | typeof MarketListing
 
 // Maps the public `:type` route segment to its model and stored morph type.
-const REVIEWABLES: Record<string, { model: Reviewable, morphType: string }> = {
-    design: { model: Design, morphType: 'Design' },
-    fabric: { model: Fabric, morphType: 'Fabric' },
-    market: { model: MarketListing, morphType: 'MarketListing' },
+const REVIEWABLES: Record<string, { model: Reviewable; morphType: string }> = {
+  design: { model: Design, morphType: 'Design' },
+  fabric: { model: Fabric, morphType: 'Fabric' },
+  market: { model: MarketListing, morphType: 'MarketListing' },
 }
 
 /**
@@ -26,78 +26,83 @@ const REVIEWABLES: Record<string, { model: Reviewable, morphType: string }> = {
  * every change.
  */
 export default class ProductReviewController extends BaseController {
-    async index () {
-        const { morphType, id } = await this.resolveReviewable()
+  async index() {
+    const { morphType, id } = await this.resolveReviewable()
 
-        const query = ProductReview.query()
-            .with('user')
-            .where({ reviewableType: morphType, reviewableId: id })
-            .orderBy({ createdAt: 'desc' })
+    const query = ProductReview.query()
+      .with('user')
+      .where({ reviewableType: morphType, reviewableId: id })
+      .orderBy({ createdAt: 'desc' })
 
-        return new ProductReviewCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
-    }
+    return new ProductReviewCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 
-    async create () {
-        const { morphType, id } = await this.resolveReviewable()
-        const data = await this.validate({
-            rating: ['required', 'integer', 'min:1', 'max:5'],
-            body: ['nullable', 'string'],
-        })
-        const userId = this.ctx.req.user!.id
+  async create() {
+    const { morphType, id } = await this.resolveReviewable()
+    const data = await this.validate({
+      rating: ['required', 'integer', 'min:1', 'max:5'],
+      body: ['nullable', 'string'],
+    })
+    const userId = this.ctx.req.user!.id
 
-        // One review per user: a repeat submission edits the existing one.
-        // rating/reviewCount are computed by the Reviewable trait, so there is
-        // nothing to recompute here.
-        const existing = await ProductReview.query()
-            .where({ userId, reviewableType: morphType, reviewableId: id })
-            .first()
+    // One review per user: a repeat submission edits the existing one.
+    // rating/reviewCount are computed by the Reviewable trait, so there is
+    // nothing to recompute here.
+    const existing = await ProductReview.query()
+      .where({ userId, reviewableType: morphType, reviewableId: id })
+      .first()
 
-        const review = existing
-            ? await existing.fill(data).save()
-            : await new ProductReview().fill({
-                ...data,
-                userId,
-                reviewableType: morphType,
-                reviewableId: id,
-            }).save()
+    const review = existing
+      ? await existing.fill(data).save()
+      : await new ProductReview()
+          .fill({
+            ...data,
+            userId,
+            reviewableType: morphType,
+            reviewableId: id,
+          })
+          .save()
 
-        await review.load('user')
+    await review.load('user')
 
-        return new ProductReviewResource(review).additional({
-            status: 'success',
-            message: 'Review submitted',
-            code: 201,
-        }).response().setStatusCode(201)
-    }
+    return new ProductReviewResource(review)
+      .additional({
+        status: 'success',
+        message: 'Review submitted',
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
 
-    async destroy () {
-        const { morphType, id } = await this.resolveReviewable()
+  async destroy() {
+    const { morphType, id } = await this.resolveReviewable()
 
-        const review = await ProductReview.query()
-            .where({ userId: this.ctx.req.user!.id, reviewableType: morphType, reviewableId: id })
-            .first()
-        if (!review) throw new RequestException('Review not found', 404)
+    const review = await ProductReview.query()
+      .where({ userId: this.ctx.req.user!.id, reviewableType: morphType, reviewableId: id })
+      .first()
+    if (!review) throw new RequestException('Review not found', 404)
 
-        await review.delete()
+    await review.delete()
 
-        return this.ctx.res.status(204).send()
-    }
+    return this.ctx.res.status(204).send()
+  }
 
-    /**
-     * Resolve the product the route targets, 404ing on unknown type or id.
-     */
-    private async resolveReviewable () {
-        const entry = REVIEWABLES[String(this.params.type)]
-        if (!entry) throw new RequestException('Unknown product type', 404)
+  /**
+   * Resolve the product the route targets, 404ing on unknown type or id.
+   */
+  private async resolveReviewable() {
+    const entry = REVIEWABLES[String(this.params.type)]
+    if (!entry) throw new RequestException('Unknown product type', 404)
 
-        const id = String(this.params.id)
-        const exists = await entry.model.query().find(id)
-        if (!exists) throw new RequestException('Product not found', 404)
+    const id = String(this.params.id)
+    const exists = await entry.model.query().find(id)
+    if (!exists) throw new RequestException('Product not found', 404)
 
-        return { morphType: entry.morphType, id }
-    }
+    return { morphType: entry.morphType, id }
+  }
 }

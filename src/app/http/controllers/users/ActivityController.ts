@@ -12,23 +12,25 @@ import { perPage } from '@arkstack/common'
  * create or edit activity content.
  */
 export default class ActivityController extends BaseController {
-    /** The user's activity feed, newest first. */
-    async index () {
-        const query = Activity.query()
-            .where({ userId: this.ctx.req.user!.id })
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+  /** The user's activity feed, newest first. */
+  async index() {
+    const query = Activity.query()
+      .where({ userId: this.ctx.req.user!.id })
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new ActivityCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success', message: 'OK', code: 200,
-        })
-    }
+    return new ActivityCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 
-    /** Dismiss (delete) one of the user's own activity entries. */
-    async dismiss () {
-        const activity = await Activity.query().findOrFail(String(this.params.activity))
-        assertOwner(activity.userId, this.ctx.req.user!.id)
-        await activity.delete()
+  /** Dismiss (delete) one of the user's own activity entries. */
+  async dismiss() {
+    const activity = await Activity.query().findOrFail(String(this.params.activity))
+    assertOwner(activity.userId, this.ctx.req.user!.id)
+    await activity.delete()
 
-        return this.ctx.res.status(204).send()
-    }
+    return this.ctx.res.status(204).send()
+  }
 }

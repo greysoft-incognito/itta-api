@@ -2,9 +2,9 @@ import RefundResource from './RefundResource'
 import { ResourceCollection } from 'resora'
 
 export default class RefundCollection extends ResourceCollection {
-    collects = RefundResource
+  collects = RefundResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

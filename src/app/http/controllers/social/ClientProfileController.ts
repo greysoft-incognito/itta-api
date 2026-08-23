@@ -5,37 +5,35 @@ import PublicClientProfileResource from 'src/app/http/resources/PublicClientProf
 import { perPage } from '@arkstack/common'
 
 export default class ClientProfileController extends BaseController {
-    async index () {
-        const viewerId = this.ctx.req.user?.id
+  async index() {
+    const viewerId = this.ctx.req.user?.id
 
-        const query = ClientProfile.query()
-            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
-            .scope('withFollowStats', viewerId)
+    const query = ClientProfile.query()
+      .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+      .scope('withFollowStats', viewerId)
 
-        return new PublicClientProfileCollection(await query.paginate(perPage(this.query)))
-            .additional({
-                status: 'success',
-                message: 'OK',
-                code: 200,
-            })
-    }
+    return new PublicClientProfileCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 
-    async show () {
-        const viewerId = this.ctx.req.user?.id
+  async show() {
+    const viewerId = this.ctx.req.user?.id
 
-        // Clients are addressed by their user id (what content carries as
-        // `clientId`, and what the public profile resource exposes as `id`).
-        const profile = await ClientProfile.query()
-            .where({ userId: String(this.params.client) })
-            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
-            .scope('withFollowStats', viewerId)
-            .firstOrFail()
+    // Clients are addressed by their user id (what content carries as
+    // `clientId`, and what the public profile resource exposes as `id`).
+    const profile = await ClientProfile.query()
+      .where({ userId: String(this.params.client) })
+      .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+      .scope('withFollowStats', viewerId)
+      .firstOrFail()
 
-        return new PublicClientProfileResource(profile)
-            .additional({
-                status: 'success',
-                message: 'OK',
-                code: 200,
-            })
-    }
+    return new PublicClientProfileResource(profile).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 }

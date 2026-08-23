@@ -18,68 +18,68 @@ export type OrderStatus = 'active' | 'completed' | 'disputed' | 'cancelled'
  * the normalized milestone set.
  */
 export class Job extends use(HasFashionId, Model) {
-    protected static table = 'jobs'
-    protected static factoryClass = JobFactory
+  protected static table = 'jobs'
+  protected static factoryClass = JobFactory
 
-    declare id: string
-    declare title: string
-    declare status: OrderStatus
-    declare price?: number
-    declare postId?: string
-    declare currentStage?: string
-    declare promisedDate?: string
-    declare originalPromisedDate?: string
-    declare deliveredDate?: string
-    declare etaDays?: number
-    declare startDate?: string
-    declare dueDate?: string
-    declare hardStopDate?: string
-    declare progress?: number
-    declare clientName?: string
-    declare providerName?: string
-    declare selectedBidId?: string
-    declare clientId?: string
-    declare providerType?: string
-    declare providerId?: string
-    declare durationDays?: number
-    declare endDate?: string
-    declare progressUpdates?: Record<string, unknown>[]
-    /**
-     * Delivery, quoted and LOCKED at bid acceptance (§8.z). `deliveryAddress`
-     * snapshots the address as agreed — people move, and the run must use what
-     * both sides saw when the client committed.
-     */
-    declare deliveryAddressId?: string | null
-    declare deliveryAddress?: Record<string, unknown> | null
-    declare deliveryFee?: number | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare title: string
+  declare status: OrderStatus
+  declare price?: number
+  declare postId?: string
+  declare currentStage?: string
+  declare promisedDate?: string
+  declare originalPromisedDate?: string
+  declare deliveredDate?: string
+  declare etaDays?: number
+  declare startDate?: string
+  declare dueDate?: string
+  declare hardStopDate?: string
+  declare progress?: number
+  declare clientName?: string
+  declare providerName?: string
+  declare selectedBidId?: string
+  declare clientId?: string
+  declare providerType?: string
+  declare providerId?: string
+  declare durationDays?: number
+  declare endDate?: string
+  declare progressUpdates?: Record<string, unknown>[]
+  /**
+   * Delivery, quoted and LOCKED at bid acceptance (§8.z). `deliveryAddress`
+   * snapshots the address as agreed — people move, and the run must use what
+   * both sides saw when the client committed.
+   */
+  declare deliveryAddressId?: string | null
+  declare deliveryAddress?: Record<string, unknown> | null
+  declare deliveryFee?: number | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected override casts: CastMap = {
-        progressUpdates: 'json',
-        deliveryAddress: 'json',
-        price: MoneyCast,
-        deliveryFee: MoneyCast,
-    }
+  protected override casts: CastMap = {
+    progressUpdates: 'json',
+    deliveryAddress: 'json',
+    price: MoneyCast,
+    deliveryFee: MoneyCast,
+  }
 
-    protected static boot () {
-        callTraitMethods(Job, 'boot')
-    }
+  protected static boot() {
+    callTraitMethods(Job, 'boot')
+  }
 
-    milestones () {
-        return this.hasMany(OrderMilestone, 'orderId', 'id')
-    }
+  milestones() {
+    return this.hasMany(OrderMilestone, 'orderId', 'id')
+  }
 
-    extensions () {
-        return this.hasMany(OrderExtension, 'orderId', 'id')
-    }
+  extensions() {
+    return this.hasMany(OrderExtension, 'orderId', 'id')
+  }
 
-    review () {
-        return this.hasOne(OrderReview, 'orderId', 'id')
-    }
+  review() {
+    return this.hasOne(OrderReview, 'orderId', 'id')
+  }
 
-    /** The profile fulfilling this order (TailorProfile today; polymorphic). */
-    provider () {
-        return this.morphTo('provider', 'providerType', 'providerId')
-    }
+  /** The profile fulfilling this order (TailorProfile today; polymorphic). */
+  provider() {
+    return this.morphTo('provider', 'providerType', 'providerId')
+  }
 }

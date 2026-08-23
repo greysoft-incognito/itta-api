@@ -8,55 +8,56 @@ import { str } from '@h3ravel/support'
  * auth/VerificationController
  */
 export default class VerificationController extends BaseController {
-    /**
-     * Create a resource
-     * 
-     * @param req 
-     * @param res 
-     */
-    async create ({ req }: HttpContext) {
-        const form = await this.validate({
-            object: ['required', 'in:sms,email'],
-        })
+  /**
+   * Create a resource
+   *
+   * @param req
+   * @param res
+   */
+  async create({ req }: HttpContext) {
+    const form = await this.validate({
+      object: ['required', 'in:sms,email'],
+    })
 
-        const type = form.object === 'sms' ? 'phone' : 'email'
+    const type = form.object === 'sms' ? 'phone' : 'email'
 
-        await QuickActions.initVerify(req.user!, form.object)
+    await QuickActions.initVerify(req.user!, form.object)
 
-        const _to = str(req.user?.[form.object === 'sms' ? 'phone' : 'email'] as string)
-        const to = type === 'email'
-            ? `${_to.before('@').mask('*', 1)}@${_to.after('@')}`
-            : _to.mask('*', 3, 10)
+    const _to = str(req.user?.[form.object === 'sms' ? 'phone' : 'email'] as string)
+    const to =
+      type === 'email' ? `${_to.before('@').mask('*', 1)}@${_to.after('@')}` : _to.mask('*', 3, 10)
 
-        return new EmptyResource({})
-            .additional({
-                status: 'success',
-                message: `${str(form.object).title()} verification successfully sent to ${to}`,
-                code: 201,
-            })
-            .response()
-            .setStatusCode(201)
-    }
+    return new EmptyResource({})
+      .additional({
+        status: 'success',
+        message: `${str(form.object).title()} verification successfully sent to ${to}`,
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
 
-    /**
-     * Update a specific resource
-     * 
-     * @param req 
-     * @param res 
-     */
-    async update ({ req }: HttpContext) {
-        const object = this.params.object as 'sms' | 'email'
-        const form = await this.validate({
-            code: ['required', 'string', 'size:6'],
-        })
+  /**
+   * Update a specific resource
+   *
+   * @param req
+   * @param res
+   */
+  async update({ req }: HttpContext) {
+    const object = this.params.object as 'sms' | 'email'
+    const form = await this.validate({
+      code: ['required', 'string', 'size:6'],
+    })
 
-        await QuickActions.doVerify(req.user!, form.code, object)
+    await QuickActions.doVerify(req.user!, form.code, object)
 
-        return new EmptyResource({})
-            .additional({
-                status: 'success',
-                message: `${str(object).title()} verification complete.`,
-                code: 202,
-            }).response().setStatusCode(202)
-    }
+    return new EmptyResource({})
+      .additional({
+        status: 'success',
+        message: `${str(object).title()} verification complete.`,
+        code: 202,
+      })
+      .response()
+      .setStatusCode(202)
+  }
 }

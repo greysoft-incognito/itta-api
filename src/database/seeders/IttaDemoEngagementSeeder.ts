@@ -18,77 +18,105 @@ import { json } from './IttaDemoSeederSupport'
  * population's real posts/bids/orders (queried, not referenced by title/email).
  */
 export class IttaDemoEngagementSeeder extends Seeder {
-    public async run (): Promise<void> {
-        await Activity.transaction(async () => {
-            const clients = (await ClientProfile.query().with('user').get()).all()
-            const tailors = (await TailorProfile.query().with('user').get()).all()
-            if (!clients.length) return
+  public async run(): Promise<void> {
+    await Activity.transaction(async () => {
+      const clients = (await ClientProfile.query().with('user').get()).all()
+      const tailors = (await TailorProfile.query().with('user').get()).all()
+      if (!clients.length) return
 
-            // A default measurement profile per client.
-            for (const profile of clients) {
-                const user = profile.getAttribute('user') as User
-                if (await Measurement.query().where({ userId: user.id }).first()) continue
-                await Measurement.factory<MeasurementFactory>().create({ userId: user.id } as never)
-            }
+      // A default measurement profile per client.
+      for (const profile of clients) {
+        const user = profile.getAttribute('user') as User
+        if (await Measurement.query().where({ userId: user.id }).first()) continue
+        await Measurement.factory<MeasurementFactory>().create({ userId: user.id } as never)
+      }
 
-            // Flavour events for the demo poster, tied to their actual work.
-            const demoProfile = clients[0]
-            const demo = demoProfile.getAttribute('user') as User
-            if (await Activity.query().where({ userId: demo.id }).first()) return
+      // Flavour events for the demo poster, tied to their actual work.
+      const demoProfile = clients[0]
+      const demo = demoProfile.getAttribute('user') as User
+      if (await Activity.query().where({ userId: demo.id }).first()) return
 
-            const request = await SewRequest.query().where({ userId: demo.id }).first()
-            const order = await Job.query().where({ clientId: demoProfile.id }).first()
-            const bid = request ? await Bid.query().where({ postId: request.getAttribute('id') }).first() : null
+      const request = await SewRequest.query().where({ userId: demo.id }).first()
+      const order = await Job.query().where({ clientId: demoProfile.id }).first()
+      const bid = request
+        ? await Bid.query()
+            .where({ postId: request.getAttribute('id') })
+            .first()
+        : null
 
-            const events: Array<Promise<unknown>> = []
+      const events: Array<Promise<unknown>> = []
 
-            if (request) {
-                events.push(this.activity({
-                    userId: demo.id, type: 'REQUEST_CREATED', title: 'Request created',
-                    description: String(request.getAttribute('body') ?? ''), icon: 'assignment',
-                    meta: json({ requestId: request.getAttribute('id') }),
-                }))
-            }
+      if (request) {
+        events.push(
+          this.activity({
+            userId: demo.id,
+            type: 'REQUEST_CREATED',
+            title: 'Request created',
+            description: String(request.getAttribute('body') ?? ''),
+            icon: 'assignment',
+            meta: json({ requestId: request.getAttribute('id') }),
+          }),
+        )
+      }
 
-            if (bid) {
-                const bidderProfileId = bid.getAttribute('providerId')
-                const bidder = tailors.find(c => c.id === bidderProfileId)?.getAttribute('user') as User | undefined
-                if (bidder) {
-                    events.push(this.notification({
-                        userId: bidder.id, type: 'BID_VIEWED', title: 'Bid viewed',
-                        description: 'Your bid was viewed by the client.',
-                        meta: json({ bidId: bid.getAttribute('id') }),
-                    }))
-                }
-                events.push(this.activity({
-                    userId: demo.id, type: 'BID_RECEIVED', title: 'New bid received',
-                    description: `${bid.getAttribute('providerName')} placed a bid`, icon: 'local_offer',
-                    meta: json({ bidId: bid.getAttribute('id') }),
-                }))
-            }
+      if (bid) {
+        const bidderProfileId = bid.getAttribute('providerId')
+        const bidder = tailors.find((c) => c.id === bidderProfileId)?.getAttribute('user') as
+          User | undefined
+        if (bidder) {
+          events.push(
+            this.notification({
+              userId: bidder.id,
+              type: 'BID_VIEWED',
+              title: 'Bid viewed',
+              description: 'Your bid was viewed by the client.',
+              meta: json({ bidId: bid.getAttribute('id') }),
+            }),
+          )
+        }
+        events.push(
+          this.activity({
+            userId: demo.id,
+            type: 'BID_RECEIVED',
+            title: 'New bid received',
+            description: `${bid.getAttribute('providerName')} placed a bid`,
+            icon: 'local_offer',
+            meta: json({ bidId: bid.getAttribute('id') }),
+          }),
+        )
+      }
 
-            if (order) {
-                events.push(this.notification({
-                    userId: demo.id, type: 'JOB_UPDATE', title: 'Progress update',
-                    description: `Update on ${order.getAttribute('title')}`,
-                    meta: json({ jobId: order.getAttribute('id') }),
-                }))
-                events.push(this.activity({
-                    userId: demo.id, type: 'JOB_PROGRESS_UPDATED', title: 'Progress update',
-                    description: `Progress on ${order.getAttribute('title')}`, icon: 'timeline',
-                    meta: json({ jobId: order.getAttribute('id') }),
-                }))
-            }
+      if (order) {
+        events.push(
+          this.notification({
+            userId: demo.id,
+            type: 'JOB_UPDATE',
+            title: 'Progress update',
+            description: `Update on ${order.getAttribute('title')}`,
+            meta: json({ jobId: order.getAttribute('id') }),
+          }),
+        )
+        events.push(
+          this.activity({
+            userId: demo.id,
+            type: 'JOB_PROGRESS_UPDATED',
+            title: 'Progress update',
+            description: `Progress on ${order.getAttribute('title')}`,
+            icon: 'timeline',
+            meta: json({ jobId: order.getAttribute('id') }),
+          }),
+        )
+      }
 
-            await Promise.all(events)
-        })
-    }
+      await Promise.all(events)
+    })
+  }
 
-    private async notification (attributes: Record<string, unknown>): Promise<unknown> {
-        return await UserNotification.factory<UserNotificationFactory>().create(attributes as never)
-    }
+  private async notification(attributes: Record<string, unknown>): Promise<unknown> {
+    return await UserNotification.factory<UserNotificationFactory>().create(attributes as never)
+  }
 
-    private async activity (attributes: Record<string, unknown>): Promise<unknown> {
-        return await Activity.factory<ActivityFactory>().create(attributes as never)
-    }
+  private async activity(attributes: Record<string, unknown>): Promise<unknown> {
+    return await Activity.factory<ActivityFactory>().create(attributes as never)
+  }
 }

@@ -24,7 +24,10 @@ export default defineConfig([
       skipNodeModulesBundle: true,
     },
     copy: [{ from: 'src/resources', to: dist }],
-    watch: env === 'dev' && process.env.CLI_BUILD !== 'true' ? ['.env', '.env.*', 'src', 'tsconfig.json', '*.config.js', '*.config.ts'] : false,
+    watch:
+      env === 'dev' && process.env.CLI_BUILD !== 'true'
+        ? ['.env', '.env.*', 'src', 'tsconfig.json', '*.config.js', '*.config.ts']
+        : false,
     plugins: [
       devServer({
         env: Object.assign({}, process.env, {
@@ -32,7 +35,7 @@ export default defineConfig([
         }),
         execArgv: ['-r', 'source-map-support/register'],
         input: path.join(process.cwd(), 'src/server.ts'),
-      })
+      }),
     ],
     outExtensions: (e) => {
       return {

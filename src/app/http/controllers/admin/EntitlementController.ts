@@ -1,9 +1,10 @@
+import { grantEntitlement, revokeEntitlement } from '@app/support/entitlements'
+
 import { BaseController } from '@controllers/BaseController'
 import { EntitlementPlan } from '@app/models/Entitlement'
 import EntitlementResource from 'src/app/http/resources/EntitlementResource'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
-import { grantEntitlement, revokeEntitlement } from '@app/support/entitlements'
 import { recordAdminAction } from '@app/support/admin-audit'
 
 const PLANS = ['itta_plus', 'tailor_pro']
@@ -16,40 +17,57 @@ const PLANS = ['itta_plus', 'tailor_pro']
  * activation. Gated by `entitlements.manage`, host-gated, audited.
  */
 export default class AdminEntitlementController extends BaseController {
-    /** Grant a plan to a user (idempotent on an existing active entitlement). */
-    async grant () {
-        const user = await this.resolveUser()
-        const data = await this.validate({
-            plan: ['required', `in:${PLANS.join(',')}`],
-            expiresAt: ['nullable', 'string'],
-        })
+  /** Grant a plan to a user (idempotent on an existing active entitlement). */
+  async grant() {
+    const user = await this.resolveUser()
+    const data = await this.validate({
+      plan: ['required', `in:${PLANS.join(',')}`],
+      expiresAt: ['nullable', 'string'],
+    })
 
-        const entitlement = await grantEntitlement(user.id, data.plan as EntitlementPlan, { expiresAt: data.expiresAt ?? null })
-        await recordAdminAction(this.ctx, {
-            action: 'entitlement.grant', targetType: 'User', targetId: user.id,
-            meta: { plan: data.plan, expiresAt: data.expiresAt ?? null },
-        })
+    const entitlement = await grantEntitlement(user.id, data.plan as EntitlementPlan, {
+      expiresAt: data.expiresAt ?? null,
+    })
+    await recordAdminAction(this.ctx, {
+      action: 'entitlement.grant',
+      targetType: 'User',
+      targetId: user.id,
+      meta: { plan: data.plan, expiresAt: data.expiresAt ?? null },
+    })
 
-        return new EntitlementResource(entitlement)
-            .additional({ status: 'success', message: 'Entitlement granted', code: 201 })
-            .response().setStatusCode(201)
+    return new EntitlementResource(entitlement)
+      .additional({
+        status: 'success',
+        message: 'Entitlement granted',
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
+
+  /** Revoke every active entitlement for a plan. */
+  async revoke() {
+    const user = await this.resolveUser()
+    const plan = String(this.params.plan)
+    if (!PLANS.includes(plan)) throw new RequestException('Unknown plan', 422)
+
+    const revoked = await revokeEntitlement(user.id, plan as EntitlementPlan)
+    await recordAdminAction(this.ctx, {
+      action: 'entitlement.revoke',
+      targetType: 'User',
+      targetId: user.id,
+      meta: { plan, revoked },
+    })
+
+    return {
+      status: 'success',
+      message: 'Entitlement revoked',
+      code: 200,
+      data: { userId: user.id, plan, revoked },
     }
+  }
 
-    /** Revoke every active entitlement for a plan. */
-    async revoke () {
-        const user = await this.resolveUser()
-        const plan = String(this.params.plan)
-        if (!PLANS.includes(plan)) throw new RequestException('Unknown plan', 422)
-
-        const revoked = await revokeEntitlement(user.id, plan as EntitlementPlan)
-        await recordAdminAction(this.ctx, {
-            action: 'entitlement.revoke', targetType: 'User', targetId: user.id, meta: { plan, revoked },
-        })
-
-        return { status: 'success', message: 'Entitlement revoked', code: 200, data: { userId: user.id, plan, revoked } }
-    }
-
-    private resolveUser (): Promise<User> {
-        return User.query().findOrFail(String(this.params.user))
-    }
+  private resolveUser(): Promise<User> {
+    return User.query().findOrFail(String(this.params.user))
+  }
 }

@@ -15,55 +15,75 @@ void app
 
 const userIds: string[] = []
 
-async function makeMedia (ownerId: string): Promise<Media> {
-    const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
-    await Storage.disk('public').put(objectKey, Buffer.from('x'))
+async function makeMedia(ownerId: string): Promise<Media> {
+  const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
+  await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
-    return new Media().fill({
-        ownerId, disk: 'public', objectKey, url: `http://localhost:3000/${objectKey}`,
-        mimeType: 'image/png', byteSize: 1, checksum: randomUUID(),
-        purpose: 'attachment', status: 'pending', variants: {},
-    }).save()
+  return new Media()
+    .fill({
+      ownerId,
+      disk: 'public',
+      objectKey,
+      url: `http://localhost:3000/${objectKey}`,
+      mimeType: 'image/png',
+      byteSize: 1,
+      checksum: randomUUID(),
+      purpose: 'attachment',
+      status: 'pending',
+      variants: {},
+    })
+    .save()
 }
 
 describe('design images via media attachments', () => {
-    afterEach(async () => {
-        for (const id of userIds) {
-            for (const media of (await Media.query().where({ ownerId: id }).get()).all()) {
-                await media.delete()
-            }
-            await User.query().where({ id }).delete()
-        }
-        userIds.length = 0
-    })
+  afterEach(async () => {
+    for (const id of userIds) {
+      for (const media of (await Media.query().where({ ownerId: id }).get()).all()) {
+        await media.delete()
+      }
+      await User.query().where({ id }).delete()
+    }
+    userIds.length = 0
+  })
 
-    it('attaches uploaded images by id, serves resolved URLs, and survives the sweep', async () => {
-        const tailor = await new User().fill({
-            firstName: 'Dee', lastName: `Signer ${randomUUID().slice(0, 8)}`,
-            email: `dz-${randomUUID()}@example.com`,
-            password: await Hash.make('password123'), role: 'tailor',
-        }).save()
-        userIds.push(tailor.id)
-        const token = (await auth.create(tailor)).token
+  it('attaches uploaded images by id, serves resolved URLs, and survives the sweep', async () => {
+    const tailor = await new User()
+      .fill({
+        firstName: 'Dee',
+        lastName: `Signer ${randomUUID().slice(0, 8)}`,
+        email: `dz-${randomUUID()}@example.com`,
+        password: await Hash.make('password123'),
+        role: 'tailor',
+      })
+      .save()
+    userIds.push(tailor.id)
+    const token = (await auth.create(tailor)).token
 
-        const m1 = await makeMedia(tailor.id)
-        const m2 = await makeMedia(tailor.id)
+    const m1 = await makeMedia(tailor.id)
+    const m2 = await makeMedia(tailor.id)
 
-        const res = await apiRequest(app).post('/api/designs').auth(token).send({
-            title: 'Embroidered agbada', price: 45000, images: [m1.id, m2.id],
-        })
-        expect(res.status, res.text).toBe(201)
-        expect(res.body.data.images, 'gallery served as resolved URLs').toHaveLength(2)
-        expect(String(res.body.data.images[0])).toContain(m1.objectKey)
-        // imageMedia carries { id, url } refs for the edit screen.
-        expect(res.body.data.imageMedia).toHaveLength(2)
-        expect(res.body.data.imageMedia[0].id).toBe(m1.id)
+    const res = await apiRequest(app)
+      .post('/api/designs')
+      .auth(token)
+      .send({
+        title: 'Embroidered agbada',
+        price: 45000,
+        images: [m1.id, m2.id],
+      })
+    expect(res.status, res.text).toBe(201)
+    expect(res.body.data.images, 'gallery served as resolved URLs').toHaveLength(2)
+    expect(String(res.body.data.images[0])).toContain(m1.objectKey)
+    // imageMedia carries { id, url } refs for the edit screen.
+    expect(res.body.data.imageMedia).toHaveLength(2)
+    expect(res.body.data.imageMedia[0].id).toBe(m1.id)
 
-        // Media flipped to attached.
-        expect((await Media.query().where({ id: m1.id }).first())?.getAttribute('status')).toBe('attached')
+    // Media flipped to attached.
+    expect((await Media.query().where({ id: m1.id }).first())?.getAttribute('status')).toBe(
+      'attached',
+    )
 
-        // Attached media is never 'pending', so the sweep leaves it alone.
-        await sweepMedia(Date.now())
-        expect(await Media.query().where({ id: m1.id }).first(), 'attached image kept').toBeTruthy()
-    })
+    // Attached media is never 'pending', so the sweep leaves it alone.
+    await sweepMedia(Date.now())
+    expect(await Media.query().where({ id: m1.id }).first(), 'attached image kept').toBeTruthy()
+  })
 })

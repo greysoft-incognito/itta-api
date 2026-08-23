@@ -2,7 +2,7 @@ import ProfileResource from './ProfileResource'
 import { Resource } from 'resora'
 
 export default class AuthUserDataResource extends Resource {
-  data () {
+  data() {
     return {
       id: this.id,
       name: this.name,

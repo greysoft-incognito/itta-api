@@ -2,9 +2,9 @@ import { ResourceCollection } from 'resora'
 import SupportTicketResource from './SupportTicketResource'
 
 export default class SupportTicketCollection extends ResourceCollection {
-    collects = SupportTicketResource
+  collects = SupportTicketResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

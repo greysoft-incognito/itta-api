@@ -2,9 +2,9 @@ import DirectSewRequestResource from './DirectSewRequestResource'
 import { ResourceCollection } from 'resora'
 
 export default class DirectSewRequestCollection extends ResourceCollection {
-    collects = DirectSewRequestResource
+  collects = DirectSewRequestResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

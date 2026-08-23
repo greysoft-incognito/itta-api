@@ -1,8 +1,9 @@
+import { computeSellerBalance, requestPayout, setPayoutAccount } from '@app/support/seller-payouts'
+
 import { BaseController } from '@controllers/BaseController'
 import { SellerPayout } from '@app/models/SellerPayout'
 import SellerPayoutCollection from '../../resources/SellerPayoutCollection'
 import SellerPayoutResource from '../../resources/SellerPayoutResource'
-import { computeSellerBalance, requestPayout, setPayoutAccount } from '@app/support/seller-payouts'
 import { perPage } from '@arkstack/common'
 
 /**
@@ -13,65 +14,73 @@ import { perPage } from '@arkstack/common'
  * Paystack transfer recipient. All scoped to the authenticated seller.
  */
 export default class SellerPayoutController extends BaseController {
-    /** GET /me/seller/balance — available, pending-clearance, lifetime. */
-    async balance () {
-        return {
-            status: 'success',
-            message: 'OK',
-            code: 200,
-            data: await computeSellerBalance(this.userId()),
-        }
+  /** GET /me/seller/balance — available, pending-clearance, lifetime. */
+  async balance() {
+    return {
+      status: 'success',
+      message: 'OK',
+      code: 200,
+      data: await computeSellerBalance(this.userId()),
     }
+  }
 
-    /** GET /me/seller/payouts — withdrawal history, newest first. */
-    async index () {
-        const paginator = await SellerPayout.query()
-            .where({ sellerId: this.userId() })
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
-            .paginate(perPage(this.query))
+  /** GET /me/seller/payouts — withdrawal history, newest first. */
+  async index() {
+    const paginator = await SellerPayout.query()
+      .where({ sellerId: this.userId() })
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+      .paginate(perPage(this.query))
 
-        return new SellerPayoutCollection(paginator)
-            .additional({ status: 'success', message: 'OK', code: 200 })
+    return new SellerPayoutCollection(paginator).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /** POST /me/seller/payouts — request a withdrawal of the given amount. */
+  async request() {
+    const data = await this.validate({ amount: ['required', 'integer', 'min:1'] })
+    const payout = await requestPayout(this.userId(), Number(data.amount))
+
+    return new SellerPayoutResource(payout)
+      .additional({
+        status: 'success',
+        message: 'Payout requested',
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
+
+  /** POST /me/seller/payout-account — set bank details + create the Paystack recipient. */
+  async setAccount() {
+    const data = await this.validate({
+      bankCode: ['required', 'string'],
+      accountNumber: ['required', 'string'],
+      accountName: ['required', 'string'],
+    })
+
+    const profile = await setPayoutAccount(this.userId(), {
+      bankCode: String(data.bankCode),
+      accountNumber: String(data.accountNumber),
+      accountName: String(data.accountName),
+    })
+
+    return {
+      status: 'success',
+      message: 'Payout account saved',
+      code: 200,
+      data: {
+        bankCode: profile.bankCode,
+        accountName: profile.accountName,
+        accountNumber: `••••${String(profile.accountNumber ?? '').slice(-4)}`,
+        recipientSet: Boolean(profile.paystackRecipientCode),
+      },
     }
+  }
 
-    /** POST /me/seller/payouts — request a withdrawal of the given amount. */
-    async request () {
-        const data = await this.validate({ amount: ['required', 'integer', 'min:1'] })
-        const payout = await requestPayout(this.userId(), Number(data.amount))
-
-        return new SellerPayoutResource(payout)
-            .additional({ status: 'success', message: 'Payout requested', code: 201 })
-            .response().setStatusCode(201)
-    }
-
-    /** POST /me/seller/payout-account — set bank details + create the Paystack recipient. */
-    async setAccount () {
-        const data = await this.validate({
-            bankCode: ['required', 'string'],
-            accountNumber: ['required', 'string'],
-            accountName: ['required', 'string'],
-        })
-
-        const profile = await setPayoutAccount(this.userId(), {
-            bankCode: String(data.bankCode),
-            accountNumber: String(data.accountNumber),
-            accountName: String(data.accountName),
-        })
-
-        return {
-            status: 'success',
-            message: 'Payout account saved',
-            code: 200,
-            data: {
-                bankCode: profile.bankCode,
-                accountName: profile.accountName,
-                accountNumber: `••••${String(profile.accountNumber ?? '').slice(-4)}`,
-                recipientSet: Boolean(profile.paystackRecipientCode),
-            },
-        }
-    }
-
-    private userId (): string {
-        return this.ctx.req.user!.id
-    }
+  private userId(): string {
+    return this.ctx.req.user!.id
+  }
 }

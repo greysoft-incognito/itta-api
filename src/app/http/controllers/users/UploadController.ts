@@ -7,10 +7,10 @@ import type { User } from 'src/app/models/User'
 import { createHash } from 'node:crypto'
 
 interface UploadedFile {
-    originalname: string
-    buffer: Buffer
-    mimetype: string
-    size: number
+  originalname: string
+  buffer: Buffer
+  mimetype: string
+  size: number
 }
 
 /**
@@ -21,42 +21,45 @@ interface UploadedFile {
  * Avatars keep their dedicated endpoint because they also set `avatarMediaId`.
  */
 export default class UploadController extends BaseController {
-    /** Upload one image → persisted to disk → returns the stored Media (with `url`). */
-    async image({ req }: HttpContext) {
-        const { file }: { file: UploadedFile } = await this.validate({
-            file: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+  /** Upload one image → persisted to disk → returns the stored Media (with `url`). */
+  async image({ req }: HttpContext) {
+    const { file }: { file: UploadedFile } = await this.validate({
+      file: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
+    })
+    const user = req.user as User
+
+    const disk = Storage.disk()
+    const directory = `uploads/${user.id}`
+    const [url, savedKey] = await disk.saveFile(file, directory)
+    const objectKey = storageKeyFor(directory, savedKey)
+    const checksum = createHash('sha256').update(file.buffer).digest('hex')
+
+    try {
+      const media = await user.media().create({
+        disk: disk.diskName,
+        objectKey,
+        url,
+        mimeType: file.mimetype,
+        byteSize: file.size,
+        checksum,
+        purpose: 'attachment',
+        // Stays 'pending' until attached to a resource; the media sweep
+        // GCs uploads that are never linked.
+        status: 'pending',
+        variants: {},
+      })
+
+      return new MediaResource(media)
+        .additional({
+          status: 'success',
+          message: 'Uploaded successfully',
+          code: 201,
         })
-        const user = req.user as User
-
-        const disk = Storage.disk()
-        const directory = `uploads/${user.id}`
-        const [url, savedKey] = await disk.saveFile(file, directory)
-        const objectKey = storageKeyFor(directory, savedKey)
-        const checksum = createHash('sha256').update(file.buffer).digest('hex')
-
-        try {
-            const media = await user.media().create({
-                disk: disk.diskName,
-                objectKey,
-                url,
-                mimeType: file.mimetype,
-                byteSize: file.size,
-                checksum,
-                purpose: 'attachment',
-                // Stays 'pending' until attached to a resource; the media sweep
-                // GCs uploads that are never linked.
-                status: 'pending',
-                variants: {},
-            })
-
-            return new MediaResource(media).additional({
-                status: 'success',
-                message: 'Uploaded successfully',
-                code: 201,
-            }).response().setStatusCode(201)
-        } catch (error) {
-            await disk.delete(objectKey)
-            throw error
-        }
+        .response()
+        .setStatusCode(201)
+    } catch (error) {
+      await disk.delete(objectKey)
+      throw error
     }
+  }
 }

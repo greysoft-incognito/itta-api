@@ -12,17 +12,17 @@ export type ContentType = 'hero_slide' | 'category' | 'faq' | 'trust_metric'
  * landing content stays versioned in the app.
  */
 export class ContentEntry extends Model {
-    protected static table = 'content_entries'
+  protected static table = 'content_entries'
 
-    declare id: string
-    declare type: ContentType
-    declare slug?: string | null
-    declare data: Record<string, unknown>
-    declare position: number
-    declare active: boolean
+  declare id: string
+  declare type: ContentType
+  declare slug?: string | null
+  declare data: Record<string, unknown>
+  declare position: number
+  declare active: boolean
 
-    protected override casts: CastMap = {
-        data: 'json',
-        active: 'boolean',
-    }
+  protected override casts: CastMap = {
+    data: 'json',
+    active: 'boolean',
+  }
 }

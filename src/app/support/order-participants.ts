@@ -3,8 +3,8 @@ import { TailorProfile } from '@app/models/TailorProfile'
 import { Job } from '@app/models/Job'
 
 export interface OrderParticipants {
-    clientUserId: string | null
-    providerUserId: string | null
+  clientUserId: string | null
+  providerUserId: string | null
 }
 
 /**
@@ -13,14 +13,14 @@ export interface OrderParticipants {
  * user, so domain flows that touch an order need this mapping to reach the other
  * party.
  */
-export async function orderParticipantUserIds (order: Job): Promise<OrderParticipants> {
-    const [clientProfile, tailorProfile] = await Promise.all([
-        order.clientId ? ClientProfile.query().find(order.clientId) : Promise.resolve(null),
-        order.providerId ? TailorProfile.query().find(order.providerId) : Promise.resolve(null),
-    ])
+export async function orderParticipantUserIds(order: Job): Promise<OrderParticipants> {
+  const [clientProfile, tailorProfile] = await Promise.all([
+    order.clientId ? ClientProfile.query().find(order.clientId) : Promise.resolve(null),
+    order.providerId ? TailorProfile.query().find(order.providerId) : Promise.resolve(null),
+  ])
 
-    return {
-        clientUserId: (clientProfile?.userId as string | undefined) ?? null,
-        providerUserId: (tailorProfile?.userId as string | undefined) ?? null,
-    }
+  return {
+    clientUserId: (clientProfile?.userId as string | undefined) ?? null,
+    providerUserId: (tailorProfile?.userId as string | undefined) ?? null,
+  }
 }

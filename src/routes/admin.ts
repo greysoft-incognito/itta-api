@@ -25,149 +25,197 @@ import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 // Admin endpoints. The surface is host-gated (localhost / ADMIN_HOST → else 404),
 // then each route requires a specific permission (RBAC; admins are regular users
 // holding ≥1 admin role/permission). Controllers live under `controllers/admin/`.
-Router.group('admin/', () => {
-  // The caller's own effective permissions (no specific permission required) — the
-  // admin SPA calls this to decide which surfaces/controls to render.
-  Router.get('/me', [AdminAccessController, 'me'])
+Router.group(
+  'admin/',
+  () => {
+    // The caller's own effective permissions (no specific permission required) — the
+    // admin SPA calls this to decide which surfaces/controls to render.
+    Router.get('/me', [AdminAccessController, 'me'])
 
-  // Support triage: list/inspect tickets, post a follow-up message, move status / respond.
-  const support = [requirePermission('support.manage')]
-  Router.get('/support', [AdminSupportTicketController, 'index'], support)
-  Router.get('/support/:supportTicket', [AdminSupportTicketController, 'show'], support)
-  Router.post('/support/:supportTicket/messages', [AdminSupportTicketController, 'postMessage'], support)
-  Router.patch('/support/:supportTicket', [AdminSupportTicketController, 'update'], support)
+    // Support triage: list/inspect tickets, post a follow-up message, move status / respond.
+    const support = [requirePermission('support.manage')]
+    Router.get('/support', [AdminSupportTicketController, 'index'], support)
+    Router.get('/support/:supportTicket', [AdminSupportTicketController, 'show'], support)
+    Router.post(
+      '/support/:supportTicket/messages',
+      [AdminSupportTicketController, 'postMessage'],
+      support,
+    )
+    Router.patch('/support/:supportTicket', [AdminSupportTicketController, 'update'], support)
 
-  // Moderation queue: list/inspect reports, move status / leave a resolution.
-  const reports = [requirePermission('reports.moderate')]
-  Router.get('/reports', [AdminReportController, 'index'], reports)
-  Router.get('/reports/:report', [AdminReportController, 'show'], reports)
-  Router.patch('/reports/:report', [AdminReportController, 'update'], reports)
+    // Moderation queue: list/inspect reports, move status / leave a resolution.
+    const reports = [requirePermission('reports.moderate')]
+    Router.get('/reports', [AdminReportController, 'index'], reports)
+    Router.get('/reports/:report', [AdminReportController, 'show'], reports)
+    Router.patch('/reports/:report', [AdminReportController, 'update'], reports)
 
-  // Content takedown/restore (sew-posts, reviews) — hides content + actions reports.
-  const takedown = [requirePermission('content.takedown')]
-  Router.post('/content/:type/:id/takedown', [AdminContentController, 'takedown'], takedown)
-  Router.post('/content/:type/:id/restore', [AdminContentController, 'restore'], takedown)
+    // Content takedown/restore (sew-posts, reviews) — hides content + actions reports.
+    const takedown = [requirePermission('content.takedown')]
+    Router.post('/content/:type/:id/takedown', [AdminContentController, 'takedown'], takedown)
+    Router.post('/content/:type/:id/restore', [AdminContentController, 'restore'], takedown)
 
-  // Dispute queue (read-only list + detail; resolution stays on POST /disputes/:dispute/resolve).
-  const disputes = [requirePermission('disputes.resolve')]
-  Router.get('/disputes', [AdminDisputeController, 'index'], disputes)
-  Router.get('/disputes/:dispute', [AdminDisputeController, 'show'], disputes)
+    // Dispute queue (read-only list + detail; resolution stays on POST /disputes/:dispute/resolve).
+    const disputes = [requirePermission('disputes.resolve')]
+    Router.get('/disputes', [AdminDisputeController, 'index'], disputes)
+    Router.get('/disputes/:dispute', [AdminDisputeController, 'show'], disputes)
 
-  // Refunds: issue against a paid order, list/inspect, and reconcile payments vs refunds.
-  const refunds = [requirePermission('refunds.manage')]
-  Router.get('/payments/reconciliation', [AdminRefundController, 'reconciliation'], refunds)
-  Router.get('/refunds', [AdminRefundController, 'index'], refunds)
-  Router.get('/refunds/:refund', [AdminRefundController, 'show'], refunds)
-  Router.post('/marketplace-orders/:order/refund', [AdminRefundController, 'issue'], refunds)
+    // Refunds: issue against a paid order, list/inspect, and reconcile payments vs refunds.
+    const refunds = [requirePermission('refunds.manage')]
+    Router.get('/payments/reconciliation', [AdminRefundController, 'reconciliation'], refunds)
+    Router.get('/refunds', [AdminRefundController, 'index'], refunds)
+    Router.get('/refunds/:refund', [AdminRefundController, 'show'], refunds)
+    Router.post('/marketplace-orders/:order/refund', [AdminRefundController, 'issue'], refunds)
 
-  // Seller payouts reconciliation + the tunable marketplace platform fee (Phase 14D).
-  Router.get('/payouts', [AdminPayoutController, 'index'], refunds)
-  Router.get('/settings/platform-fee', [AdminPayoutController, 'platformFee'], refunds)
-  Router.put('/settings/platform-fee', [AdminPayoutController, 'setPlatformFee'], refunds)
+    // Seller payouts reconciliation + the tunable marketplace platform fee (Phase 14D).
+    Router.get('/payouts', [AdminPayoutController, 'index'], refunds)
+    Router.get('/settings/platform-fee', [AdminPayoutController, 'platformFee'], refunds)
+    Router.put('/settings/platform-fee', [AdminPayoutController, 'setPlatformFee'], refunds)
 
-  // Per-account commission matrix (role × buy/sell). `platform-fee` above stays
-  // as an alias for the seller selling cell.
-  Router.get('/settings/commissions', [AdminPayoutController, 'commissions'], refunds)
-  Router.put('/settings/commissions', [AdminPayoutController, 'setCommissions'], refunds)
+    // Per-account commission matrix (role × buy/sell). `platform-fee` above stays
+    // as an alias for the seller selling cell.
+    Router.get('/settings/commissions', [AdminPayoutController, 'commissions'], refunds)
+    Router.put('/settings/commissions', [AdminPayoutController, 'setCommissions'], refunds)
 
-  // Withdrawal policy: processing fee, clearing days, minimum (shown + enforced).
-  Router.get('/settings/payout-policy', [AdminPayoutController, 'payoutPolicy'], refunds)
-  Router.put('/settings/payout-policy', [AdminPayoutController, 'setPayoutPolicy'], refunds)
+    // Withdrawal policy: processing fee, clearing days, minimum (shown + enforced).
+    Router.get('/settings/payout-policy', [AdminPayoutController, 'payoutPolicy'], refunds)
+    Router.put('/settings/payout-policy', [AdminPayoutController, 'setPayoutPolicy'], refunds)
 
-  // Gamification ledger tools: manual coin adjustments + the audit trail.
-  Router.get('/gamification/adjustments', [AdminGamificationController, 'adjustments'], [requirePermission('gamification.adjust')])
-  // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
-  Router.post('/gamification/sweep', [AdminGamificationController, 'sweep'], [requirePermission('maintenance.run')])
-  Router.post('/gamification/:user/coins', [AdminGamificationController, 'adjustCoins'], [requirePermission('gamification.adjust')])
+    // Gamification ledger tools: manual coin adjustments + the audit trail.
+    Router.get(
+      '/gamification/adjustments',
+      [AdminGamificationController, 'adjustments'],
+      [requirePermission('gamification.adjust')],
+    )
+    // Scheduled maintenance: boost expiry, quest resets, tier recompute (static before :user).
+    Router.post(
+      '/gamification/sweep',
+      [AdminGamificationController, 'sweep'],
+      [requirePermission('maintenance.run')],
+    )
+    Router.post(
+      '/gamification/:user/coins',
+      [AdminGamificationController, 'adjustCoins'],
+      [requirePermission('gamification.adjust')],
+    )
 
-  // Curated collection management (spotlights / flash sales / feeds).
-  const collections = [requirePermission('marketplace.manage')]
-  Router.post('/collections', [AdminCollectionController, 'store'], collections)
-  Router.patch('/collections/:collection', [AdminCollectionController, 'update'], collections)
-  Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
+    // Curated collection management (spotlights / flash sales / feeds).
+    const collections = [requirePermission('marketplace.manage')]
+    Router.post('/collections', [AdminCollectionController, 'store'], collections)
+    Router.patch('/collections/:collection', [AdminCollectionController, 'update'], collections)
+    Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
 
-  // Versioned rental terms — re-publish the renter-facing contract.
-  Router.put('/settings/rental-terms', [AdminRentalTermsController, 'setTerms'], collections)
+    // Versioned rental terms — re-publish the renter-facing contract.
+    Router.put('/settings/rental-terms', [AdminRentalTermsController, 'setTerms'], collections)
 
-  // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
-  const marketplace = [requirePermission('marketplace.manage')]
-  Router.get('/listings', [AdminMarketplaceController, 'listings'], marketplace)
-  Router.get('/listings/:listing', [AdminMarketplaceController, 'listing'], marketplace)
-  Router.post('/listings/:listing/unpublish', [AdminMarketplaceController, 'unpublish'], marketplace)
-  Router.post('/listings/:listing/publish', [AdminMarketplaceController, 'publish'], marketplace)
-  Router.get('/marketplace-orders', [AdminMarketplaceController, 'orders'], marketplace)
-  Router.get('/marketplace-orders/:order', [AdminMarketplaceController, 'order'], marketplace)
+    // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
+    const marketplace = [requirePermission('marketplace.manage')]
+    Router.get('/listings', [AdminMarketplaceController, 'listings'], marketplace)
+    Router.get('/listings/:listing', [AdminMarketplaceController, 'listing'], marketplace)
+    Router.post(
+      '/listings/:listing/unpublish',
+      [AdminMarketplaceController, 'unpublish'],
+      marketplace,
+    )
+    Router.post('/listings/:listing/publish', [AdminMarketplaceController, 'publish'], marketplace)
+    Router.get('/marketplace-orders', [AdminMarketplaceController, 'orders'], marketplace)
+    Router.get('/marketplace-orders/:order', [AdminMarketplaceController, 'order'], marketplace)
 
-  // Rentals oversight: items (view/unpublish/publish) + booking inspection.
-  // Static segments precede the `:rental` param.
-  Router.get('/rental-items', [AdminRentalController, 'items'], marketplace)
-  Router.get('/rental-bookings', [AdminRentalController, 'bookings'], marketplace)
-  Router.get('/rental-bookings/:rental', [AdminRentalController, 'booking'], marketplace)
-  Router.get('/rental-items/:rental', [AdminRentalController, 'item'], marketplace)
-  Router.post('/rental-items/:rental/unpublish', [AdminRentalController, 'unpublish'], marketplace)
-  Router.post('/rental-items/:rental/publish', [AdminRentalController, 'publish'], marketplace)
+    // Rentals oversight: items (view/unpublish/publish) + booking inspection.
+    // Static segments precede the `:rental` param.
+    Router.get('/rental-items', [AdminRentalController, 'items'], marketplace)
+    Router.get('/rental-bookings', [AdminRentalController, 'bookings'], marketplace)
+    Router.get('/rental-bookings/:rental', [AdminRentalController, 'booking'], marketplace)
+    Router.get('/rental-items/:rental', [AdminRentalController, 'item'], marketplace)
+    Router.post(
+      '/rental-items/:rental/unpublish',
+      [AdminRentalController, 'unpublish'],
+      marketplace,
+    )
+    Router.post('/rental-items/:rental/publish', [AdminRentalController, 'publish'], marketplace)
 
-  // Dashboard overview metrics (read-only).
-  Router.get('/metrics', [AdminMetricsController, 'overview'], [requirePermission('metrics.view')])
+    // Dashboard overview metrics (read-only).
+    Router.get(
+      '/metrics',
+      [AdminMetricsController, 'overview'],
+      [requirePermission('metrics.view')],
+    )
 
-  // Admin-action audit trail (read-only).
-  Router.get('/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
+    // Admin-action audit trail (read-only).
+    Router.get('/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
 
-  // User management: directory, detail, suspend/reactivate, force-logout.
-  const users = [requirePermission('users.manage')]
-  Router.get('/users', [AdminUsersController, 'index'], users)
-  Router.get('/users/:user', [AdminUsersController, 'show'], users)
-  Router.get('/users/:user/listings', [AdminUsersController, 'listings'], users)
-  Router.post('/users/:user/suspend', [AdminUsersController, 'suspend'], users)
-  Router.post('/users/:user/reactivate', [AdminUsersController, 'reactivate'], users)
-  Router.post('/users/:user/logout', [AdminUsersController, 'forceLogout'], users)
-  // Curator provisioning (Phase 15B): grant/revoke the multi-tailor-profile capability.
-  Router.post('/users/:user/curator', [AdminUsersController, 'grantCurator'], users)
-  Router.delete('/users/:user/curator', [AdminUsersController, 'revokeCurator'], users)
-  // Curator assignment (Phase 15D): assign/revoke management of another user's
-  // profile to a curator, with a permission scope (incl. payouts).
-  Router.get('/users/:user/managed-profiles', [AdminUsersController, 'managedProfiles'], users)
-  Router.post('/users/:user/managed-profiles', [AdminUsersController, 'assignProfile'], users)
-  Router.delete('/users/:user/managed-profiles/:profile', [AdminUsersController, 'revokeProfile'], users)
+    // User management: directory, detail, suspend/reactivate, force-logout.
+    const users = [requirePermission('users.manage')]
+    Router.get('/users', [AdminUsersController, 'index'], users)
+    Router.get('/users/:user', [AdminUsersController, 'show'], users)
+    Router.get('/users/:user/listings', [AdminUsersController, 'listings'], users)
+    Router.post('/users/:user/suspend', [AdminUsersController, 'suspend'], users)
+    Router.post('/users/:user/reactivate', [AdminUsersController, 'reactivate'], users)
+    Router.post('/users/:user/logout', [AdminUsersController, 'forceLogout'], users)
+    // Curator provisioning (Phase 15B): grant/revoke the multi-tailor-profile capability.
+    Router.post('/users/:user/curator', [AdminUsersController, 'grantCurator'], users)
+    Router.delete('/users/:user/curator', [AdminUsersController, 'revokeCurator'], users)
+    // Curator assignment (Phase 15D): assign/revoke management of another user's
+    // profile to a curator, with a permission scope (incl. payouts).
+    Router.get('/users/:user/managed-profiles', [AdminUsersController, 'managedProfiles'], users)
+    Router.post('/users/:user/managed-profiles', [AdminUsersController, 'assignProfile'], users)
+    Router.delete(
+      '/users/:user/managed-profiles/:profile',
+      [AdminUsersController, 'revokeProfile'],
+      users,
+    )
 
-  // KYC review queue: list submissions, inspect, approve/reject.
-  const kyc = [requirePermission('kyc.review')]
-  Router.get('/kyc', [AdminKycController, 'index'], kyc)
-  Router.get('/kyc/:kyc', [AdminKycController, 'show'], kyc)
-  Router.post('/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
-  Router.post('/kyc/:kyc/reject', [AdminKycController, 'reject'], kyc)
+    // KYC review queue: list submissions, inspect, approve/reject.
+    const kyc = [requirePermission('kyc.review')]
+    Router.get('/kyc', [AdminKycController, 'index'], kyc)
+    Router.get('/kyc/:kyc', [AdminKycController, 'show'], kyc)
+    Router.post('/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
+    Router.post('/kyc/:kyc/reject', [AdminKycController, 'reject'], kyc)
 
-  // Entitlement administration: grant/revoke Itta Plus / Tailor Pro.
-  const entitlements = [requirePermission('entitlements.manage')]
-  Router.post('/users/:user/entitlements', [AdminEntitlementController, 'grant'], entitlements)
-  Router.delete('/users/:user/entitlements/:plan', [AdminEntitlementController, 'revoke'], entitlements)
+    // Entitlement administration: grant/revoke Itta Plus / Tailor Pro.
+    const entitlements = [requirePermission('entitlements.manage')]
+    Router.post('/users/:user/entitlements', [AdminEntitlementController, 'grant'], entitlements)
+    Router.delete(
+      '/users/:user/entitlements/:plan',
+      [AdminEntitlementController, 'revoke'],
+      entitlements,
+    )
 
-  // Subscription plan management: plan CRUD (+ features) and subscription oversight.
-  // Static `/subscriptions` segments precede the `:subscription` param.
-  const plans = [requirePermission('plans.manage')]
-  Router.get('/plans', [AdminPlanController, 'index'], plans)
-  // Static segment must precede the `:plan` param route below.
-  Router.get('/plans/feature-catalog', [AdminPlanController, 'featureCatalog'], plans)
-  Router.post('/plans', [AdminPlanController, 'store'], plans)
-  Router.get('/subscriptions', [AdminSubscriptionController, 'index'], plans)
-  Router.get('/subscriptions/:subscription', [AdminSubscriptionController, 'show'], plans)
-  Router.post('/subscriptions/:subscription/cancel', [AdminSubscriptionController, 'cancel'], plans)
-  Router.get('/plans/:plan', [AdminPlanController, 'show'], plans)
-  Router.patch('/plans/:plan', [AdminPlanController, 'update'], plans)
-  Router.delete('/plans/:plan', [AdminPlanController, 'destroy'], plans)
+    // Subscription plan management: plan CRUD (+ features) and subscription oversight.
+    // Static `/subscriptions` segments precede the `:subscription` param.
+    const plans = [requirePermission('plans.manage')]
+    Router.get('/plans', [AdminPlanController, 'index'], plans)
+    // Static segment must precede the `:plan` param route below.
+    Router.get('/plans/feature-catalog', [AdminPlanController, 'featureCatalog'], plans)
+    Router.post('/plans', [AdminPlanController, 'store'], plans)
+    Router.get('/subscriptions', [AdminSubscriptionController, 'index'], plans)
+    Router.get('/subscriptions/:subscription', [AdminSubscriptionController, 'show'], plans)
+    Router.post(
+      '/subscriptions/:subscription/cancel',
+      [AdminSubscriptionController, 'cancel'],
+      plans,
+    )
+    Router.get('/plans/:plan', [AdminPlanController, 'show'], plans)
+    Router.patch('/plans/:plan', [AdminPlanController, 'update'], plans)
+    Router.delete('/plans/:plan', [AdminPlanController, 'destroy'], plans)
 
-  // RBAC administration: permission catalog, role bundles, per-user access.
-  const access = [requirePermission('admin.manage')]
-  Router.get('/permissions', [AdminAccessController, 'permissions'], access)
-  Router.get('/roles', [AdminAccessController, 'roles'], access)
-  Router.post('/roles', [AdminAccessController, 'createRole'], access)
-  Router.patch('/roles/:role', [AdminAccessController, 'updateRole'], access)
-  Router.delete('/roles/:role', [AdminAccessController, 'deleteRole'], access)
-  Router.get('/users/:user/access', [AdminAccessController, 'userAccess'], access)
-  Router.post('/users/:user/roles', [AdminAccessController, 'assignRole'], access)
-  Router.delete('/users/:user/roles/:role', [AdminAccessController, 'revokeRole'], access)
-  Router.put('/users/:user/permissions', [AdminAccessController, 'setPermission'], access)
-  Router.delete('/users/:user/permissions/:permission', [AdminAccessController, 'clearPermission'], access)
-}, [auth, adminHost()])
+    // RBAC administration: permission catalog, role bundles, per-user access.
+    const access = [requirePermission('admin.manage')]
+    Router.get('/permissions', [AdminAccessController, 'permissions'], access)
+    Router.get('/roles', [AdminAccessController, 'roles'], access)
+    Router.post('/roles', [AdminAccessController, 'createRole'], access)
+    Router.patch('/roles/:role', [AdminAccessController, 'updateRole'], access)
+    Router.delete('/roles/:role', [AdminAccessController, 'deleteRole'], access)
+    Router.get('/users/:user/access', [AdminAccessController, 'userAccess'], access)
+    Router.post('/users/:user/roles', [AdminAccessController, 'assignRole'], access)
+    Router.delete('/users/:user/roles/:role', [AdminAccessController, 'revokeRole'], access)
+    Router.put('/users/:user/permissions', [AdminAccessController, 'setPermission'], access)
+    Router.delete(
+      '/users/:user/permissions/:permission',
+      [AdminAccessController, 'clearPermission'],
+      access,
+    )
+  },
+  [auth, adminHost()],
+)
 
-export default () => { }
+export default () => {}

@@ -15,100 +15,137 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const listingIds: string[] = []
 
-async function user (role: 'client' | 'tailor') {
-    const model = await new User().fill({
-        firstName: 'Shop', lastName: role, email: `shop-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role,
-    }).save()
-    userIds.push(model.id)
+async function user(role: 'client' | 'tailor') {
+  const model = await new User()
+    .fill({
+      firstName: 'Shop',
+      lastName: role,
+      email: `shop-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
+    })
+    .save()
+  userIds.push(model.id)
 
-    return model
+  return model
 }
 
-async function listing (sellerId: string, kind: 'ready-made' | 'accessory', price: number, stock: number | null) {
-    const Detail = kind === 'ready-made' ? ReadyMadeProduct : Accessory
-    const detail = await new Detail().fill({ name: `${kind}-${randomUUID()}`, price, stock } as never).save()
-    const model = await new MarketListing().fill({
-        userId: sellerId, kind, listableType: kind === 'ready-made' ? 'ReadyMadeProduct' : 'Accessory',
-        listableId: detail.id, name: detail.getAttribute('name'), price, soldCount: 0,
-    }).save()
-    listingIds.push(model.id)
+async function listing(
+  sellerId: string,
+  kind: 'ready-made' | 'accessory',
+  price: number,
+  stock: number | null,
+) {
+  const Detail = kind === 'ready-made' ? ReadyMadeProduct : Accessory
+  const detail = await new Detail()
+    .fill({ name: `${kind}-${randomUUID()}`, price, stock } as never)
+    .save()
+  const model = await new MarketListing()
+    .fill({
+      userId: sellerId,
+      kind,
+      listableType: kind === 'ready-made' ? 'ReadyMadeProduct' : 'Accessory',
+      listableId: detail.id,
+      name: detail.getAttribute('name'),
+      price,
+      soldCount: 0,
+    })
+    .save()
+  listingIds.push(model.id)
 
-    return { listingId: model.id, detailId: detail.id, Detail }
+  return { listingId: model.id, detailId: detail.id, Detail }
 }
 
 describe('Marketplace checkout HTTP', () => {
-    afterEach(async () => {
-        for (const id of listingIds) {
-            const l = await MarketListing.query().find(id)
-            if (!l) continue
-            await ReadyMadeProduct.query().where({ id: l.listableId }).delete()
-            await Accessory.query().where({ id: l.listableId }).delete()
-            await l.delete()
-        }
-        for (const id of userIds) {
-            await MarketplaceOrder.query().where({ buyerId: id }).delete()
-            await Address.query().where({ userId: id }).delete()
-            await User.query().where({ id }).delete()
-        }
-        listingIds.length = userIds.length = 0
-    })
+  afterEach(async () => {
+    for (const id of listingIds) {
+      const l = await MarketListing.query().find(id)
+      if (!l) continue
+      await ReadyMadeProduct.query().where({ id: l.listableId }).delete()
+      await Accessory.query().where({ id: l.listableId }).delete()
+      await l.delete()
+    }
+    for (const id of userIds) {
+      await MarketplaceOrder.query().where({ buyerId: id }).delete()
+      await Address.query().where({ userId: id }).delete()
+      await User.query().where({ id }).delete()
+    }
+    listingIds.length = userIds.length = 0
+  })
 
-    it('creates one order per seller with lines and validates stock + address', async () => {
-        const buyer = await user('client')
-        const sellerA = await user('tailor')
-        const sellerB = await user('tailor')
-        const token = (await auth.create(buyer)).token
+  it('creates one order per seller with lines and validates stock + address', async () => {
+    const buyer = await user('client')
+    const sellerA = await user('tailor')
+    const sellerB = await user('tailor')
+    const token = (await auth.create(buyer)).token
 
-        const a = await listing(sellerA.id, 'ready-made', 5000, 5)
-        const b = await listing(sellerB.id, 'accessory', 3000, null) // unlimited
+    const a = await listing(sellerA.id, 'ready-made', 5000, 5)
+    const b = await listing(sellerB.id, 'accessory', 3000, null) // unlimited
 
-        const address = await new Address().fill({ userId: buyer.id, line1: '1 Marina', city: 'Lagos', state: 'Lagos', isDefault: true }).save()
+    const address = await new Address()
+      .fill({ userId: buyer.id, line1: '1 Marina', city: 'Lagos', state: 'Lagos', isDefault: true })
+      .save()
 
-        // missing address → 422
-        const noAddr = await apiRequest(app).post('/api/checkout').auth(token).send({ items: [{ listingId: a.listingId, quantity: 2 }] })
-        expect(noAddr.status).toBe(422)
+    // missing address → 422
+    const noAddr = await apiRequest(app)
+      .post('/api/checkout')
+      .auth(token)
+      .send({ items: [{ listingId: a.listingId, quantity: 2 }] })
+    expect(noAddr.status).toBe(422)
 
-        // over stock → 422
-        const overStock = await apiRequest(app).post('/api/checkout').auth(token)
-            .send({ addressId: address.id, items: [{ listingId: a.listingId, quantity: 9 }] })
-        expect(overStock.status).toBe(422)
+    // over stock → 422
+    const overStock = await apiRequest(app)
+      .post('/api/checkout')
+      .auth(token)
+      .send({ addressId: address.id, items: [{ listingId: a.listingId, quantity: 9 }] })
+    expect(overStock.status).toBe(422)
 
-        // valid multi-seller cart → two orders
-        const checkout = await apiRequest(app).post('/api/checkout').auth(token).send({
-            addressId: address.id,
-            items: [{ listingId: a.listingId, quantity: 2 }, { listingId: b.listingId, quantity: 1 }],
-        })
-        expect([200, 201]).toContain(checkout.status)
-        const orders = checkout.body.data
-        expect(orders).toHaveLength(2)
+    // valid multi-seller cart → two orders
+    const checkout = await apiRequest(app)
+      .post('/api/checkout')
+      .auth(token)
+      .send({
+        addressId: address.id,
+        items: [
+          { listingId: a.listingId, quantity: 2 },
+          { listingId: b.listingId, quantity: 1 },
+        ],
+      })
+    expect([200, 201]).toContain(checkout.status)
+    const orders = checkout.body.data
+    expect(orders).toHaveLength(2)
 
-        const orderA = orders.find((o: { sellerId: string }) => o.sellerId === sellerA.id)
-        expect(orderA.status).toBe('pending_payment')
-        expect(orderA.total).toBe(10000) // 5000 x 2
-        expect(orderA.lines).toHaveLength(1)
-        expect(orderA.lines[0]).toMatchObject({ quantity: 2, unitPrice: 5000, lineTotal: 10000 })
+    const orderA = orders.find((o: { sellerId: string }) => o.sellerId === sellerA.id)
+    expect(orderA.status).toBe('pending_payment')
+    expect(orderA.total).toBe(10000) // 5000 x 2
+    expect(orderA.lines).toHaveLength(1)
+    expect(orderA.lines[0]).toMatchObject({ quantity: 2, unitPrice: 5000, lineTotal: 10000 })
 
-        const orderB = orders.find((o: { sellerId: string }) => o.sellerId === sellerB.id)
-        expect(orderB.total).toBe(3000)
-    })
+    const orderB = orders.find((o: { sellerId: string }) => o.sellerId === sellerB.id)
+    expect(orderB.total).toBe(3000)
+  })
 
-    it('accepts fabric ship-to-tailor without a buyer address', async () => {
-        const { TailorProfile } = await import('src/app/models/TailorProfile')
-        const buyer = await user('client')
-        const seller = await user('tailor')
-        const dest = await user('tailor')
-        const destProfile = await new TailorProfile().fill({ userId: dest.id, specialisms: [], rating: 0 }).save()
-        const token = (await auth.create(buyer)).token
-        const item = await listing(seller.id, 'accessory', 4000, null)
+  it('accepts fabric ship-to-tailor without a buyer address', async () => {
+    const { TailorProfile } = await import('src/app/models/TailorProfile')
+    const buyer = await user('client')
+    const seller = await user('tailor')
+    const dest = await user('tailor')
+    const destProfile = await new TailorProfile()
+      .fill({ userId: dest.id, specialisms: [], rating: 0 })
+      .save()
+    const token = (await auth.create(buyer)).token
+    const item = await listing(seller.id, 'accessory', 4000, null)
 
-        const checkout = await apiRequest(app).post('/api/checkout').auth(token).send({
-            shipToProviderId: destProfile.id,
-            items: [{ listingId: item.listingId, quantity: 1 }],
-        })
-        expect([200, 201]).toContain(checkout.status)
-        expect(checkout.body.data[0].shipToProviderId).toBe(destProfile.id)
+    const checkout = await apiRequest(app)
+      .post('/api/checkout')
+      .auth(token)
+      .send({
+        shipToProviderId: destProfile.id,
+        items: [{ listingId: item.listingId, quantity: 1 }],
+      })
+    expect([200, 201]).toContain(checkout.status)
+    expect(checkout.body.data[0].shipToProviderId).toBe(destProfile.id)
 
-        await TailorProfile.query().where({ id: destProfile.id }).delete()
-    })
+    await TailorProfile.query().where({ id: destProfile.id }).delete()
+  })
 })

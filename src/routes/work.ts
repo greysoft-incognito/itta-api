@@ -60,11 +60,31 @@ Router.middleware([auth], () => {
 
 // Admin-mediated dispute resolution and scheduled maintenance — host-gated
 // (localhost / ADMIN_HOST) + permission-checked (RBAC), like the rest of /admin.
-Router.post('/disputes/:dispute/resolve', [DisputeController, 'resolve'], [auth, adminHost(), requirePermission('disputes.resolve')])
-Router.post('/admin/orders/sweep', [MaintenanceController, 'sweepOrders'], [auth, adminHost(), requirePermission('maintenance.run')])
-Router.post('/admin/accounts/sweep', [MaintenanceController, 'sweepAccounts'], [auth, adminHost(), requirePermission('maintenance.run')])
-Router.post('/admin/media/sweep', [MaintenanceController, 'sweepMedia'], [auth, adminHost(), requirePermission('maintenance.run')])
-Router.post('/admin/subscriptions/sweep', [MaintenanceController, 'sweepSubscriptions'], [auth, adminHost(), requirePermission('maintenance.run')])
+Router.post(
+  '/disputes/:dispute/resolve',
+  [DisputeController, 'resolve'],
+  [auth, adminHost(), requirePermission('disputes.resolve')],
+)
+Router.post(
+  '/admin/orders/sweep',
+  [MaintenanceController, 'sweepOrders'],
+  [auth, adminHost(), requirePermission('maintenance.run')],
+)
+Router.post(
+  '/admin/accounts/sweep',
+  [MaintenanceController, 'sweepAccounts'],
+  [auth, adminHost(), requirePermission('maintenance.run')],
+)
+Router.post(
+  '/admin/media/sweep',
+  [MaintenanceController, 'sweepMedia'],
+  [auth, adminHost(), requirePermission('maintenance.run')],
+)
+Router.post(
+  '/admin/subscriptions/sweep',
+  [MaintenanceController, 'sweepSubscriptions'],
+  [auth, adminHost(), requirePermission('maintenance.run')],
+)
 
 // Order reviews + dashboard.
 Router.get('/tailors/:tailor/reviews', [ReviewController, 'forTailor'], [optionalAuth])

@@ -11,141 +11,179 @@ import { randomUUID } from 'node:crypto'
 
 const cleanups: Array<() => Promise<void>> = []
 
-async function user (role: 'client' | 'tailor') {
-    const model = await new User().fill({
-        firstName: 'Kyc', lastName: role, email: `kyc-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role,
-    }).save()
-    // The runtime profile owns the KYC, so every user needs one (as register creates).
-    const profile = await model.profile().with('user').make().save()
-
-    cleanups.push(async () => {
-        await KycProfile.query().where({ ownerType: profile.constructor.name, ownerId: profile.id }).delete()
-        await KycVerification.query().where({ userId: model.id }).delete()
-        await profile.delete()
-        await User.query().where({ id: model.id }).delete()
+async function user(role: 'client' | 'tailor') {
+  const model = await new User()
+    .fill({
+      firstName: 'Kyc',
+      lastName: role,
+      email: `kyc-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
     })
+    .save()
+  // The runtime profile owns the KYC, so every user needs one (as register creates).
+  const profile = await model.profile().with('user').make().save()
 
-    return { token: (await auth.create(model)).token, model }
+  cleanups.push(async () => {
+    await KycProfile.query()
+      .where({ ownerType: profile.constructor.name, ownerId: profile.id })
+      .delete()
+    await KycVerification.query().where({ userId: model.id }).delete()
+    await profile.delete()
+    await User.query().where({ id: model.id }).delete()
+  })
+
+  return { token: (await auth.create(model)).token, model }
 }
 
 /** Run a step to approval via the local provider: open a session, then reconcile it. */
-async function verifyStep (token: string, step: 'identity' | 'address') {
-    const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step })
-    expect([200, 201], open.text).toContain(open.status)
-    const sessionId = open.body.data.sessionId as string
+async function verifyStep(token: string, step: 'identity' | 'address') {
+  const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step })
+  expect([200, 201], open.text).toContain(open.status)
+  const sessionId = open.body.data.sessionId as string
 
-    const done = await apiRequest(app).put(`/api/me/kyc/sessions/${sessionId}`).auth(token).send({})
-    expect(done.status, done.text).toBe(200)
+  const done = await apiRequest(app).put(`/api/me/kyc/sessions/${sessionId}`).auth(token).send({})
+  expect(done.status, done.text).toBe(200)
 
-    return done.body.data
+  return done.body.data
 }
 
 describe('KYC HTTP (provider sessions)', () => {
-    afterEach(async () => {
-        for (const fn of cleanups) await fn()
-        cleanups.length = 0
+  afterEach(async () => {
+    for (const fn of cleanups) await fn()
+    cleanups.length = 0
+  })
+
+  it('defaults to unverified and reports the active provider + empty steps', async () => {
+    const { token } = await user('client')
+    const res = await apiRequest(app).get('/api/me/kyc').auth(token)
+    expect(res.status).toBe(200)
+    expect(res.body.data).toMatchObject({ tier: 0, status: 'unverified', provider: 'local' })
+    expect(res.body.data.steps).toMatchObject({ identity: null, address: null })
+  })
+
+  it('opens an identity session with a client token, then reconciles to Tier 1', async () => {
+    const { token } = await user('client')
+
+    const open = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    expect(open.status).toBe(201)
+    expect(open.body.data).toMatchObject({
+      step: 'identity',
+      provider: 'local',
+      status: 'in_progress',
     })
+    expect(open.body.data.sessionToken).toBeTruthy()
 
-    it('defaults to unverified and reports the active provider + empty steps', async () => {
-        const { token } = await user('client')
-        const res = await apiRequest(app).get('/api/me/kyc').auth(token)
-        expect(res.status).toBe(200)
-        expect(res.body.data).toMatchObject({ tier: 0, status: 'unverified', provider: 'local' })
-        expect(res.body.data.steps).toMatchObject({ identity: null, address: null })
-    })
+    await apiRequest(app)
+      .put(`/api/me/kyc/sessions/${open.body.data.sessionId}`)
+      .auth(token)
+      .send({})
 
-    it('opens an identity session with a client token, then reconciles to Tier 1', async () => {
-        const { token } = await user('client')
+    const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+    expect(status.body.data).toMatchObject({ tier: 1, status: 'verified' })
+    expect(status.body.data.steps.identity).toMatchObject({ status: 'approved', step: 'identity' })
+  })
 
-        const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
-        expect(open.status).toBe(201)
-        expect(open.body.data).toMatchObject({ step: 'identity', provider: 'local', status: 'in_progress' })
-        expect(open.body.data.sessionToken).toBeTruthy()
+  it('grants Tier 2 once address is verified on top of identity', async () => {
+    const { token } = await user('tailor')
 
-        await apiRequest(app).put(`/api/me/kyc/sessions/${open.body.data.sessionId}`).auth(token).send({})
+    await verifyStep(token, 'identity')
+    await verifyStep(token, 'address')
 
-        const status = await apiRequest(app).get('/api/me/kyc').auth(token)
-        expect(status.body.data).toMatchObject({ tier: 1, status: 'verified' })
-        expect(status.body.data.steps.identity).toMatchObject({ status: 'approved', step: 'identity' })
-    })
+    const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+    expect(status.body.data).toMatchObject({ tier: 2, status: 'verified' })
+  })
 
-    it('grants Tier 2 once address is verified on top of identity', async () => {
-        const { token } = await user('tailor')
+  it('reuses an in-progress session instead of opening a second one', async () => {
+    const { token } = await user('client')
 
-        await verifyStep(token, 'identity')
-        await verifyStep(token, 'address')
+    const first = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    expect(first.status).toBe(201)
+    const again = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    expect(again.status).toBe(200)
+    expect(again.body.data.sessionId).toBe(first.body.data.sessionId)
+  })
 
-        const status = await apiRequest(app).get('/api/me/kyc').auth(token)
-        expect(status.body.data).toMatchObject({ tier: 2, status: 'verified' })
-    })
+  it('does not grant Tier 2 when address is verified before identity', async () => {
+    const { token } = await user('client')
 
-    it('reuses an in-progress session instead of opening a second one', async () => {
-        const { token } = await user('client')
+    await verifyStep(token, 'address')
 
-        const first = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
-        expect(first.status).toBe(201)
-        const again = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
-        expect(again.status).toBe(200)
-        expect(again.body.data.sessionId).toBe(first.body.data.sessionId)
-    })
+    const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+    expect(status.body.data.tier).toBe(0)
+  })
 
-    it('does not grant Tier 2 when address is verified before identity', async () => {
-        const { token } = await user('client')
+  it('recreates the session on an explicit refresh (deletes the stale row)', async () => {
+    const { token, model } = await user('client')
 
-        await verifyStep(token, 'address')
+    const first = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    const refreshed = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity', refresh: true })
 
-        const status = await apiRequest(app).get('/api/me/kyc').auth(token)
-        expect(status.body.data.tier).toBe(0)
-    })
+    expect(refreshed.status).toBe(201)
+    expect(refreshed.body.data.sessionId).not.toBe(first.body.data.sessionId)
+    // The expired/refreshed row is deleted, not left lying around.
+    const rows = await KycVerification.query().where({ userId: model.id, step: 'identity' }).count()
+    expect(Number(rows)).toBe(1)
+  })
 
-    it('recreates the session on an explicit refresh (deletes the stale row)', async () => {
-        const { token, model } = await user('client')
+  it('recreates the session when the PROVIDER reports it expired on reconcile', async () => {
+    // Expiry is the provider's call (Arkyc raises `session_expired`); the local
+    // provider mimics it for an id carrying `expired`. The controller must then
+    // delete the dead session and hand back a fresh one.
+    const { token, model } = await user('client')
 
-        const first = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'identity' })
-        const refreshed = await apiRequest(app).post('/api/me/kyc/sessions').auth(token)
-            .send({ step: 'identity', refresh: true })
+    const staleId = `local-identity-expired-${randomUUID()}`
+    await new KycVerification()
+      .fill(
+        KycVerification.providerSessionPayload({
+          userId: model.id,
+          step: 'identity',
+          vendorData: model.id,
+          callback: 'https://x/cb',
+          session: {
+            provider: 'local',
+            providerSessionId: staleId,
+            sessionToken: 'tok-1',
+            verificationUrl: null,
+            status: 'in_progress',
+          },
+        }) as never,
+      )
+      .save()
 
-        expect(refreshed.status).toBe(201)
-        expect(refreshed.body.data.sessionId).not.toBe(first.body.data.sessionId)
-        // The expired/refreshed row is deleted, not left lying around.
-        const rows = await KycVerification.query().where({ userId: model.id, step: 'identity' }).count()
-        expect(Number(rows)).toBe(1)
-    })
+    const res = await apiRequest(app).put(`/api/me/kyc/sessions/${staleId}`).auth(token).send({})
+    expect(res.status, res.text).toBe(201)
+    expect(res.body.data.sessionId).not.toBe(staleId)
+    expect(res.body.data.sessionToken).toBeTruthy()
 
-    it('recreates the session when the PROVIDER reports it expired on reconcile', async () => {
-        // Expiry is the provider's call (Arkyc raises `session_expired`); the local
-        // provider mimics it for an id carrying `expired`. The controller must then
-        // delete the dead session and hand back a fresh one.
-        const { token, model } = await user('client')
+    // Old expired row gone; only the fresh one remains (so it never eats an attempt).
+    const remaining = (
+      await KycVerification.query().where({ userId: model.id, step: 'identity' }).get()
+    ).all()
+    expect(remaining.map((r) => r.providerSessionId)).toEqual([res.body.data.sessionId])
+  })
 
-        const staleId = `local-identity-expired-${randomUUID()}`
-        await new KycVerification().fill(
-            KycVerification.providerSessionPayload({
-                userId: model.id,
-                step: 'identity',
-                vendorData: model.id,
-                callback: 'https://x/cb',
-                session: {
-                    provider: 'local', providerSessionId: staleId, sessionToken: 'tok-1',
-                    verificationUrl: null, status: 'in_progress',
-                },
-            }) as never,
-        ).save()
-
-        const res = await apiRequest(app).put(`/api/me/kyc/sessions/${staleId}`).auth(token).send({})
-        expect(res.status, res.text).toBe(201)
-        expect(res.body.data.sessionId).not.toBe(staleId)
-        expect(res.body.data.sessionToken).toBeTruthy()
-
-        // Old expired row gone; only the fresh one remains (so it never eats an attempt).
-        const remaining = (await KycVerification.query().where({ userId: model.id, step: 'identity' }).get()).all()
-        expect(remaining.map(r => r.providerSessionId)).toEqual([res.body.data.sessionId])
-    })
-
-    it('rejects an unknown step', async () => {
-        const { token } = await user('client')
-        const bad = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step: 'facial' })
-        expect(bad.status).toBe(422)
-    })
+  it('rejects an unknown step', async () => {
+    const { token } = await user('client')
+    const bad = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'facial' })
+    expect(bad.status).toBe(422)
+  })
 })

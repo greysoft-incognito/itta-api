@@ -12,22 +12,22 @@ export { KycProviderException } from './KycProviderException'
 export { normalizeKycStatus } from './status'
 export type { KycVerificationStatus } from './status'
 export type {
-    CreateKycSessionInput,
-    KycProviderName,
-    KycSession,
-    KycSessionDecision,
-    KycSessionPii,
-    KycVerificationStep,
-    KycWebhookSignatureInput,
+  CreateKycSessionInput,
+  KycProviderName,
+  KycSession,
+  KycSessionDecision,
+  KycSessionPii,
+  KycVerificationStep,
+  KycWebhookSignatureInput,
 } from './types'
 
 // Person-level identity helpers (§8.w) — kept here so existing
 // `import … from 'src/app/support/kyc'` call sites resolve unchanged.
 export {
-    PERSON_IDENTITY_FIELDS,
-    carriedIdentity,
-    identityVerified,
-    kycAutoVerify,
-    personProfiles,
-    personVerifiedIdentity,
+  PERSON_IDENTITY_FIELDS,
+  carriedIdentity,
+  identityVerified,
+  kycAutoVerify,
+  personProfiles,
+  personVerifiedIdentity,
 } from './identity'

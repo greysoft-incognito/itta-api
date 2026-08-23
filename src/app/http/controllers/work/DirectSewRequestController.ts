@@ -2,13 +2,13 @@ import { DesignReference, DirectSewRequest } from '@app/models/DirectSewRequest'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
-import { TailorProfile } from '@app/models/TailorProfile'
+import { Block } from '@app/models/Block'
 import { Design } from '@app/models/Design'
 import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestCollection'
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
 import { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
-import { Block } from '@app/models/Block'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { assertOwner } from 'src/app/http/authorization'
 import { completenessOf } from 'src/app/support/measurement-zones'
 import { notify } from 'src/app/support/events'
@@ -26,168 +26,193 @@ const DESIGN_REFERENCE_KINDS = ['catalog', 'fashion-id', 'upload', 'description'
  * existence and visibility to the requesting client.
  */
 export default class DirectSewRequestController extends BaseController {
-    /** List the authenticated client's requests, newest first. */
-    async index () {
-        const query = DirectSewRequest.query()
-            .with('fashionId')
-            .whereKey('clientId', this.userId())
-            .when(this.query.status, q => q.whereKey('status', String(this.query.status) as never))
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+  /** List the authenticated client's requests, newest first. */
+  async index() {
+    const query = DirectSewRequest.query()
+      .with('fashionId')
+      .whereKey('clientId', this.userId())
+      .when(this.query.status, (q) => q.whereKey('status', String(this.query.status) as never))
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new DirectSewRequestCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success', message: 'OK', code: 200,
-        })
+    return new DirectSewRequestCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /**
+   * @param directSewRequest
+   */
+  @Bind()
+  async show(directSewRequest: DirectSewRequest) {
+    assertOwner(directSewRequest.clientId, this.userId())
+    await directSewRequest.load('fashionId')
+
+    return new DirectSewRequestResource(directSewRequest).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /** Create a request, snapshotting the client's measurement profile. */
+  async create() {
+    const data = await this.validate({
+      providerId: ['required', 'string'],
+      designReference: ['required', 'object'],
+      measurementProfileId: ['nullable', 'string'],
+      fabricHandling: ['required', `in:${FABRIC_HANDLING.join(',')}`],
+      budget: ['required', 'object'],
+      desiredDeliveryDate: ['nullable', 'string'],
+      notes: ['nullable', 'string'],
+    })
+    const clientId = this.userId()
+
+    // The client sends the tailor-profile id (the app's "tailor id"); the
+    // request is stored against — and the inbox queries by — the tailor's
+    // user id, so resolve it here.
+    const providerUserId = await this.resolveProviderUserId(data.providerId)
+    // Can't request from your own tailor account (same person's two profiles).
+    if (providerUserId === clientId) {
+      throw new RequestException('You cannot send a request to your own tailor account', 422)
+    }
+    // A block in either direction makes the tailor unreachable.
+    if (await Block.blockedBetween(clientId, providerUserId)) {
+      throw new RequestException('This tailor is unavailable', 422)
+    }
+    const designReference = this.parseDesignReference(
+      data.designReference as Record<string, unknown>,
+    )
+    await this.assertDesignVisible(designReference)
+    const budget = this.parseBudget(data.budget as Record<string, unknown>)
+    const profile = await this.loadOwnedProfile(data.measurementProfileId, clientId)
+
+    const request = await new DirectSewRequest()
+      .fill({
+        clientId,
+        providerId: providerUserId,
+        designReference,
+        measurementProfileId: profile?.id ?? null,
+        snapshotLabel: profile?.label ?? null,
+        snapshotValues: profile?.values ?? {},
+        snapshotCompleteness: profile ? completenessOf(profile.values) : 0,
+        fabricHandling: data.fabricHandling,
+        budgetKind: budget.kind,
+        budgetAmount: budget.amount,
+        desiredDeliveryDate: data.desiredDeliveryDate ?? null,
+        notes: data.notes ?? null,
+        status: 'pending',
+      })
+      .save()
+
+    await request.load('fashionId')
+
+    // Let the targeted tailor know a request is waiting in their inbox.
+    await notify({
+      userId: providerUserId,
+      recipientRole: 'tailor',
+      type: 'REQUEST_NEW',
+      title: 'New sew request',
+      description: 'A client sent you a direct sew request.',
+      meta: { requestId: request.id },
+      dedupeKey: `request-new:${request.id}`,
+    })
+
+    return new DirectSewRequestResource(request)
+      .additional({
+        status: 'success',
+        message: 'Your request was sent',
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
+
+  /**
+   * Cancel a pending request.
+   *
+   * @param directSewRequest
+   */
+  @Bind()
+  async cancel(directSewRequest: DirectSewRequest) {
+    assertOwner(directSewRequest.clientId, this.userId())
+
+    if (directSewRequest.status !== 'pending') {
+      throw new RequestException(`A ${directSewRequest.status} request cannot be cancelled`, 422)
     }
 
-    /**
-     * @param directSewRequest
-     */
-    @Bind()
-    async show (directSewRequest: DirectSewRequest) {
-        assertOwner(directSewRequest.clientId, this.userId())
-        await directSewRequest.load('fashionId')
+    await directSewRequest.fill({ status: 'cancelled' }).save()
+    await directSewRequest.load('fashionId')
 
-        return new DirectSewRequestResource(directSewRequest).additional({ status: 'success', message: 'OK', code: 200 })
+    return new DirectSewRequestResource(directSewRequest).additional({
+      status: 'success',
+      message: 'Request cancelled',
+      code: 200,
+    })
+  }
+
+  private userId(): string {
+    return this.ctx.req.user!.id
+  }
+
+  /** Resolve a tailor-profile id to the owning user id (the stored providerId). */
+  private async resolveProviderUserId(tailorProfileId: string): Promise<string> {
+    const profile = await TailorProfile.query().where({ id: tailorProfileId }).first()
+    if (!profile) throw new RequestException('The selected tailor is unavailable', 422)
+
+    return String(profile.getAttribute('userId'))
+  }
+
+  /** Validate the design reference shape and keep only its allowed fields. */
+  private parseDesignReference(input: Record<string, unknown>): DesignReference {
+    const kind = String(input.kind ?? '')
+    if (!DESIGN_REFERENCE_KINDS.includes(kind)) {
+      throw new RequestException(
+        `designReference.kind must be one of: ${DESIGN_REFERENCE_KINDS.join(', ')}`,
+        422,
+      )
     }
 
-    /** Create a request, snapshotting the client's measurement profile. */
-    async create () {
-        const data = await this.validate({
-            providerId: ['required', 'string'],
-            designReference: ['required', 'object'],
-            measurementProfileId: ['nullable', 'string'],
-            fabricHandling: ['required', `in:${FABRIC_HANDLING.join(',')}`],
-            budget: ['required', 'object'],
-            desiredDeliveryDate: ['nullable', 'string'],
-            notes: ['nullable', 'string'],
-        })
-        const clientId = this.userId()
+    return {
+      kind: kind as DesignReference['kind'],
+      designId: input.designId ? String(input.designId) : undefined,
+      fashionId: input.fashionId ? String(input.fashionId) : undefined,
+      photos: Array.isArray(input.photos) ? input.photos.map(String) : undefined,
+      description: input.description ? String(input.description) : undefined,
+    }
+  }
 
-        // The client sends the tailor-profile id (the app's "tailor id"); the
-        // request is stored against — and the inbox queries by — the tailor's
-        // user id, so resolve it here.
-        const providerUserId = await this.resolveProviderUserId(data.providerId)
-        // Can't request from your own tailor account (same person's two profiles).
-        if (providerUserId === clientId) {
-            throw new RequestException('You cannot send a request to your own tailor account', 422)
-        }
-        // A block in either direction makes the tailor unreachable.
-        if (await Block.blockedBetween(clientId, providerUserId)) {
-            throw new RequestException('This tailor is unavailable', 422)
-        }
-        const designReference = this.parseDesignReference(data.designReference as Record<string, unknown>)
-        await this.assertDesignVisible(designReference)
-        const budget = this.parseBudget(data.budget as Record<string, unknown>)
-        const profile = await this.loadOwnedProfile(data.measurementProfileId, clientId)
+  private async assertDesignVisible(reference: DesignReference): Promise<void> {
+    if (!reference.designId) return
 
-        const request = await new DirectSewRequest().fill({
-            clientId,
-            providerId: providerUserId,
-            designReference,
-            measurementProfileId: profile?.id ?? null,
-            snapshotLabel: profile?.label ?? null,
-            snapshotValues: profile?.values ?? {},
-            snapshotCompleteness: profile ? completenessOf(profile.values) : 0,
-            fabricHandling: data.fabricHandling,
-            budgetKind: budget.kind,
-            budgetAmount: budget.amount,
-            desiredDeliveryDate: data.desiredDeliveryDate ?? null,
-            notes: data.notes ?? null,
-            status: 'pending',
-        }).save()
+    const design = await Design.query().where({ id: reference.designId }).first()
+    if (!design) throw new RequestException('The referenced design no longer exists', 422)
+  }
 
-        await request.load('fashionId')
-
-        // Let the targeted tailor know a request is waiting in their inbox.
-        await notify({
-            userId: providerUserId,
-            recipientRole: 'tailor',
-            type: 'REQUEST_NEW',
-            title: 'New sew request',
-            description: 'A client sent you a direct sew request.',
-            meta: { requestId: request.id },
-            dedupeKey: `request-new:${request.id}`,
-        })
-
-        return new DirectSewRequestResource(request).additional({
-            status: 'success', message: 'Your request was sent', code: 201,
-        }).response().setStatusCode(201)
+  private parseBudget(input: Record<string, unknown>): { kind: string; amount: number | null } {
+    const kind = String(input.kind ?? '')
+    if (kind !== 'fixed' && kind !== 'open') {
+      throw new RequestException('budget.kind must be "fixed" or "open"', 422)
+    }
+    if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
+      throw new RequestException('A fixed budget requires an amount', 422)
     }
 
-    /**
-     * Cancel a pending request.
-     *
-     * @param directSewRequest
-     */
-    @Bind()
-    async cancel (directSewRequest: DirectSewRequest) {
-        assertOwner(directSewRequest.clientId, this.userId())
+    return { kind, amount: input.amount != null ? Math.trunc(Number(input.amount)) : null }
+  }
 
-        if (directSewRequest.status !== 'pending') {
-            throw new RequestException(`A ${directSewRequest.status} request cannot be cancelled`, 422)
-        }
+  private async loadOwnedProfile(
+    profileId: unknown,
+    clientId: string,
+  ): Promise<Measurement | null> {
+    if (!profileId) return null
 
-        await directSewRequest.fill({ status: 'cancelled' }).save()
-        await directSewRequest.load('fashionId')
+    const profile = await Measurement.query()
+      .where({ id: String(profileId), userId: clientId })
+      .first()
+    if (!profile) throw new RequestException('Measurement profile not found', 422)
 
-        return new DirectSewRequestResource(directSewRequest).additional({
-            status: 'success', message: 'Request cancelled', code: 200,
-        })
-    }
-
-    private userId (): string {
-        return this.ctx.req.user!.id
-    }
-
-    /** Resolve a tailor-profile id to the owning user id (the stored providerId). */
-    private async resolveProviderUserId (tailorProfileId: string): Promise<string> {
-        const profile = await TailorProfile.query().where({ id: tailorProfileId }).first()
-        if (!profile) throw new RequestException('The selected tailor is unavailable', 422)
-
-        return String(profile.getAttribute('userId'))
-    }
-
-    /** Validate the design reference shape and keep only its allowed fields. */
-    private parseDesignReference (input: Record<string, unknown>): DesignReference {
-        const kind = String(input.kind ?? '')
-        if (!DESIGN_REFERENCE_KINDS.includes(kind)) {
-            throw new RequestException(`designReference.kind must be one of: ${DESIGN_REFERENCE_KINDS.join(', ')}`, 422)
-        }
-
-        return {
-            kind: kind as DesignReference['kind'],
-            designId: input.designId ? String(input.designId) : undefined,
-            fashionId: input.fashionId ? String(input.fashionId) : undefined,
-            photos: Array.isArray(input.photos) ? input.photos.map(String) : undefined,
-            description: input.description ? String(input.description) : undefined,
-        }
-    }
-
-    private async assertDesignVisible (reference: DesignReference): Promise<void> {
-        if (!reference.designId) return
-
-        const design = await Design.query().where({ id: reference.designId }).first()
-        if (!design) throw new RequestException('The referenced design no longer exists', 422)
-    }
-
-    private parseBudget (input: Record<string, unknown>): { kind: string, amount: number | null } {
-        const kind = String(input.kind ?? '')
-        if (kind !== 'fixed' && kind !== 'open') {
-            throw new RequestException('budget.kind must be "fixed" or "open"', 422)
-        }
-        if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
-            throw new RequestException('A fixed budget requires an amount', 422)
-        }
-
-        return { kind, amount: input.amount != null ? Math.trunc(Number(input.amount)) : null }
-    }
-
-    private async loadOwnedProfile (profileId: unknown, clientId: string): Promise<Measurement | null> {
-        if (!profileId) return null
-
-        const profile = await Measurement.query().where({ id: String(profileId), userId: clientId }).first()
-        if (!profile) throw new RequestException('Measurement profile not found', 422)
-
-        return profile
-    }
+    return profile
+  }
 }

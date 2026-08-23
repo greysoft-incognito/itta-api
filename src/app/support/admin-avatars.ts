@@ -3,27 +3,30 @@ import { TailorProfile } from '@app/models/TailorProfile'
 import { MarketListing } from '@app/models/MarketListing'
 
 /** Map of userId → avatar URL (client or tailor profile), for admin listings/users. */
-export async function avatarUrlsForUsers (userIds: string[]): Promise<Map<string, string>> {
-    const map = new Map<string, string>()
-    if (!userIds.length) return map
+export async function avatarUrlsForUsers(userIds: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  if (!userIds.length) return map
 
-    const profiles = [
-        ...(await ClientProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
-        ...(await TailorProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
-    ]
-    for (const profile of profiles) {
-        const url = (profile.getAttribute('avatarMedia') as { url?: string } | null)?.url
-        if (url) map.set(String(profile.getAttribute('userId')), url)
-    }
+  const profiles = [
+    ...(await ClientProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
+    ...(await TailorProfile.query().whereIn('userId', userIds).with('avatarMedia').get()).all(),
+  ]
+  for (const profile of profiles) {
+    const url = (profile.getAttribute('avatarMedia') as { url?: string } | null)?.url
+    if (url) map.set(String(profile.getAttribute('userId')), url)
+  }
 
-    return map
+  return map
 }
 
 /** Attach each listing's seller avatar URL (`sellerAvatarUrl`) for admin surfaces. */
-export async function hydrateListingSellerAvatars (listings: MarketListing[]): Promise<void> {
-    const ids = [...new Set(listings.map(l => String(l.getAttribute('userId'))).filter(Boolean))]
-    const avatars = await avatarUrlsForUsers(ids)
-    for (const listing of listings) {
-        listing.setAttribute('sellerAvatarUrl', avatars.get(String(listing.getAttribute('userId'))) ?? null)
-    }
+export async function hydrateListingSellerAvatars(listings: MarketListing[]): Promise<void> {
+  const ids = [...new Set(listings.map((l) => String(l.getAttribute('userId'))).filter(Boolean))]
+  const avatars = await avatarUrlsForUsers(ids)
+  for (const listing of listings) {
+    listing.setAttribute(
+      'sellerAvatarUrl',
+      avatars.get(String(listing.getAttribute('userId'))) ?? null,
+    )
+  }
 }

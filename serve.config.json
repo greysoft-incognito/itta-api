@@ -1,29 +1,29 @@
 {
-    "apps": [
-        {
-            "name": "itta-api",
-            "script": "./dist/server.js",
-            "env": {
-                "NODE_ENV": "development"
-            },
-            "env_production": {
-                "NODE_ENV": "production"
-            }
-        },
-        {
-            "name": "itta-api-queue",
-            "script": "npx",
-            "args": "ark queue:work --queue default",
-            "interpreter": "none",
-            "autorestart": true,
-            "restart_delay": 5000,
-            "kill_timeout": 10000,
-            "env": {
-                "NODE_ENV": "development"
-            },
-            "env_production": {
-                "NODE_ENV": "production"
-            }
-        }
-    ]
+  "apps": [
+    {
+      "name": "itta-api",
+      "script": "./dist/server.js",
+      "env": {
+        "NODE_ENV": "development"
+      },
+      "env_production": {
+        "NODE_ENV": "production"
+      }
+    },
+    {
+      "name": "itta-api-queue",
+      "script": "npx",
+      "args": "ark queue:work --queue default",
+      "interpreter": "none",
+      "autorestart": true,
+      "restart_delay": 5000,
+      "kill_timeout": 10000,
+      "env": {
+        "NODE_ENV": "development"
+      },
+      "env_production": {
+        "NODE_ENV": "production"
+      }
+    }
+  ]
 }

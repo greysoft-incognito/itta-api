@@ -8,14 +8,14 @@ import { recordRequest } from '@app/support/metrics'
  * scrape endpoint itself is skipped to avoid self-counting.
  */
 export class MetricsMiddleware {
-    handle (req: Request, res: Response, next: NextFunction): void {
-        if (req.path === '/metrics' || req.path === '/api/metrics') return next()
+  handle(req: Request, res: Response, next: NextFunction): void {
+    if (req.path === '/metrics' || req.path === '/api/metrics') return next()
 
-        const start = process.hrtime.bigint()
-        res.on('finish', () => {
-            const seconds = Number(process.hrtime.bigint() - start) / 1e9
-            recordRequest(req.method, res.statusCode, seconds)
-        })
-        next()
-    }
+    const start = process.hrtime.bigint()
+    res.on('finish', () => {
+      const seconds = Number(process.hrtime.bigint() - start) / 1e9
+      recordRequest(req.method, res.statusCode, seconds)
+    })
+    next()
+  }
 }

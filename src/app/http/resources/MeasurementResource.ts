@@ -9,19 +9,22 @@ import { completenessOf } from 'src/app/support/measurement-zones'
  * (0–100) so the client never has to derive it.
  */
 export default class MeasurementResource extends Resource {
-    data () {
-        const values = (this.resource.getAttribute?.('values') ?? this.values ?? {}) as Record<string, number>
+  data() {
+    const values = (this.resource.getAttribute?.('values') ?? this.values ?? {}) as Record<
+      string,
+      number
+    >
 
-        return {
-            id: this.id,
-            clientId: this.userId,
-            label: this.label,
-            isDefault: Boolean(this.isDefault),
-            values,
-            unitPreference: this.unitPreference ?? 'cm',
-            completeness: completenessOf(values),
-            createdAt: this.createdAt,
-            updatedAt: this.updatedAt,
-        }
+    return {
+      id: this.id,
+      clientId: this.userId,
+      label: this.label,
+      isDefault: Boolean(this.isDefault),
+      values,
+      unitPreference: this.unitPreference ?? 'cm',
+      completeness: completenessOf(values),
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
     }
+  }
 }

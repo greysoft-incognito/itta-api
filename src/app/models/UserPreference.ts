@@ -10,28 +10,28 @@ export type ProfileVisibility = 'public' | 'followers'
  * separately in [[NotificationPreference]].
  */
 export class UserPreference extends Model {
-    protected static table = 'user_preferences'
+  protected static table = 'user_preferences'
 
-    declare id: string
-    declare userId: string
-    declare country: string
-    declare currency: string
-    declare language: string
-    declare profileVisibility: ProfileVisibility
-    declare showMeasurements: boolean
-    declare allowMessages: boolean
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare userId: string
+  declare country: string
+  declare currency: string
+  declare language: string
+  declare profileVisibility: ProfileVisibility
+  declare showMeasurements: boolean
+  declare allowMessages: boolean
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        userId: 'user_id',
-        profileVisibility: 'profile_visibility',
-        showMeasurements: 'show_measurements',
-        allowMessages: 'allow_messages',
-    }
+  protected static columns = {
+    userId: 'user_id',
+    profileVisibility: 'profile_visibility',
+    showMeasurements: 'show_measurements',
+    allowMessages: 'allow_messages',
+  }
 
-    protected override casts: CastMap = {
-        showMeasurements: 'boolean',
-        allowMessages: 'boolean',
-    }
+  protected override casts: CastMap = {
+    showMeasurements: 'boolean',
+    allowMessages: 'boolean',
+  }
 }

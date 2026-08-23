@@ -33,9 +33,7 @@ const config = (_app: Express): MiddlewareConfig => {
 
         return cors({
           credentials: true,
-          origin: cConf.allowed_origins.length > 0 && !bypass
-            ? cConf.allowed_origins
-            : true,
+          origin: cConf.allowed_origins.length > 0 && !bypass ? cConf.allowed_origins : true,
         })(req, res, next)
       },
       formdata.any(),
@@ -62,7 +60,7 @@ const config = (_app: Express): MiddlewareConfig => {
         ResourceCollection.setCtx({ res, req })
         useExpressUploadContext(req as never)
         next()
-      }
+      },
     ],
     after: [],
   }

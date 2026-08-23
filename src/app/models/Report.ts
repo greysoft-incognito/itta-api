@@ -3,7 +3,7 @@ import { Model } from 'arkormx'
 
 export type ReportTargetType = 'tailor' | 'client' | 'sew-post' | 'review'
 export type ReportReason =
-    | 'spam' | 'inappropriate' | 'scam' | 'harassment' | 'counterfeit' | 'other'
+  'spam' | 'inappropriate' | 'scam' | 'harassment' | 'counterfeit' | 'other'
 export type ReportStatus = 'pending' | 'reviewing' | 'actioned' | 'dismissed'
 
 /**
@@ -15,26 +15,26 @@ export type ReportStatus = 'pending' | 'reviewing' | 'actioned' | 'dismissed'
  * a report outlives its target.
  */
 export class Report extends Model {
-    protected static table = 'reports'
+  protected static table = 'reports'
 
-    declare id: string
-    declare reporterId: string
-    declare targetType: ReportTargetType
-    declare targetId: string
-    declare reason: ReportReason
-    declare details?: string | null
-    declare status: ReportStatus
-    declare resolution?: string | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare reporterId: string
+  declare targetType: ReportTargetType
+  declare targetId: string
+  declare reason: ReportReason
+  declare details?: string | null
+  declare status: ReportStatus
+  declare resolution?: string | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        reporterId: 'reporter_id',
-        targetType: 'target_type',
-        targetId: 'target_id',
-    }
+  protected static columns = {
+    reporterId: 'reporter_id',
+    targetType: 'target_type',
+    targetId: 'target_id',
+  }
 
-    reporter () {
-        return this.belongsTo(User, 'reporterId', 'id')
-    }
+  reporter() {
+    return this.belongsTo(User, 'reporterId', 'id')
+  }
 }

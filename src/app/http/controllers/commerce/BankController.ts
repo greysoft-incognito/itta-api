@@ -9,13 +9,13 @@ import { listBanks } from '@app/support/paystack'
  * both the tailor and seller payout flows.
  */
 export default class BankController extends BaseController {
-    /** GET /banks — supported banks for payout-account setup. */
-    async index () {
-        return {
-            status: 'success',
-            message: 'OK',
-            code: 200,
-            data: await listBanks(),
-        }
+  /** GET /banks — supported banks for payout-account setup. */
+  async index() {
+    return {
+      status: 'success',
+      message: 'OK',
+      code: 200,
+      data: await listBanks(),
     }
+  }
 }

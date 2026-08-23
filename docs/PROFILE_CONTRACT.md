@@ -29,14 +29,14 @@ profile endpoints.
 
 Profile mutations reject aggregate fields. Aggregate defaults and sources are:
 
-| Field | Default | Source |
-| --- | ---: | --- |
-| `rating` | `0` | Published review events |
-| `reviewCount` | `0` | Published review events |
-| `completedJobs` | `0` | Jobs transitioning to `completed` |
-| `avgTurnaroundDays` | `0` | Completed job durations |
-| `reliabilityScore` | `100` | Job deadline and dispute outcomes |
-| `followerCount` | `0` | Follow and unfollow events |
+| Field               | Default | Source                            |
+| ------------------- | ------: | --------------------------------- |
+| `rating`            |     `0` | Published review events           |
+| `reviewCount`       |     `0` | Published review events           |
+| `completedJobs`     |     `0` | Jobs transitioning to `completed` |
+| `avgTurnaroundDays` |     `0` | Completed job durations           |
+| `reliabilityScore`  |   `100` | Job deadline and dispute outcomes |
+| `followerCount`     |     `0` | Follow and unfollow events        |
 
 Until the review, follow, and dispute phases introduce their source records, those
 aggregates remain at their documented defaults. Job-backed aggregates are refreshed

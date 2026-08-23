@@ -9,79 +9,91 @@ import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
-const created: { providerId?: string, clientId?: string, designId?: string } = {}
+const created: { providerId?: string; clientId?: string; designId?: string } = {}
 
-async function makeUser (role: 'client' | 'tailor', first: string) {
-    const user = await new User().fill({
-        firstName: first,
-        lastName: 'Reviewer',
-        email: `rev-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'),
-        role,
-    }).save()
+async function makeUser(role: 'client' | 'tailor', first: string) {
+  const user = await new User()
+    .fill({
+      firstName: first,
+      lastName: 'Reviewer',
+      email: `rev-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
+    })
+    .save()
 
-    return user
+  return user
 }
 
 describe('Product reviews HTTP', () => {
-    afterEach(async () => {
-        if (created.designId) await ProductReview.query()
-            .where({ reviewableType: 'Design', reviewableId: created.designId }).delete()
-        if (created.designId) await (await Design.query().find(created.designId))?.delete()
-        if (created.clientId) await (await User.query().find(created.clientId))?.delete()
-        if (created.providerId) await (await User.query().find(created.providerId))?.delete()
-        created.providerId = created.clientId = created.designId = undefined
-    })
+  afterEach(async () => {
+    if (created.designId)
+      await ProductReview.query()
+        .where({ reviewableType: 'Design', reviewableId: created.designId })
+        .delete()
+    if (created.designId) await (await Design.query().find(created.designId))?.delete()
+    if (created.clientId) await (await User.query().find(created.clientId))?.delete()
+    if (created.providerId) await (await User.query().find(created.providerId))?.delete()
+    created.providerId = created.clientId = created.designId = undefined
+  })
 
-    it('creates, lists, aggregates and de-duplicates product reviews', async () => {
-        const tailor = await makeUser('tailor', 'Esther')
-        created.providerId = tailor.id
-        const client = await makeUser('client', 'Tunde')
-        created.clientId = client.id
-        const token = (await auth.create(client)).token
+  it('creates, lists, aggregates and de-duplicates product reviews', async () => {
+    const tailor = await makeUser('tailor', 'Esther')
+    created.providerId = tailor.id
+    const client = await makeUser('client', 'Tunde')
+    created.clientId = client.id
+    const token = (await auth.create(client)).token
 
-        const design = await new Design().fill({
-            userId: tailor.id,
-            designerName: tailor.getAttribute('name'),
-            title: `Reviewable ${randomUUID().slice(0, 6)}`,
-            price: 45000,
-        }).save()
-        await design.makeFashionId()
-        created.designId = design.id
+    const design = await new Design()
+      .fill({
+        userId: tailor.id,
+        designerName: tailor.getAttribute('name'),
+        title: `Reviewable ${randomUUID().slice(0, 6)}`,
+        price: 45000,
+      })
+      .save()
+    await design.makeFashionId()
+    created.designId = design.id
 
-        const path = `/api/products/design/${design.id}/reviews`
+    const path = `/api/products/design/${design.id}/reviews`
 
-        // anonymous cannot review
-        const anon = await apiRequest(app).post(path).send({ rating: 5, body: 'nice' })
-        expect(anon.status).toBe(401)
+    // anonymous cannot review
+    const anon = await apiRequest(app).post(path).send({ rating: 5, body: 'nice' })
+    expect(anon.status).toBe(401)
 
-        const create = await apiRequest(app).post(path).auth(token).send({ rating: 5, body: 'Flawless agbada.' })
-        expect(create.status, create.text).toBe(201)
-        expect(create.body.data.productId).toBe(design.id)
-        expect(create.body.data.rating).toBe(5)
-        expect(create.body.data.userName).toContain('Tunde')
-        expect(create.body.data.userInitials).toMatch(/^[A-Z]{1,2}$/)
+    const create = await apiRequest(app)
+      .post(path)
+      .auth(token)
+      .send({ rating: 5, body: 'Flawless agbada.' })
+    expect(create.status, create.text).toBe(201)
+    expect(create.body.data.productId).toBe(design.id)
+    expect(create.body.data.rating).toBe(5)
+    expect(create.body.data.userName).toContain('Tunde')
+    expect(create.body.data.userInitials).toMatch(/^[A-Z]{1,2}$/)
 
-        const list = await apiRequest(app).get(path)
-        expect(list.status).toBe(200)
-        expect(list.body.data).toHaveLength(1)
-        expect(list.body.data[0].body).toBe('Flawless agbada.')
+    const list = await apiRequest(app).get(path)
+    expect(list.status).toBe(200)
+    expect(list.body.data).toHaveLength(1)
+    expect(list.body.data[0].body).toBe('Flawless agbada.')
 
-        // aggregate landed on the design
-        const designAfter = await apiRequest(app).get(`/api/designs/${design.id}`)
-        expect(designAfter.body.data.rating).toBe(5)
-        expect(designAfter.body.data.reviewCount).toBe(1)
+    // aggregate landed on the design
+    const designAfter = await apiRequest(app).get(`/api/designs/${design.id}`)
+    expect(designAfter.body.data.rating).toBe(5)
+    expect(designAfter.body.data.reviewCount).toBe(1)
 
-        // same user reviewing again edits, not duplicates
-        const second = await apiRequest(app).post(path).auth(token).send({ rating: 3, body: 'Revised.' })
-        expect(second.status).toBe(201)
+    // same user reviewing again edits, not duplicates
+    const second = await apiRequest(app)
+      .post(path)
+      .auth(token)
+      .send({ rating: 3, body: 'Revised.' })
+    expect(second.status).toBe(201)
 
-        const listAfter = await apiRequest(app).get(path)
-        expect(listAfter.body.data).toHaveLength(1)
-        expect(listAfter.body.data[0].rating).toBe(3)
+    const listAfter = await apiRequest(app).get(path)
+    expect(listAfter.body.data).toHaveLength(1)
+    expect(listAfter.body.data[0].rating).toBe(3)
 
-        const designFinal = await apiRequest(app).get(`/api/designs/${design.id}`)
-        expect(designFinal.body.data.rating).toBe(3)
-        expect(designFinal.body.data.reviewCount).toBe(1)
-    })
+    const designFinal = await apiRequest(app).get(`/api/designs/${design.id}`)
+    expect(designFinal.body.data.rating).toBe(3)
+    expect(designFinal.body.data.reviewCount).toBe(1)
+  })
 })

@@ -9,17 +9,20 @@ import { activeGrantForType } from './profile-managers'
  * a curator, that managed profile resolves. Otherwise we fall back to their own
  * single tailor profile. For non-curators every path returns the same row.
  */
-export async function tailorProfileFor (userId: string, activeProfileId?: string | null): Promise<TailorProfile | null> {
-    if (activeProfileId) {
-        const owned = await TailorProfile.query().where({ id: activeProfileId, userId }).first()
-        if (owned) return owned
+export async function tailorProfileFor(
+  userId: string,
+  activeProfileId?: string | null,
+): Promise<TailorProfile | null> {
+  if (activeProfileId) {
+    const owned = await TailorProfile.query().where({ id: activeProfileId, userId }).first()
+    if (owned) return owned
 
-        const grant = await activeGrantForType(userId, 'TailorProfile', activeProfileId)
-        if (grant) {
-            const managed = await TailorProfile.query().where({ id: activeProfileId }).first()
-            if (managed) return managed
-        }
+    const grant = await activeGrantForType(userId, 'TailorProfile', activeProfileId)
+    if (grant) {
+      const managed = await TailorProfile.query().where({ id: activeProfileId }).first()
+      if (managed) return managed
     }
+  }
 
-    return TailorProfile.query().where({ userId }).first()
+  return TailorProfile.query().where({ userId }).first()
 }

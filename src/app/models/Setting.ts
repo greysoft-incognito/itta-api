@@ -8,11 +8,11 @@ import { Model } from 'arkormx'
  * fallbacks. Editable from the admin dashboard.
  */
 export class Setting extends Model {
-    protected static table = 'platform_settings'
+  protected static table = 'platform_settings'
 
-    declare id: string
-    declare key: string
-    declare value: string
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare key: string
+  declare value: string
+  declare createdAt: Date
+  declare updatedAt: Date
 }

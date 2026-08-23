@@ -14,16 +14,16 @@ export const faker = { ...fakerEN_NG, image: pictwoImage() }
 
 export const json = (value: unknown) => JSON.stringify(value)
 
-export async function persist<TModel extends Model> (
-    existing: TModel | null,
-    attributes: Record<string, any>,
-    create: () => Promise<TModel>,
+export async function persist<TModel extends Model>(
+  existing: TModel | null,
+  attributes: Record<string, any>,
+  create: () => Promise<TModel>,
 ): Promise<TModel> {
-    if (!existing) return await create()
+  if (!existing) return await create()
 
-    await existing.fill(attributes).save()
+  await existing.fill(attributes).save()
 
-    return existing
+  return existing
 }
 
 /**
@@ -32,11 +32,11 @@ export async function persist<TModel extends Model> (
  * renders as-is — unlike the polymorphic Design/Catalog media, which resolve
  * through `Storage.disk().getUrl()` and can't carry an external URL.
  */
-export async function seedAvatarMedia (ownerId: string, url: string): Promise<Media> {
-    return Media.factory<MediaFactory>().create({
-        ownerId,
-        url,
-        purpose: 'avatar',
-        status: 'ready',
-    } as never)
+export async function seedAvatarMedia(ownerId: string, url: string): Promise<Media> {
+  return Media.factory<MediaFactory>().create({
+    ownerId,
+    url,
+    purpose: 'avatar',
+    status: 'ready',
+  } as never)
 }

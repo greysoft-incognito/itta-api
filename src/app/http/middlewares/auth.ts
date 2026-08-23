@@ -9,10 +9,10 @@ import { resolveActiveProfile } from './activeProfile'
  * the bare package `auth` everywhere a route needs an authenticated user, so the
  * active profile is honoured uniformly.
  */
-export function auth (req: Request, res: Response, next: NextFunction): void {
-    baseAuth(req, res, (err?: unknown) => {
-        if (err) return next(err as Error)
+export function auth(req: Request, res: Response, next: NextFunction): void {
+  baseAuth(req, res, (err?: unknown) => {
+    if (err) return next(err as Error)
 
-        return resolveActiveProfile(req, res, next)
-    })
+    return resolveActiveProfile(req, res, next)
+  })
 }

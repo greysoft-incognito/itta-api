@@ -2,9 +2,9 @@ import { ResourceCollection } from 'resora'
 import SubscriptionResource from './SubscriptionResource'
 
 export default class SubscriptionCollection extends ResourceCollection {
-    collects = SubscriptionResource
+  collects = SubscriptionResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

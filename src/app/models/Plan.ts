@@ -18,38 +18,38 @@ export type PlanStatus = 'active' | 'inactive'
  * by the hybrid billing flow but reserved for a future native-recurring switch.
  */
 export class Plan extends Model {
-    protected static table = 'plans'
+  protected static table = 'plans'
 
-    declare id: string
-    declare code: string
-    declare name: string
-    declare description?: string | null
-    declare audience: PlanAudience
-    declare entitlementPlan: EntitlementPlan
-    declare amount: number
-    declare currency: string
-    declare interval: PlanInterval
-    declare paystackPlanCode?: string | null
-    declare status: PlanStatus
-    declare sortOrder: number
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare code: string
+  declare name: string
+  declare description?: string | null
+  declare audience: PlanAudience
+  declare entitlementPlan: EntitlementPlan
+  declare amount: number
+  declare currency: string
+  declare interval: PlanInterval
+  declare paystackPlanCode?: string | null
+  declare status: PlanStatus
+  declare sortOrder: number
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        entitlementPlan: 'entitlement_plan',
-        paystackPlanCode: 'paystack_plan_code',
-        sortOrder: 'sort_order',
-    }
+  protected static columns = {
+    entitlementPlan: 'entitlement_plan',
+    paystackPlanCode: 'paystack_plan_code',
+    sortOrder: 'sort_order',
+  }
 
-    protected override casts: CastMap = {
-        amount: MoneyCast,
-    }
+  protected override casts: CastMap = {
+    amount: MoneyCast,
+  }
 
-    features () {
-        return this.hasMany(PlanFeature, 'planId', 'id')
-    }
+  features() {
+    return this.hasMany(PlanFeature, 'planId', 'id')
+  }
 
-    subscriptions () {
-        return this.hasMany(Subscription, 'planId', 'id')
-    }
+  subscriptions() {
+    return this.hasMany(Subscription, 'planId', 'id')
+  }
 }

@@ -6,23 +6,23 @@ import { Resource } from 'resora'
  * back the UI's "how is this calculated" disclosure.
  */
 export default class DeliveryQuoteResource extends Resource {
-    data () {
-        return {
-            currency: this.currency,
-            riderFee: this.riderFee,
-            platformFee: this.platformFee,
-            shippingFee: this.shippingFee,
+  data() {
+    return {
+      currency: this.currency,
+      riderFee: this.riderFee,
+      platformFee: this.platformFee,
+      shippingFee: this.shippingFee,
 
-            baseFare: this.baseFare,
-            distanceFee: this.distanceFee,
-            sizeFee: this.sizeFee,
-            surgeMultiplier: this.surgeMultiplier,
-            distanceKm: this.distanceKm,
-            distanceBasis: this.distanceBasis,
-            runs: this.runs,
+      baseFare: this.baseFare,
+      distanceFee: this.distanceFee,
+      sizeFee: this.sizeFee,
+      surgeMultiplier: this.surgeMultiplier,
+      distanceKm: this.distanceKm,
+      distanceBasis: this.distanceBasis,
+      runs: this.runs,
 
-            // Always true here: a client-computed estimate is never charged.
-            authoritative: true,
-        }
+      // Always true here: a client-computed estimate is never charged.
+      authoritative: true,
     }
+  }
 }

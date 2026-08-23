@@ -14,130 +14,156 @@ const PENDING_TTL_MS = 24 * 60 * 60 * 1000
  * real key from the directory we uploaded into plus the generated file name, so
  * media rows carry a key that works on any disk.
  */
-export function storageKeyFor (directory: string, savedKey: string): string {
-    const name = savedKey.split('?')[0].split('/').filter(Boolean).pop() ?? savedKey
+export function storageKeyFor(directory: string, savedKey: string): string {
+  const name = savedKey.split('?')[0].split('/').filter(Boolean).pop() ?? savedKey
 
-    return `${directory.replace(/^\/+|\/+$/g, '')}/${name}`
+  return `${directory.replace(/^\/+|\/+$/g, '')}/${name}`
 }
 
 /** Build a media's public URL fresh from its disk + objectKey (host-agnostic). */
-export async function resolveMediaUrl (media: Media): Promise<string> {
-    return Storage.disk(media.disk).getUrl(media.objectKey)
+export async function resolveMediaUrl(media: Media): Promise<string> {
+  return Storage.disk(media.disk).getUrl(media.objectKey)
 }
 
 /** Ordered media attached to a resource within a collection. */
-export async function loadAttachedMedia (
-    attachableType: string, attachableId: string, collection: string,
+export async function loadAttachedMedia(
+  attachableType: string,
+  attachableId: string,
+  collection: string,
 ): Promise<Media[]> {
-    const rows = (await MediaAttachment.query()
-        .where({ attachableType, attachableId, collection })
-        .with('media')
-        .orderBy({ position: 'asc' })
-        .get()).all()
+  const rows = (
+    await MediaAttachment.query()
+      .where({ attachableType, attachableId, collection })
+      .with('media')
+      .orderBy({ position: 'asc' })
+      .get()
+  ).all()
 
-    return rows
-        .map(row => row.getAttribute('media') as Media | null)
-        .filter((media): media is Media => Boolean(media))
+  return rows
+    .map((row) => row.getAttribute('media') as Media | null)
+    .filter((media): media is Media => Boolean(media))
 }
 
 /** Resolved URLs for a resource's attached media — for serialization. */
-export async function attachedMediaUrls (
-    attachableType: string, attachableId: string, collection: string,
+export async function attachedMediaUrls(
+  attachableType: string,
+  attachableId: string,
+  collection: string,
 ): Promise<string[]> {
-    const media = await loadAttachedMedia(attachableType, attachableId, collection)
+  const media = await loadAttachedMedia(attachableType, attachableId, collection)
 
-    return Promise.all(media.map(resolveMediaUrl))
+  return Promise.all(media.map(resolveMediaUrl))
 }
 
-type Attachable = { getAttribute (key: string): unknown; setAttribute (key: string, value: unknown): void }
+type Attachable = {
+  getAttribute(key: string): unknown
+  setAttribute(key: string, value: unknown): void
+}
 
 /** Resolved attached-media URLs for many resources at once (one query). */
-export async function attachedMediaUrlsForMany (
-    attachableType: string, attachableIds: string[], collection: string,
+export async function attachedMediaUrlsForMany(
+  attachableType: string,
+  attachableIds: string[],
+  collection: string,
 ): Promise<Map<string, string[]>> {
-    const grouped = new Map<string, string[]>()
-    if (!attachableIds.length) return grouped
+  const grouped = new Map<string, string[]>()
+  if (!attachableIds.length) return grouped
 
-    const rows = (await MediaAttachment.query()
-        .where({ attachableType, collection })
-        .whereIn('attachableId', attachableIds)
-        .with('media')
-        .orderBy({ position: 'asc' })
-        .get()).all()
+  const rows = (
+    await MediaAttachment.query()
+      .where({ attachableType, collection })
+      .whereIn('attachableId', attachableIds)
+      .with('media')
+      .orderBy({ position: 'asc' })
+      .get()
+  ).all()
 
-    for (const row of rows) {
-        const media = row.getAttribute('media') as Media | null
-        if (!media) continue
-        const key = String(row.getAttribute('attachableId'))
-        const list = grouped.get(key) ?? []
-        list.push(await resolveMediaUrl(media))
-        grouped.set(key, list)
-    }
+  for (const row of rows) {
+    const media = row.getAttribute('media') as Media | null
+    if (!media) continue
+    const key = String(row.getAttribute('attachableId'))
+    const list = grouped.get(key) ?? []
+    list.push(await resolveMediaUrl(media))
+    grouped.set(key, list)
+  }
 
-    return grouped
+  return grouped
 }
 
 /**
  * Set `attr` on each model to its attached-media URLs (batched). Resources read
  * that attribute, falling back to any legacy URL column for seeded data.
  */
-export async function hydrateMedia (
-    models: Attachable[], attachableType: string, collection: string, attr: string,
+export async function hydrateMedia(
+  models: Attachable[],
+  attachableType: string,
+  collection: string,
+  attr: string,
 ): Promise<void> {
-    const ids = models.map(model => String(model.getAttribute('id')))
-    const grouped = await attachedMediaUrlsForMany(attachableType, ids, collection)
+  const ids = models.map((model) => String(model.getAttribute('id')))
+  const grouped = await attachedMediaUrlsForMany(attachableType, ids, collection)
 
-    for (const model of models) {
-        model.setAttribute(attr, grouped.get(String(model.getAttribute('id'))) ?? [])
-    }
+  for (const model of models) {
+    model.setAttribute(attr, grouped.get(String(model.getAttribute('id'))) ?? [])
+  }
 }
 
-export interface MediaRef { id: string, url: string }
+export interface MediaRef {
+  id: string
+  url: string
+}
 
 /** Attached media as `{ id, url }` refs for many resources at once (one query). */
-export async function attachedMediaRefsForMany (
-    attachableType: string, attachableIds: string[], collection: string,
+export async function attachedMediaRefsForMany(
+  attachableType: string,
+  attachableIds: string[],
+  collection: string,
 ): Promise<Map<string, MediaRef[]>> {
-    const grouped = new Map<string, MediaRef[]>()
-    if (!attachableIds.length) return grouped
+  const grouped = new Map<string, MediaRef[]>()
+  if (!attachableIds.length) return grouped
 
-    const rows = (await MediaAttachment.query()
-        .where({ attachableType, collection })
-        .whereIn('attachableId', attachableIds)
-        .with('media')
-        .orderBy({ position: 'asc' })
-        .get()).all()
+  const rows = (
+    await MediaAttachment.query()
+      .where({ attachableType, collection })
+      .whereIn('attachableId', attachableIds)
+      .with('media')
+      .orderBy({ position: 'asc' })
+      .get()
+  ).all()
 
-    for (const row of rows) {
-        const media = row.getAttribute('media') as Media | null
-        if (!media) continue
-        const key = String(row.getAttribute('attachableId'))
-        const list = grouped.get(key) ?? []
-        list.push({ id: String(media.id), url: await resolveMediaUrl(media) })
-        grouped.set(key, list)
-    }
+  for (const row of rows) {
+    const media = row.getAttribute('media') as Media | null
+    if (!media) continue
+    const key = String(row.getAttribute('attachableId'))
+    const list = grouped.get(key) ?? []
+    list.push({ id: String(media.id), url: await resolveMediaUrl(media) })
+    grouped.set(key, list)
+  }
 
-    return grouped
+  return grouped
 }
 
 /** Like {@link hydrateMedia} but sets `{ id, url }` refs — for edit screens. */
-export async function hydrateMediaRefs (
-    models: Attachable[], attachableType: string, collection: string, attr: string,
+export async function hydrateMediaRefs(
+  models: Attachable[],
+  attachableType: string,
+  collection: string,
+  attr: string,
 ): Promise<void> {
-    const ids = models.map(model => String(model.getAttribute('id')))
-    const grouped = await attachedMediaRefsForMany(attachableType, ids, collection)
+  const ids = models.map((model) => String(model.getAttribute('id')))
+  const grouped = await attachedMediaRefsForMany(attachableType, ids, collection)
 
-    for (const model of models) {
-        model.setAttribute(attr, grouped.get(String(model.getAttribute('id'))) ?? [])
-    }
+  for (const model of models) {
+    model.setAttribute(attr, grouped.get(String(model.getAttribute('id'))) ?? [])
+  }
 }
 
 interface SyncMediaOptions {
-    attachableType: string
-    attachableId: string
-    collection: string
-    mediaIds: string[]
-    ownerId: string
+  attachableType: string
+  attachableId: string
+  collection: string
+  mediaIds: string[]
+  ownerId: string
 }
 
 /**
@@ -146,73 +172,77 @@ interface SyncMediaOptions {
  * here that lose their last attachment are deleted (file removed via the Media
  * `deleting` event).
  */
-export async function syncMedia (opts: SyncMediaOptions): Promise<void> {
-    const { attachableType, attachableId, collection, mediaIds, ownerId } = opts
+export async function syncMedia(opts: SyncMediaOptions): Promise<void> {
+  const { attachableType, attachableId, collection, mediaIds, ownerId } = opts
 
-    const owned = mediaIds.length
-        ? (await Media.query().whereIn('id', mediaIds).where({ ownerId }).get()).all()
-        : []
-    const ownedIds = new Set(owned.map(media => String(media.id)))
-    const orderedIds = mediaIds.map(String).filter(id => ownedIds.has(id))
+  const owned = mediaIds.length
+    ? (await Media.query().whereIn('id', mediaIds).where({ ownerId }).get()).all()
+    : []
+  const ownedIds = new Set(owned.map((media) => String(media.id)))
+  const orderedIds = mediaIds.map(String).filter((id) => ownedIds.has(id))
 
-    const detached: string[] = []
+  const detached: string[] = []
 
-    await MediaAttachment.transaction(async () => {
-        const existing = (await MediaAttachment.query()
-            .where({ attachableType, attachableId, collection }).get()).all()
-        const keep = new Set(orderedIds)
-        const existingByMedia = new Map<string, MediaAttachment>()
+  await MediaAttachment.transaction(async () => {
+    const existing = (
+      await MediaAttachment.query().where({ attachableType, attachableId, collection }).get()
+    ).all()
+    const keep = new Set(orderedIds)
+    const existingByMedia = new Map<string, MediaAttachment>()
 
-        for (const row of existing) {
-            const mediaId = String(row.getAttribute('mediaId'))
-            if (keep.has(mediaId)) {
-                existingByMedia.set(mediaId, row)
-            } else {
-                detached.push(mediaId)
-                await row.delete()
-            }
-        }
+    for (const row of existing) {
+      const mediaId = String(row.getAttribute('mediaId'))
+      if (keep.has(mediaId)) {
+        existingByMedia.set(mediaId, row)
+      } else {
+        detached.push(mediaId)
+        await row.delete()
+      }
+    }
 
-        for (let position = 0; position < orderedIds.length; position++) {
-            const mediaId = orderedIds[position]
-            const row = existingByMedia.get(mediaId)
-            if (row) {
-                await row.fill({ position }).save()
-            } else {
-                await new MediaAttachment()
-                    .fill({ mediaId, attachableType, attachableId, collection, position }).save()
-            }
-        }
+    for (let position = 0; position < orderedIds.length; position++) {
+      const mediaId = orderedIds[position]
+      const row = existingByMedia.get(mediaId)
+      if (row) {
+        await row.fill({ position }).save()
+      } else {
+        await new MediaAttachment()
+          .fill({ mediaId, attachableType, attachableId, collection, position })
+          .save()
+      }
+    }
 
-        for (const media of owned) {
-            if (media.getAttribute('status') !== 'attached') {
-                await media.fill({ status: 'attached' }).save()
-            }
-        }
-    })
+    for (const media of owned) {
+      if (media.getAttribute('status') !== 'attached') {
+        await media.fill({ status: 'attached' }).save()
+      }
+    }
+  })
 
-    await collectOrphans(detached)
+  await collectOrphans(detached)
 }
 
 /** Delete media (and its file) that no longer has any attachment. */
-async function collectOrphans (mediaIds: string[]): Promise<void> {
-    for (const mediaId of mediaIds) {
-        const remaining = Number(await MediaAttachment.query().where({ mediaId }).count())
-        if (remaining > 0) continue
+async function collectOrphans(mediaIds: string[]): Promise<void> {
+  for (const mediaId of mediaIds) {
+    const remaining = Number(await MediaAttachment.query().where({ mediaId }).count())
+    if (remaining > 0) continue
 
-        const media = await Media.query().where({ id: mediaId }).first()
-        if (media) await media.delete()
-    }
+    const media = await Media.query().where({ id: mediaId }).first()
+    if (media) await media.delete()
+  }
 }
 
 /** GC unattached uploads older than the TTL. Mirrors the order sweep. */
-export async function sweepMedia (now: number = Date.now()): Promise<{ sweptPending: number }> {
-    const stale = (await Media.query()
-        .where({ status: 'pending' })
-        .whereRaw('"createdAt" < ?', [new Date(now - PENDING_TTL_MS)])
-        .get()).all()
+export async function sweepMedia(now: number = Date.now()): Promise<{ sweptPending: number }> {
+  const stale = (
+    await Media.query()
+      .where({ status: 'pending' })
+      .whereRaw('"createdAt" < ?', [new Date(now - PENDING_TTL_MS)])
+      .get()
+  ).all()
 
-    for (const media of stale) await media.delete()
+  for (const media of stale) await media.delete()
 
-    return { sweptPending: stale.length }
+  return { sweptPending: stale.length }
 }

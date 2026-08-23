@@ -2,9 +2,9 @@ import { ResourceCollection } from 'resora'
 import CuratorSubmissionResource from './CuratorSubmissionResource'
 
 export default class CuratorSubmissionCollection extends ResourceCollection {
-    collects = CuratorSubmissionResource
+  collects = CuratorSubmissionResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

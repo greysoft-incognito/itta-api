@@ -7,33 +7,33 @@ import { User } from './User'
 import { Viewable } from '@app/traits/Viewable'
 
 export class Catalog extends use(HasFashionId, Viewable, Model) {
-    protected static table = 'catalogs'
-    protected static factoryClass = CatalogFactory
+  protected static table = 'catalogs'
+  protected static factoryClass = CatalogFactory
 
-    declare id: string
-    declare userId: string
-    declare name: string
-    declare visibility: 'public' | 'premium'
-    declare previewSwatches?: string[]
-    declare archived?: boolean
+  declare id: string
+  declare userId: string
+  declare name: string
+  declare visibility: 'public' | 'premium'
+  declare previewSwatches?: string[]
+  declare archived?: boolean
 
-    protected static columns = {
-        userId: 'user_id',
-    }
+  protected static columns = {
+    userId: 'user_id',
+  }
 
-    protected override casts: CastMap = {
-        previewSwatches: 'json',
-    }
+  protected override casts: CastMap = {
+    previewSwatches: 'json',
+  }
 
-    protected static boot () {
-        callTraitMethods(Catalog, 'boot')
-    }
+  protected static boot() {
+    callTraitMethods(Catalog, 'boot')
+  }
 
-    user () {
-        return this.belongsTo(User, 'userId', 'id')
-    }
+  user() {
+    return this.belongsTo(User, 'userId', 'id')
+  }
 
-    designs () {
-        return this.hasMany(Design, 'catalogId', 'id')
-    }
+  designs() {
+    return this.hasMany(Design, 'catalogId', 'id')
+  }
 }

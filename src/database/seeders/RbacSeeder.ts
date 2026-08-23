@@ -8,7 +8,7 @@ import { syncRbacCatalog } from 'src/app/support/permissions'
  * action (Phase 12 P12C), not seeded here.
  */
 export class RbacSeeder extends Seeder {
-    public async run (): Promise<void> {
-        await syncRbacCatalog()
-    }
+  public async run(): Promise<void> {
+    await syncRbacCatalog()
+  }
 }

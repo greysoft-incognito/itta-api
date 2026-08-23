@@ -11,29 +11,29 @@ import { Plan } from './Plan'
  * `quota` is an optional numeric cap (null = unlimited / not-applicable).
  */
 export class PlanFeature extends Model {
-    protected static table = 'plan_features'
+  protected static table = 'plan_features'
 
-    declare id: string
-    declare planId: string
-    declare key: string
-    declare label: string
-    declare description?: string | null
-    declare included: boolean
-    declare quota?: number | null
-    declare sortOrder: number
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare planId: string
+  declare key: string
+  declare label: string
+  declare description?: string | null
+  declare included: boolean
+  declare quota?: number | null
+  declare sortOrder: number
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        planId: 'plan_id',
-        sortOrder: 'sort_order',
-    }
+  protected static columns = {
+    planId: 'plan_id',
+    sortOrder: 'sort_order',
+  }
 
-    protected override casts: CastMap = {
-        included: 'boolean',
-    }
+  protected override casts: CastMap = {
+    included: 'boolean',
+  }
 
-    plan () {
-        return this.belongsTo(Plan, 'planId', 'id')
-    }
+  plan() {
+    return this.belongsTo(Plan, 'planId', 'id')
+  }
 }

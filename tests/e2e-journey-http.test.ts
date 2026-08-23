@@ -25,132 +25,164 @@ import { randomUUID } from 'node:crypto'
  * across the journey.
  */
 describe('End-to-end journey HTTP', () => {
-    const userIds: string[] = []
-    const orderIds: string[] = []
+  const userIds: string[] = []
+  const orderIds: string[] = []
 
-    let clientToken = ''
-    let tailorToken = ''
-    let clientUserId = ''
-    let providerUserId = ''
-    let tailorProfileId = ''
+  let clientToken = ''
+  let tailorToken = ''
+  let clientUserId = ''
+  let providerUserId = ''
+  let tailorProfileId = ''
 
-    async function register (role: 'client' | 'tailor') {
-        const email = `e2e-${role}-${randomUUID()}@example.com`
-        const res = await apiRequest(app).post('/api/auth/register').send({
-            firstname: role === 'tailor' ? 'Folake' : 'Tunde',
-            lastname: role === 'tailor' ? 'Maker' : 'Buyer',
-            email,
-            password: 'password123',
-            password_confirmation: 'password123',
-            role,
-        })
-        expect(res.status, res.text).toBe(201)
-        expect(res.body.token).toBeTruthy()
-        expect(res.body.role).toBe(role)
-        userIds.push(res.body.data.id)
+  async function register(role: 'client' | 'tailor') {
+    const email = `e2e-${role}-${randomUUID()}@example.com`
+    const res = await apiRequest(app)
+      .post('/api/auth/register')
+      .send({
+        firstname: role === 'tailor' ? 'Folake' : 'Tunde',
+        lastname: role === 'tailor' ? 'Maker' : 'Buyer',
+        email,
+        password: 'password123',
+        password_confirmation: 'password123',
+        role,
+      })
+    expect(res.status, res.text).toBe(201)
+    expect(res.body.token).toBeTruthy()
+    expect(res.body.role).toBe(role)
+    userIds.push(res.body.data.id)
 
-        return { token: res.body.token as string, userId: res.body.data.id as string }
+    return { token: res.body.token as string, userId: res.body.data.id as string }
+  }
+
+  beforeAll(async () => {
+    const client = await register('client')
+    clientToken = client.token
+    clientUserId = client.userId
+
+    const tailor = await register('tailor')
+    tailorToken = tailor.token
+    providerUserId = tailor.userId
+
+    // Registration creates the role profile in the same transaction; read its id.
+    const profile = await apiRequest(app).get('/api/me/profile').auth(tailorToken)
+    expect(profile.status, profile.text).toBe(200)
+    tailorProfileId = profile.body.data.id
+    expect(tailorProfileId).toBeTruthy()
+  })
+
+  afterAll(async () => {
+    for (const id of orderIds) {
+      await OrderReview.query().where({ orderId: id }).delete()
+      await Job.query().where({ id }).delete()
     }
+    for (const id of userIds) {
+      await DirectSewRequest.query().where({ clientId: id }).delete()
+      await PortfolioItem.query().where({ providerId: tailorProfileId }).delete()
+      await UserNotification.query().where({ userId: id }).delete()
+      await TailorProfile.query().where({ userId: id }).delete()
+      await ClientProfile.query().where({ userId: id }).delete()
+      await User.query().where({ id }).delete()
+    }
+    userIds.length = orderIds.length = 0
+  })
 
-    beforeAll(async () => {
-        const client = await register('client')
-        clientToken = client.token
-        clientUserId = client.userId
+  it('runs a full two-role custom-sew lifecycle through the API', async () => {
+    // 1. Tailor publishes a portfolio piece.
+    const piece = await apiRequest(app)
+      .post('/api/me/portfolio')
+      .auth(tailorToken)
+      .send({
+        swatch: 'linear-gradient(#222,#ddd)',
+        garmentTag: 'Agbada',
+        caption: 'Signature agbada',
+      })
+    expect(piece.status, piece.text).toBe(201)
 
-        const tailor = await register('tailor')
-        tailorToken = tailor.token
-        providerUserId = tailor.userId
+    // 2. Client sends a direct sew request to the tailor.
+    const requested = await apiRequest(app)
+      .post('/api/sew-requests')
+      .auth(clientToken)
+      .send({
+        providerId: tailorProfileId,
+        designReference: { kind: 'description', description: 'Three-piece agbada, royal blue' },
+        fabricHandling: 'provider-sources',
+        budget: { kind: 'fixed', amount: 75000 },
+        desiredDeliveryDate: '2026-09-01',
+      })
+    expect(requested.status, requested.text).toBe(201)
+    const requestId = requested.body.data.id
 
-        // Registration creates the role profile in the same transaction; read its id.
-        const profile = await apiRequest(app).get('/api/me/profile').auth(tailorToken)
-        expect(profile.status, profile.text).toBe(200)
-        tailorProfileId = profile.body.data.id
-        expect(tailorProfileId).toBeTruthy()
-    })
+    // …and the tailor is notified it landed in their inbox.
+    const inboxNote = (
+      await UserNotification.query().where({ userId: providerUserId, type: 'REQUEST_NEW' }).get()
+    ).all()
+    expect(inboxNote).toHaveLength(1)
 
-    afterAll(async () => {
-        for (const id of orderIds) {
-            await OrderReview.query().where({ orderId: id }).delete()
-            await Job.query().where({ id }).delete()
-        }
-        for (const id of userIds) {
-            await DirectSewRequest.query().where({ clientId: id }).delete()
-            await PortfolioItem.query().where({ providerId: tailorProfileId }).delete()
-            await UserNotification.query().where({ userId: id }).delete()
-            await TailorProfile.query().where({ userId: id }).delete()
-            await ClientProfile.query().where({ userId: id }).delete()
-            await User.query().where({ id }).delete()
-        }
-        userIds.length = orderIds.length = 0
-    })
+    // 3. Tailor sees it in the inbox and accepts, which spins up an order.
+    const inbox = await apiRequest(app).get('/api/tailor/inbox').auth(tailorToken)
+    expect(inbox.body.data.some((i: { id: string }) => i.id === requestId)).toBe(true)
 
-    it('runs a full two-role custom-sew lifecycle through the API', async () => {
-        // 1. Tailor publishes a portfolio piece.
-        const piece = await apiRequest(app).post('/api/me/portfolio').auth(tailorToken)
-            .send({ swatch: 'linear-gradient(#222,#ddd)', garmentTag: 'Agbada', caption: 'Signature agbada' })
-        expect(piece.status, piece.text).toBe(201)
+    const accepted = await apiRequest(app)
+      .patch(`/api/tailor/inbox/${requestId}/accept`)
+      .auth(tailorToken)
+    expect(accepted.body.data.status).toBe('accepted')
 
-        // 2. Client sends a direct sew request to the tailor.
-        const requested = await apiRequest(app).post('/api/sew-requests').auth(clientToken).send({
-            providerId: tailorProfileId,
-            designReference: { kind: 'description', description: 'Three-piece agbada, royal blue' },
-            fabricHandling: 'provider-sources',
-            budget: { kind: 'fixed', amount: 75000 },
-            desiredDeliveryDate: '2026-09-01',
-        })
-        expect(requested.status, requested.text).toBe(201)
-        const requestId = requested.body.data.id
+    const orders = await apiRequest(app).get('/api/orders').auth(tailorToken)
+    expect(orders.body.data.length).toBeGreaterThanOrEqual(1)
+    const orderId = orders.body.data[0].id
+    orderIds.push(orderId)
 
-        // …and the tailor is notified it landed in their inbox.
-        const inboxNote = (await UserNotification.query().where({ userId: providerUserId, type: 'REQUEST_NEW' }).get()).all()
-        expect(inboxNote).toHaveLength(1)
+    // The client is notified their request was accepted.
+    const acceptNote = (
+      await UserNotification.query().where({ userId: clientUserId, type: 'REQUEST_ACCEPTED' }).get()
+    ).all()
+    expect(acceptNote).toHaveLength(1)
 
-        // 3. Tailor sees it in the inbox and accepts, which spins up an order.
-        const inbox = await apiRequest(app).get('/api/tailor/inbox').auth(tailorToken)
-        expect(inbox.body.data.some((i: { id: string }) => i.id === requestId)).toBe(true)
+    // 4. Tailor advances the order through delivery.
+    for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress', 'delivered']) {
+      const res = await apiRequest(app)
+        .patch(`/api/orders/${orderId}/milestones`)
+        .auth(tailorToken)
+        .send({ stage })
+      expect(res.status, res.text).toBe(200)
+      expect(res.body.data.currentStage).toBe(stage)
+    }
+    // The client saw progress notifications along the way.
+    const progress = (
+      await UserNotification.query()
+        .where({ userId: clientUserId, type: 'MILESTONE_UPDATED' })
+        .get()
+    ).all()
+    expect(progress.length).toBeGreaterThanOrEqual(1)
 
-        const accepted = await apiRequest(app).patch(`/api/tailor/inbox/${requestId}/accept`).auth(tailorToken)
-        expect(accepted.body.data.status).toBe('accepted')
+    // 5. Client confirms receipt → the order completes.
+    const received = await apiRequest(app)
+      .patch(`/api/orders/${orderId}/received`)
+      .auth(clientToken)
+    expect(received.status, received.text).toBe(200)
+    expect(received.body.data.status).toBe('completed')
 
-        const orders = await apiRequest(app).get('/api/orders').auth(tailorToken)
-        expect(orders.body.data.length).toBeGreaterThanOrEqual(1)
-        const orderId = orders.body.data[0].id
-        orderIds.push(orderId)
+    // The tailor is notified of completion and the milestone quest is claimable.
+    const completeNote = (
+      await UserNotification.query()
+        .where({ userId: providerUserId, type: 'ORDER_COMPLETED' })
+        .get()
+    ).all()
+    expect(completeNote).toHaveLength(1)
+    const tailorGam = await apiRequest(app).get('/api/me/gamification').auth(tailorToken)
+    expect(tailorGam.body.data.claimable).toContain('fx-d-milestone')
 
-        // The client is notified their request was accepted.
-        const acceptNote = (await UserNotification.query().where({ userId: clientUserId, type: 'REQUEST_ACCEPTED' }).get()).all()
-        expect(acceptNote).toHaveLength(1)
+    // 6. Client leaves a five-star review → it updates the tailor's public aggregates.
+    const review = await apiRequest(app)
+      .post(`/api/orders/${orderId}/reviews`)
+      .auth(clientToken)
+      .send({ rating: 5, body: 'Impeccable tailoring, delivered on time.', garmentTag: 'Agbada' })
+    expect(review.status, review.text).toBe(201)
+    expect(review.body.data.rating).toBe(5)
 
-        // 4. Tailor advances the order through delivery.
-        for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress', 'delivered']) {
-            const res = await apiRequest(app).patch(`/api/orders/${orderId}/milestones`).auth(tailorToken).send({ stage })
-            expect(res.status, res.text).toBe(200)
-            expect(res.body.data.currentStage).toBe(stage)
-        }
-        // The client saw progress notifications along the way.
-        const progress = (await UserNotification.query().where({ userId: clientUserId, type: 'MILESTONE_UPDATED' }).get()).all()
-        expect(progress.length).toBeGreaterThanOrEqual(1)
-
-        // 5. Client confirms receipt → the order completes.
-        const received = await apiRequest(app).patch(`/api/orders/${orderId}/received`).auth(clientToken)
-        expect(received.status, received.text).toBe(200)
-        expect(received.body.data.status).toBe('completed')
-
-        // The tailor is notified of completion and the milestone quest is claimable.
-        const completeNote = (await UserNotification.query().where({ userId: providerUserId, type: 'ORDER_COMPLETED' }).get()).all()
-        expect(completeNote).toHaveLength(1)
-        const tailorGam = await apiRequest(app).get('/api/me/gamification').auth(tailorToken)
-        expect(tailorGam.body.data.claimable).toContain('fx-d-milestone')
-
-        // 6. Client leaves a five-star review → it updates the tailor's public aggregates.
-        const review = await apiRequest(app).post(`/api/orders/${orderId}/reviews`).auth(clientToken)
-            .send({ rating: 5, body: 'Impeccable tailoring, delivered on time.', garmentTag: 'Agbada' })
-        expect(review.status, review.text).toBe(201)
-        expect(review.body.data.rating).toBe(5)
-
-        const publicProfile = await apiRequest(app).get(`/api/tailors/${tailorProfileId}`)
-        expect(publicProfile.status, publicProfile.text).toBe(200)
-        expect(Number(publicProfile.body.data.rating)).toBe(5)
-        expect(Number(publicProfile.body.data.reviewCount)).toBe(1)
-    })
+    const publicProfile = await apiRequest(app).get(`/api/tailors/${tailorProfileId}`)
+    expect(publicProfile.status, publicProfile.text).toBe(200)
+    expect(Number(publicProfile.body.data.rating)).toBe(5)
+    expect(Number(publicProfile.body.data.reviewCount)).toBe(1)
+  })
 })

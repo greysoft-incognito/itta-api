@@ -17,64 +17,77 @@ const KINDS = ['question', 'suggestion', 'problem', 'rating']
  * `admin/SupportTicketController`. Backs the frontend `supportApi`.
  */
 export default class SupportTicketController extends BaseController {
-    /** Submit a support item (the acting user owns it; status starts `open`). */
-    async create () {
-        const data = await this.validate({
-            kind: ['required', `in:${KINDS.join(',')}`],
-            subject: ['nullable', 'string', 'max:200'],
-            category: ['nullable', 'string', 'max:60'],
-            message: ['nullable', 'string', 'max:5000'],
-            rating: ['nullable', 'integer', 'min:1', 'max:5'],
-        })
+  /** Submit a support item (the acting user owns it; status starts `open`). */
+  async create() {
+    const data = await this.validate({
+      kind: ['required', `in:${KINDS.join(',')}`],
+      subject: ['nullable', 'string', 'max:200'],
+      category: ['nullable', 'string', 'max:60'],
+      message: ['nullable', 'string', 'max:5000'],
+      rating: ['nullable', 'integer', 'min:1', 'max:5'],
+    })
 
-        // A rating needs a score; every other kind needs a message.
-        if (data.kind === 'rating') {
-            if (data.rating == null) throw new RequestException('A rating is required', 422)
-        } else if (!data.message || !String(data.message).trim()) {
-            throw new RequestException('A message is required', 422)
-        }
-
-        const ticket = await new SupportTicket().fill({
-            userId: this.userId(),
-            kind: data.kind,
-            subject: data.subject ?? null,
-            category: data.category ?? null,
-            message: data.message ?? '',
-            rating: data.kind === 'rating' ? Number(data.rating) : null,
-            status: 'open',
-        }).save()
-
-        return new SupportTicketResource(ticket).additional({
-            status: 'success', message: 'Thanks — we\'ve received your message', code: 201,
-        }).response().setStatusCode(201)
+    // A rating needs a score; every other kind needs a message.
+    if (data.kind === 'rating') {
+      if (data.rating == null) throw new RequestException('A rating is required', 422)
+    } else if (!data.message || !String(data.message).trim()) {
+      throw new RequestException('A message is required', 422)
     }
 
-    /** The authenticated user's own tickets, newest first. */
-    async index () {
-        const query = SupportTicket.query()
-            .where({ userId: this.userId() })
-            .when(this.query.kind, q => q.where({ kind: String(this.query.kind) }))
-            .when(this.query.status, q => q.where({ status: String(this.query.status) }))
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+    const ticket = await new SupportTicket()
+      .fill({
+        userId: this.userId(),
+        kind: data.kind,
+        subject: data.subject ?? null,
+        category: data.category ?? null,
+        message: data.message ?? '',
+        rating: data.kind === 'rating' ? Number(data.rating) : null,
+        status: 'open',
+      })
+      .save()
 
-        return new SupportTicketCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success', message: 'OK', code: 200,
-        })
-    }
+    return new SupportTicketResource(ticket)
+      .additional({
+        status: 'success',
+        message: "Thanks — we've received your message",
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
 
-    /** One of the authenticated user's tickets. */
-    async show () {
-        const ticket = await this.resolve()
-        assertOwner(ticket.userId, this.userId())
+  /** The authenticated user's own tickets, newest first. */
+  async index() {
+    const query = SupportTicket.query()
+      .where({ userId: this.userId() })
+      .when(this.query.kind, (q) => q.where({ kind: String(this.query.kind) }))
+      .when(this.query.status, (q) => q.where({ status: String(this.query.status) }))
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new SupportTicketResource(ticket).additional({ status: 'success', message: 'OK', code: 200 })
-    }
+    return new SupportTicketCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 
-    private async resolve (): Promise<SupportTicket> {
-        return SupportTicket.query().findOrFail(String(this.params.supportTicket))
-    }
+  /** One of the authenticated user's tickets. */
+  async show() {
+    const ticket = await this.resolve()
+    assertOwner(ticket.userId, this.userId())
 
-    private userId (): string {
-        return this.ctx.req.user!.id
-    }
+    return new SupportTicketResource(ticket).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  private async resolve(): Promise<SupportTicket> {
+    return SupportTicket.query().findOrFail(String(this.params.supportTicket))
+  }
+
+  private userId(): string {
+    return this.ctx.req.user!.id
+  }
 }

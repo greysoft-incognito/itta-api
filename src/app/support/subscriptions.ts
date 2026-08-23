@@ -12,20 +12,20 @@ import { randomUUID } from 'node:crypto'
 import { toSubunit } from './payments'
 
 /** Advance a date by a plan interval (calendar months/years, not fixed days). */
-export function addInterval (start: Date, interval: PlanInterval): Date {
-    const end = new Date(start)
-    if (interval === 'yearly') end.setFullYear(end.getFullYear() + 1)
-    else if (interval === 'quarterly') end.setMonth(end.getMonth() + 3)
-    else end.setMonth(end.getMonth() + 1)
+export function addInterval(start: Date, interval: PlanInterval): Date {
+  const end = new Date(start)
+  if (interval === 'yearly') end.setFullYear(end.getFullYear() + 1)
+  else if (interval === 'quarterly') end.setMonth(end.getMonth() + 3)
+  else end.setMonth(end.getMonth() + 1)
 
-    return end
+  return end
 }
 
 export interface StartSubscriptionResult {
-    subscription: Subscription
-    reference: string
-    authorizationUrl: string
-    accessCode: string
+  subscription: Subscription
+  reference: string
+  authorizationUrl: string
+  accessCode: string
 }
 
 /**
@@ -34,69 +34,90 @@ export interface StartSubscriptionResult {
  * user to `authorizationUrl`; the charge is confirmed by webhook / verify, which
  * calls {@link activateSubscriptionPayment}.
  */
-export async function startSubscription (user: User, plan: Plan, options: { callbackUrl?: string } = {}): Promise<StartSubscriptionResult> {
-    if (plan.status !== 'active') throw new RequestException('This plan is not available', 422)
-    if (plan.audience !== user.role) {
-        throw new RequestException(`This plan is for ${plan.audience}s`, 422)
-    }
+export async function startSubscription(
+  user: User,
+  plan: Plan,
+  options: { callbackUrl?: string } = {},
+): Promise<StartSubscriptionResult> {
+  if (plan.status !== 'active') throw new RequestException('This plan is not available', 422)
+  if (plan.audience !== user.role) {
+    throw new RequestException(`This plan is for ${plan.audience}s`, 422)
+  }
 
-    const subscription = await new Subscription().fill({
-        userId: user.id,
-        planId: plan.id,
-        status: 'pending',
-        amount: plan.amount,
-        currency: plan.currency,
-        interval: plan.interval,
-        autoRenew: true,
-        cancelAtPeriodEnd: false,
-        customerEmail: user.email,
-    }).save()
+  const subscription = await new Subscription()
+    .fill({
+      userId: user.id,
+      planId: plan.id,
+      status: 'pending',
+      amount: plan.amount,
+      currency: plan.currency,
+      interval: plan.interval,
+      autoRenew: true,
+      cancelAtPeriodEnd: false,
+      customerEmail: user.email,
+    })
+    .save()
 
-    const reference = `sub_${subscription.id}_${randomUUID().slice(0, 8)}`
+  const reference = `sub_${subscription.id}_${randomUUID().slice(0, 8)}`
 
-    let init
-    try {
-        init = await initializeTransaction({
-            email: user.email,
-            amountSubunit: toSubunit(plan.amount),
-            reference,
-            currency: plan.currency,
-            callbackUrl: options.callbackUrl,
-            metadata: { subscriptionId: subscription.id, userId: user.id, planCode: plan.code, kind: 'subscription' },
-        })
-    } catch (error) {
-        // Don't leave an orphan pending subscription behind when the charge can't start.
-        await subscription.delete()
-        throw error
-    }
-
-    await new SubscriptionPayment().fill({
+  let init
+  try {
+    init = await initializeTransaction({
+      email: user.email,
+      amountSubunit: toSubunit(plan.amount),
+      reference,
+      currency: plan.currency,
+      callbackUrl: options.callbackUrl,
+      metadata: {
         subscriptionId: subscription.id,
         userId: user.id,
-        provider: 'paystack',
-        reference,
-        status: 'pending',
-        purpose: 'initial',
-        amount: plan.amount,
-        currency: plan.currency,
-        authorizationUrl: init.authorizationUrl,
-    }).save()
+        planCode: plan.code,
+        kind: 'subscription',
+      },
+    })
+  } catch (error) {
+    // Don't leave an orphan pending subscription behind when the charge can't start.
+    await subscription.delete()
+    throw error
+  }
 
-    return { subscription, reference, authorizationUrl: init.authorizationUrl, accessCode: init.accessCode }
+  await new SubscriptionPayment()
+    .fill({
+      subscriptionId: subscription.id,
+      userId: user.id,
+      provider: 'paystack',
+      reference,
+      status: 'pending',
+      purpose: 'initial',
+      amount: plan.amount,
+      currency: plan.currency,
+      authorizationUrl: init.authorizationUrl,
+    })
+    .save()
+
+  return {
+    subscription,
+    reference,
+    authorizationUrl: init.authorizationUrl,
+    accessCode: init.accessCode,
+  }
 }
 
 interface ChargeConfirmation {
-    providerData?: Record<string, unknown> | null
-    authorizationCode?: string | null
-    customerEmail?: string | null
+  providerData?: Record<string, unknown> | null
+  authorizationCode?: string | null
+  customerEmail?: string | null
 }
 
 /** Pull the reusable authorization + customer email out of a Paystack charge payload. */
-function readAuthorization (data: Record<string, unknown> | null | undefined): { code: string | null, email: string | null } {
-    const authorization = (data?.authorization ?? null) as { authorization_code?: string } | null
-    const customer = (data?.customer ?? null) as { email?: string } | null
+function readAuthorization(data: Record<string, unknown> | null | undefined): {
+  code: string | null
+  email: string | null
+} {
+  const authorization = (data?.authorization ?? null) as { authorization_code?: string } | null
+  const customer = (data?.customer ?? null) as { email?: string } | null
 
-    return { code: authorization?.authorization_code ?? null, email: customer?.email ?? null }
+  return { code: authorization?.authorization_code ?? null, email: customer?.email ?? null }
 }
 
 /**
@@ -109,92 +130,104 @@ function readAuthorization (data: Record<string, unknown> | null | undefined): {
  * Returns the subscription when the reference is a known subscription payment,
  * else null (so the caller can fall through to the order payment path).
  */
-export async function activateSubscriptionPayment (
-    reference: string,
-    confirmation: ChargeConfirmation = {},
+export async function activateSubscriptionPayment(
+  reference: string,
+  confirmation: ChargeConfirmation = {},
 ): Promise<Subscription | null> {
-    const payment = await SubscriptionPayment.query().where({ reference }).first()
-    if (!payment) return null
+  const payment = await SubscriptionPayment.query().where({ reference }).first()
+  if (!payment) return null
 
-    const subscription = await Subscription.query().find(payment.subscriptionId)
-    if (!subscription) return null
+  const subscription = await Subscription.query().find(payment.subscriptionId)
+  if (!subscription) return null
 
-    if (payment.status === 'success') return subscription
+  if (payment.status === 'success') return subscription
 
-    const fromData = readAuthorization(confirmation.providerData)
-    const authorizationCode = confirmation.authorizationCode ?? fromData.code
-    const customerEmail = confirmation.customerEmail ?? fromData.email ?? subscription.customerEmail ?? null
+  const fromData = readAuthorization(confirmation.providerData)
+  const authorizationCode = confirmation.authorizationCode ?? fromData.code
+  const customerEmail =
+    confirmation.customerEmail ?? fromData.email ?? subscription.customerEmail ?? null
 
-    const periodStart = new Date()
-    const periodEnd = addInterval(periodStart, subscription.interval)
+  const periodStart = new Date()
+  const periodEnd = addInterval(periodStart, subscription.interval)
 
-    const plan = await Plan.query().find(subscription.planId)
+  const plan = await Plan.query().find(subscription.planId)
 
-    await Subscription.transaction(async () => {
-        await payment.fill({
-            status: 'success',
-            providerData: confirmation.providerData ?? null,
-            periodStart,
-            periodEnd,
-        }).save()
+  await Subscription.transaction(async () => {
+    await payment
+      .fill({
+        status: 'success',
+        providerData: confirmation.providerData ?? null,
+        periodStart,
+        periodEnd,
+      })
+      .save()
 
-        let entitlementId = subscription.entitlementId ?? null
-        if (plan) {
-            const entitlement = await grantEntitlement(subscription.userId, plan.entitlementPlan, {
-                source: 'billing',
-                expiresAt: periodEnd.toISOString(),
-            })
-            // grantEntitlement returns an existing active grant unchanged — extend its
-            // expiry to the new period end (but never shorten an open-ended grant). Use a
-            // query-builder update: the model's computed `active` column can't be saved.
-            const currentExpiry = entitlement.expiresAt ? new Date(entitlement.expiresAt) : null
-            if (currentExpiry && currentExpiry < periodEnd) {
-                await Entitlement.query().where({ id: entitlement.id })
-                    .update({ expiresAt: periodEnd.toISOString(), source: 'billing' })
-            }
-            entitlementId = entitlement.id
-        }
+    let entitlementId = subscription.entitlementId ?? null
+    if (plan) {
+      const entitlement = await grantEntitlement(subscription.userId, plan.entitlementPlan, {
+        source: 'billing',
+        expiresAt: periodEnd.toISOString(),
+      })
+      // grantEntitlement returns an existing active grant unchanged — extend its
+      // expiry to the new period end (but never shorten an open-ended grant). Use a
+      // query-builder update: the model's computed `active` column can't be saved.
+      const currentExpiry = entitlement.expiresAt ? new Date(entitlement.expiresAt) : null
+      if (currentExpiry && currentExpiry < periodEnd) {
+        await Entitlement.query()
+          .where({ id: entitlement.id })
+          .update({ expiresAt: periodEnd.toISOString(), source: 'billing' })
+      }
+      entitlementId = entitlement.id
+    }
 
-        await subscription.fill({
-            status: 'active',
-            entitlementId,
-            currentPeriodStart: periodStart,
-            currentPeriodEnd: periodEnd,
-            authorizationCode,
-            authorizationData: (confirmation.providerData?.authorization as Record<string, unknown> | undefined) ?? null,
-            customerEmail,
-        }).save()
-    })
+    await subscription
+      .fill({
+        status: 'active',
+        entitlementId,
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
+        authorizationCode,
+        authorizationData:
+          (confirmation.providerData?.authorization as Record<string, unknown> | undefined) ?? null,
+        customerEmail,
+      })
+      .save()
+  })
 
-    await notify({
-        userId: subscription.userId,
-        type: 'subscription-active',
-        title: 'Subscription active',
-        description: `Your ${plan?.name ?? 'premium'} subscription is now active.`,
-        actionLink: '/settings/subscription',
-        meta: { subscriptionId: subscription.id, planId: subscription.planId },
-        dedupeKey: `subscription-active:${payment.id}`,
-    })
+  await notify({
+    userId: subscription.userId,
+    type: 'subscription-active',
+    title: 'Subscription active',
+    description: `Your ${plan?.name ?? 'premium'} subscription is now active.`,
+    actionLink: '/settings/subscription',
+    meta: { subscriptionId: subscription.id, planId: subscription.planId },
+    dedupeKey: `subscription-active:${payment.id}`,
+  })
 
-    return subscription
+  return subscription
 }
 
 /**
  * Cancel a subscription. Default is end-of-period: auto-renew stops and the
  * entitlement runs until its expiry. `immediate` revokes the entitlement now.
  */
-export async function cancelSubscription (subscription: Subscription, immediate = false): Promise<Subscription> {
-    await subscription.fill({
-        autoRenew: false,
-        cancelAtPeriodEnd: true,
-        cancelledAt: new Date(),
-        ...(immediate ? { status: 'cancelled' as const } : {}),
-    }).save()
+export async function cancelSubscription(
+  subscription: Subscription,
+  immediate = false,
+): Promise<Subscription> {
+  await subscription
+    .fill({
+      autoRenew: false,
+      cancelAtPeriodEnd: true,
+      cancelledAt: new Date(),
+      ...(immediate ? { status: 'cancelled' as const } : {}),
+    })
+    .save()
 
-    if (immediate && subscription.entitlementId) {
-        const entitlement = await Entitlement.query().find(subscription.entitlementId)
-        if (entitlement) await entitlement.fill({ status: 'revoked', revokedAt: new Date() }).save()
-    }
+  if (immediate && subscription.entitlementId) {
+    const entitlement = await Entitlement.query().find(subscription.entitlementId)
+    if (entitlement) await entitlement.fill({ status: 'revoked', revokedAt: new Date() }).save()
+  }
 
-    return subscription
+  return subscription
 }

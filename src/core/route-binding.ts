@@ -23,7 +23,7 @@ const core = (CoreRouter as unknown as ResolverHolder).pluginArgumentResolvers
 const driver = (Router as unknown as ResolverHolder).pluginArgumentResolvers
 
 if (core && driver) {
-    for (const resolver of core) {
-        driver.add(resolver)
-    }
+  for (const resolver of core) {
+    driver.add(resolver)
+  }
 }

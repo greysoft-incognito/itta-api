@@ -2,9 +2,9 @@ import EntitlementResource from './EntitlementResource'
 import { ResourceCollection } from 'resora'
 
 export default class EntitlementCollection extends ResourceCollection {
-    collects = EntitlementResource
+  collects = EntitlementResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

@@ -16,49 +16,49 @@ export type TailorPayoutStatus = 'pending' | 'paid' | 'failed'
  * the specific tailor profile it was drawn from (a curator owns many).
  */
 export class TailorPayout extends Model {
-    protected static table = 'tailor_payouts'
+  protected static table = 'tailor_payouts'
 
-    declare id: string
-    declare tailorId: string
-    declare tailorProfileId?: string | null
-    declare amount: number
-    declare processingFee: number
-    declare currency: string
-    declare status: TailorPayoutStatus
-    declare bankSummary?: string | null
-    declare providerRecipientCode?: string | null
-    declare providerTransferCode?: string | null
-    declare providerReference?: string | null
-    declare failureReason?: string | null
-    declare providerData?: Record<string, unknown> | null
-    declare paidAt?: string | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare tailorId: string
+  declare tailorProfileId?: string | null
+  declare amount: number
+  declare processingFee: number
+  declare currency: string
+  declare status: TailorPayoutStatus
+  declare bankSummary?: string | null
+  declare providerRecipientCode?: string | null
+  declare providerTransferCode?: string | null
+  declare providerReference?: string | null
+  declare failureReason?: string | null
+  declare providerData?: Record<string, unknown> | null
+  declare paidAt?: string | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        tailorId: 'tailor_id',
-        tailorProfileId: 'tailor_profile_id',
-        processingFee: 'processing_fee',
-        bankSummary: 'bank_summary',
-        providerRecipientCode: 'provider_recipient_code',
-        providerTransferCode: 'provider_transfer_code',
-        providerReference: 'provider_reference',
-        failureReason: 'failure_reason',
-        providerData: 'provider_data',
-        paidAt: 'paid_at',
-    }
+  protected static columns = {
+    tailorId: 'tailor_id',
+    tailorProfileId: 'tailor_profile_id',
+    processingFee: 'processing_fee',
+    bankSummary: 'bank_summary',
+    providerRecipientCode: 'provider_recipient_code',
+    providerTransferCode: 'provider_transfer_code',
+    providerReference: 'provider_reference',
+    failureReason: 'failure_reason',
+    providerData: 'provider_data',
+    paidAt: 'paid_at',
+  }
 
-    protected override casts: CastMap = {
-        amount: MoneyCast,
-        processingFee: MoneyCast,
-        providerData: 'json',
-    }
+  protected override casts: CastMap = {
+    amount: MoneyCast,
+    processingFee: MoneyCast,
+    providerData: 'json',
+  }
 
-    tailor () {
-        return this.belongsTo(User, 'tailorId', 'id')
-    }
+  tailor() {
+    return this.belongsTo(User, 'tailorId', 'id')
+  }
 
-    tailorProfile () {
-        return this.belongsTo(TailorProfile, 'tailorProfileId', 'id')
-    }
+  tailorProfile() {
+    return this.belongsTo(TailorProfile, 'tailorProfileId', 'id')
+  }
 }

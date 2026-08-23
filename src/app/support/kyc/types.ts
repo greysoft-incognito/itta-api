@@ -12,52 +12,52 @@ export type KycProviderName = 'arkyc' | 'local' | (string & {})
 export type KycVerificationStep = 'identity' | 'address'
 
 export type CreateKycSessionInput = {
-    /** Frontend URL the provider returns the user to after the widget flow. */
-    callback: string
-    step: KycVerificationStep
-    /** Our reference for the person being verified (the user id). */
-    vendorData: string
+  /** Frontend URL the provider returns the user to after the widget flow. */
+  callback: string
+  step: KycVerificationStep
+  /** Our reference for the person being verified (the user id). */
+  vendorData: string
 }
 
 export type KycSession = {
-    provider: KycProviderName
-    providerSessionId: string
-    /** One-time client token the widget opens with (null for local/no-widget flows). */
-    sessionToken: string | null
-    /** Hosted verification URL when the provider offers a redirect instead of a widget. */
-    verificationUrl: string | null
-    status: string
-    metadata?: Record<string, unknown>
+  provider: KycProviderName
+  providerSessionId: string
+  /** One-time client token the widget opens with (null for local/no-widget flows). */
+  sessionToken: string | null
+  /** Hosted verification URL when the provider offers a redirect instead of a widget. */
+  verificationUrl: string | null
+  status: string
+  metadata?: Record<string, unknown>
 }
 
 export type KycSessionDecision = {
-    providerSessionId: string
-    status: string
-    decision: Record<string, unknown>
-    metadata?: Record<string, unknown>
+  providerSessionId: string
+  status: string
+  decision: Record<string, unknown>
+  metadata?: Record<string, unknown>
 }
 
 export type KycSessionAddress = {
-    line1?: string | null
-    line2?: string | null
-    city?: string | null
-    state?: string | null
-    postalCode?: string | null
-    country?: string | null
+  line1?: string | null
+  line2?: string | null
+  city?: string | null
+  state?: string | null
+  postalCode?: string | null
+  country?: string | null
 }
 
 /** Normalized PII a provider extracts from a completed session (identity + address). */
 export type KycSessionPii = {
-    firstName?: string | null
-    lastName?: string | null
-    fullName?: string | null
-    dateOfBirth?: string | null
-    documentNumber?: string | null
-    address?: KycSessionAddress | null
+  firstName?: string | null
+  lastName?: string | null
+  fullName?: string | null
+  dateOfBirth?: string | null
+  documentNumber?: string | null
+  address?: KycSessionAddress | null
 }
 
 export type KycWebhookSignatureInput = {
-    headers: Record<string, string | string[] | undefined>
-    rawBody: Buffer
-    payload: Record<string, unknown>
+  headers: Record<string, string | string[] | undefined>
+  rawBody: Buffer
+  payload: Record<string, unknown>
 }

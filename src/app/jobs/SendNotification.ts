@@ -9,13 +9,13 @@ export type NotificationChannel = 'email' | 'sms'
  * this payload is JSON-encoded onto the queue, so no model instances.
  */
 export interface SendNotificationPayload {
-    channel: NotificationChannel
-    recipient: string
-    template: string
-    subject?: string
-    /** View used to render an email body; ignored for SMS. */
-    view?: string
-    data?: Record<string, unknown>
+  channel: NotificationChannel
+  recipient: string
+  template: string
+  subject?: string
+  /** View used to render an email body; ignored for SMS. */
+  view?: string
+  data?: Record<string, unknown>
 }
 
 /**
@@ -33,44 +33,42 @@ export interface SendNotificationPayload {
  * queue:work` in staging/prod to get the decoupling + retries.
  */
 export class SendNotification extends Job {
-    tries = 3
-    backoff = 30
+  tries = 3
+  backoff = 30
 
-    constructor(public payload: SendNotificationPayload) {
-        super()
+  constructor(public payload: SendNotificationPayload) {
+    super()
+  }
+
+  /**
+   * Execute the job.
+   */
+  async handle() {
+    const { channel, recipient, template, subject, view, data } = this.payload
+
+    if (channel === 'sms') {
+      await Notification.sms().recipient(recipient).send(template, undefined, undefined, data)
+
+      return
     }
 
-    /**
-     * Execute the job.
-     */
-    async handle() {
-        const { channel, recipient, template, subject, view, data } = this.payload
+    const mail = Notification.email().recipient(recipient)
+    // Only set a view when the caller specified one — some emails (password
+    // reset) render straight from the template without a wrapper view.
+    if (view) mail.view(view)
+    await mail.send(template, subject, undefined, data)
+  }
 
-        if (channel === 'sms') {
-            await Notification.sms()
-                .recipient(recipient)
-                .send(template, undefined, undefined, data)
-
-            return
-        }
-
-        const mail = Notification.email().recipient(recipient)
-        // Only set a view when the caller specified one — some emails (password
-        // reset) render straight from the template without a wrapper view.
-        if (view) mail.view(view)
-        await mail.send(template, subject, undefined, data)
-    }
-
-    /**
-     * Runs once every retry is exhausted. Log and move on — the triggering
-     * request has long since completed, so there's nothing to fail back to.
-     */
-    async failed(error: unknown) {
-        const message = error instanceof Error ? error.message : String(error)
-        Logger.error(
-            `Notification delivery failed after ${this.tries} attempts ` +
-            `(${this.payload.channel} → ${this.payload.recipient}): ${message}`,
-            false,
-        )
-    }
+  /**
+   * Runs once every retry is exhausted. Log and move on — the triggering
+   * request has long since completed, so there's nothing to fail back to.
+   */
+  async failed(error: unknown) {
+    const message = error instanceof Error ? error.message : String(error)
+    Logger.error(
+      `Notification delivery failed after ${this.tries} attempts ` +
+        `(${this.payload.channel} → ${this.payload.recipient}): ${message}`,
+      false,
+    )
+  }
 }

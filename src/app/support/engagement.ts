@@ -7,13 +7,13 @@
  */
 
 /** Escape a value for safe inlining inside a single-quoted SQL literal. */
-export function sqlLiteral (value: string): string {
-    return value.replace(/'/g, '\'\'')
+export function sqlLiteral(value: string): string {
+  return value.replace(/'/g, "''")
 }
 
 interface EngagementOptions {
-    /** Whether the model is Likeable (its likes feed into the score). */
-    likeable?: boolean
+  /** Whether the model is Likeable (its likes feed into the score). */
+  likeable?: boolean
 }
 
 /**
@@ -23,12 +23,16 @@ interface EngagementOptions {
  * @param morphType   the polymorphic class name stored on the child tables
  *                    (e.g. `Design`), matching how likes/reviews are tagged
  */
-export function engagementScore (table: string, morphType: string, options: EngagementOptions = {}): string {
-    const type = sqlLiteral(morphType)
-    const reviews = `(select count(*) from "product_reviews" where "reviewable_type" = '${type}' and "reviewable_id" = "${table}"."id")`
-    const likes = options.likeable
-        ? `(select count(*) from "likes" where "likeable_type" = '${type}' and "likeable_id" = "${table}"."id")`
-        : '0'
+export function engagementScore(
+  table: string,
+  morphType: string,
+  options: EngagementOptions = {},
+): string {
+  const type = sqlLiteral(morphType)
+  const reviews = `(select count(*) from "product_reviews" where "reviewable_type" = '${type}' and "reviewable_id" = "${table}"."id")`
+  const likes = options.likeable
+    ? `(select count(*) from "likes" where "likeable_type" = '${type}' and "likeable_id" = "${table}"."id")`
+    : '0'
 
-    return `(coalesce("${table}"."sold_count", 0) * 3 + (${likes}) * 2 + ${reviews})`
+  return `(coalesce("${table}"."sold_count", 0) * 3 + (${likes}) * 2 + ${reviews})`
 }

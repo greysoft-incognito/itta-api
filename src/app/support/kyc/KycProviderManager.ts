@@ -10,35 +10,35 @@ type KycProviderFactory = () => KycProvider
  * so switching vendors is a config change, never a code change at the call sites.
  */
 export class KycProviderManager {
-    private static providers = new Map<string, KycProviderFactory>()
+  private static providers = new Map<string, KycProviderFactory>()
 
-    static defaultProvider (): KycProviderName {
-        return kycConfig<KycProviderName>('kyc.provider') ?? 'local'
-    }
+  static defaultProvider(): KycProviderName {
+    return kycConfig<KycProviderName>('kyc.provider') ?? 'local'
+  }
 
-    static register (provider: KycProviderName, factory: KycProviderFactory) {
-        this.providers.set(provider, factory)
+  static register(provider: KycProviderName, factory: KycProviderFactory) {
+    this.providers.set(provider, factory)
 
-        return this
-    }
+    return this
+  }
 
-    static has (provider: KycProviderName) {
-        return this.providers.has(provider)
-    }
+  static has(provider: KycProviderName) {
+    return this.providers.has(provider)
+  }
 
-    static registeredProviders () {
-        return Array.from(this.providers.keys())
-    }
+  static registeredProviders() {
+    return Array.from(this.providers.keys())
+  }
 
-    static resolve (provider?: KycProviderName) {
-        const name = provider ?? this.defaultProvider()
-        const factory = this.providers.get(name)
-        if (!factory) throw KycProviderException.notRegistered(name)
+  static resolve(provider?: KycProviderName) {
+    const name = provider ?? this.defaultProvider()
+    const factory = this.providers.get(name)
+    if (!factory) throw KycProviderException.notRegistered(name)
 
-        return factory()
-    }
+    return factory()
+  }
 
-    static reset () {
-        this.providers.clear()
-    }
+  static reset() {
+    this.providers.clear()
+  }
 }

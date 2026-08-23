@@ -11,125 +11,137 @@ import { perPage } from '@arkstack/common'
  * FabricController
  */
 export default class FabricController extends BaseController {
-    /**
-     * Get all resource from the database
-     */
-    async index ({ req }: HttpContext) {
-        const userId = req.user?.id
-        const query = Fabric.query()
-            .with(['user', 'fashionId', 'listing'])
-            .when(this.query.tag, q => q.where({ tag: this.query.tag }))
-            .when(this.query.userId, q => q.where({ userId: this.query.userId }))
-            .when(this.query.providerId, q => q.where({ userId: this.query.providerId }))
-            .when(this.query.category, q => q.where({ category: String(this.query.category) }))
-            .when(this.query.search, q => q.whereFullText(['name', 'description', 'category', 'tag'], String(this.query.search)))
-            .when(this.query.isBookmarked, q => q.whereHas('likes', lq => lq.whereKey('userId', userId)))
-            .orderBy({ id: 'asc' })
+  /**
+   * Get all resource from the database
+   */
+  async index({ req }: HttpContext) {
+    const userId = req.user?.id
+    const query = Fabric.query()
+      .with(['user', 'fashionId', 'listing'])
+      .when(this.query.tag, (q) => q.where({ tag: this.query.tag }))
+      .when(this.query.userId, (q) => q.where({ userId: this.query.userId }))
+      .when(this.query.providerId, (q) => q.where({ userId: this.query.providerId }))
+      .when(this.query.category, (q) => q.where({ category: String(this.query.category) }))
+      .when(this.query.search, (q) =>
+        q.whereFullText(['name', 'description', 'category', 'tag'], String(this.query.search)),
+      )
+      .when(this.query.isBookmarked, (q) =>
+        q.whereHas('likes', (lq) => lq.whereKey('userId', userId)),
+      )
+      .orderBy({ id: 'asc' })
 
-        return new FabricCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
+    return new FabricCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /**
+   * Get a specific resource from the database
+   *
+   * @param fabric
+   */
+  @Bind()
+  async show(fabric: Fabric) {
+    await fabric.load(['fashionId', 'user', 'listing'])
+
+    return new FabricResource(fabric).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /**
+   * Create a new resource in the database
+   *
+   * @param req
+   */
+  async create() {
+    const data = await this.validate({
+      name: ['required', 'string'],
+      tag: ['required', 'string'],
+      category: ['nullable', 'string'],
+      unit: ['nullable', 'string'],
+      swatch: ['nullable', 'string'],
+      imageUrl: ['nullable', 'string'],
+      images: ['nullable', 'array'],
+      pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+      sellerLocation: ['nullable', 'string'],
+      colorVariants: ['nullable', 'array'],
+      tags: ['nullable', 'array'],
+      description: ['nullable', 'string'],
+    })
+
+    const fabric = await Fabric.transaction(async () => {
+      return await new Fabric()
+        .fill({
+          ...data,
+          userId: this.ctx.req.user!.id,
         })
-    }
+        .save()
+    })
 
-    /**
-     * Get a specific resource from the database
-     *
-     * @param fabric
-     */
-    @Bind()
-    async show (fabric: Fabric) {
-        await fabric.load(['fashionId', 'user', 'listing'])
+    await fabric.load(['fashionId', 'user', 'listing'])
 
-        return new FabricResource(fabric).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
-    }
+    return new FabricResource(fabric)
+      .additional({
+        status: 'success',
+        message: 'New fabric created successfully',
+        code: 201,
+      })
+      .response()
+      .setStatusCode(201)
+  }
 
-    /**
-     * Create a new resource in the database
-     *
-     * @param req
-     */
-    async create () {
-        const data = await this.validate({
-            name: ['required', 'string'],
-            tag: ['required', 'string'],
-            category: ['nullable', 'string'],
-            unit: ['nullable', 'string'],
-            swatch: ['nullable', 'string'],
-            imageUrl: ['nullable', 'string'],
-            images: ['nullable', 'array'],
-            pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            sellerLocation: ['nullable', 'string'],
-            colorVariants: ['nullable', 'array'],
-            tags: ['nullable', 'array'],
-            description: ['nullable', 'string'],
-        })
+  /**
+   * Update a specific resource in the database
+   *
+   * @param fabric
+   * @param req
+   */
+  @Bind()
+  async update(fabric: Fabric) {
+    assertOwner(fabric.userId, this.ctx.req.user!.id)
 
-        const fabric = await Fabric.transaction(async () => {
-            return await new Fabric().fill({
-                ...data,
-                userId: this.ctx.req.user!.id,
-            }).save()
-        })
+    const data = await this.validate({
+      name: ['nullable', 'string'],
+      tag: ['nullable', 'string'],
+      category: ['nullable', 'string'],
+      unit: ['nullable', 'string'],
+      swatch: ['nullable', 'string'],
+      imageUrl: ['nullable', 'string'],
+      images: ['nullable', 'array'],
+      pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
+      sellerLocation: ['nullable', 'string'],
+      colorVariants: ['nullable', 'array'],
+      tags: ['nullable', 'array'],
+      description: ['nullable', 'string'],
+    })
+    await fabric.fill(data).save()
+    await fabric.load(['fashionId', 'user', 'listing'])
 
-        await fabric.load(['fashionId', 'user', 'listing'])
+    return new FabricResource(fabric)
+      .additional({
+        status: 'success',
+        message: 'fabric updated successfully',
+        code: 202,
+      })
+      .response()
+      .setStatusCode(202)
+  }
 
-        return new FabricResource(fabric).additional({
-            status: 'success',
-            message: 'New fabric created successfully',
-            code: 201,
-        }).response().setStatusCode(201)
-    }
+  /**
+   * Delete a specific resource from the database
+   *
+   * @param fabric
+   */
+  async destroy(fabric: Fabric) {
+    assertOwner(fabric.userId, this.ctx.req.user!.id)
 
-    /**
-     * Update a specific resource in the database
-     *
-     * @param fabric
-     * @param req
-     */
-    @Bind()
-    async update (fabric: Fabric) {
-        assertOwner(fabric.userId, this.ctx.req.user!.id)
+    await fabric.delete()
 
-        const data = await this.validate({
-            name: ['nullable', 'string'],
-            tag: ['nullable', 'string'],
-            category: ['nullable', 'string'],
-            unit: ['nullable', 'string'],
-            swatch: ['nullable', 'string'],
-            imageUrl: ['nullable', 'string'],
-            images: ['nullable', 'array'],
-            pricePerUnit: ['nullable', 'integer', 'min:0', 'max:2147483647'],
-            sellerLocation: ['nullable', 'string'],
-            colorVariants: ['nullable', 'array'],
-            tags: ['nullable', 'array'],
-            description: ['nullable', 'string'],
-        })
-        await fabric.fill(data).save()
-        await fabric.load(['fashionId', 'user', 'listing'])
-
-        return new FabricResource(fabric).additional({
-            status: 'success',
-            message: 'fabric updated successfully',
-            code: 202,
-        }).response().setStatusCode(202)
-    }
-
-    /**
-     * Delete a specific resource from the database
-     *
-     * @param fabric
-     */
-    async destroy (fabric: Fabric) {
-        assertOwner(fabric.userId, this.ctx.req.user!.id)
-
-        await fabric.delete()
-
-        return this.ctx.res.status(204).send()
-    }
+    return this.ctx.res.status(204).send()
+  }
 }

@@ -7,91 +7,107 @@ import PublicTailorProfileResource from 'src/app/http/resources/PublicTailorProf
 import { perPage } from '@arkstack/common'
 
 export default class TailorProfileController extends BaseController {
-    async index () {
-        const viewerId = this.ctx.req.user?.id
+  async index() {
+    const viewerId = this.ctx.req.user?.id
 
-        const query = TailorProfile.query()
-            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
-            .with({
-                jobs: q => q.where({ status: 'completed' }),
-            })
-            .withCount({
-                'jobs as completedJobsCount': q => q.where({ status: 'completed' }),
-            })
-            .scope('withFollowStats', viewerId)
-            .when(this.query.search, q => q.whereHas('user', uq => uq.whereFullText(['firstName', 'lastName'], String(this.query.search))))
-            // `filter=top` ranks for discovery server-side (rating, then on-time
-            // reliability, then review volume) so paginated clients get a stable
-            // best-first order across pages — no client-side re-ranking/over-fetch.
-            // Orders by real columns only — the `completedJobsCount` withCount alias
-            // isn't a selectable column, so ordering by it errors at the SQL layer.
-            .when(this.query.filter === 'top', q => {
-                return q.orderBy({ rating: 'desc', reliabilityScore: 'desc', reviewCount: 'desc', id: 'asc' })
-            }, q => {
-                return q.orderBy({ createdAt: 'asc', id: 'asc' })
-            })
+    const query = TailorProfile.query()
+      .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+      .with({
+        jobs: (q) => q.where({ status: 'completed' }),
+      })
+      .withCount({
+        'jobs as completedJobsCount': (q) => q.where({ status: 'completed' }),
+      })
+      .scope('withFollowStats', viewerId)
+      .when(this.query.search, (q) =>
+        q.whereHas('user', (uq) =>
+          uq.whereFullText(['firstName', 'lastName'], String(this.query.search)),
+        ),
+      )
+      // `filter=top` ranks for discovery server-side (rating, then on-time
+      // reliability, then review volume) so paginated clients get a stable
+      // best-first order across pages — no client-side re-ranking/over-fetch.
+      // Orders by real columns only — the `completedJobsCount` withCount alias
+      // isn't a selectable column, so ordering by it errors at the SQL layer.
+      .when(
+        this.query.filter === 'top',
+        (q) => {
+          return q.orderBy({
+            rating: 'desc',
+            reliabilityScore: 'desc',
+            reviewCount: 'desc',
+            id: 'asc',
+          })
+        },
+        (q) => {
+          return q.orderBy({ createdAt: 'asc', id: 'asc' })
+        },
+      )
 
-        return new PublicTailorProfileCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
+    return new PublicTailorProfileCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  // GET /tailors/:tailor — resolve by tailor-profile id.
+  async show() {
+    return this.profileResponse({ id: String(this.params.tailor) })
+  }
+
+  // GET /tailors/handle/:handle — resolve by the public username handle.
+  async showByHandle() {
+    return this.profileResponse({ username: String(this.params.handle) })
+  }
+
+  private async profileResponse(where: Record<string, unknown>) {
+    const viewerId = this.ctx.req.user?.id
+
+    const profile = await TailorProfile.query()
+      .where(where)
+      .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
+      .with({
+        jobs: (q) => q.where({ status: 'completed' }),
+      })
+      .scope('withFollowStats', viewerId)
+      .firstOrFail()
+
+    return new PublicTailorProfileResource(profile).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /** Public reputation stats and the 5→1 star rating breakdown. */
+  async stats() {
+    const profile = await TailorProfile.query().findOrFail(String(this.params.tailor))
+
+    const followerCount = Number(
+      await Follow.query()
+        .where({ followableType: 'TailorProfile', followableId: profile.id })
+        .count(),
+    )
+    const ratingBreakdown = await Promise.all(
+      [5, 4, 3, 2, 1].map((rating) =>
+        OrderReview.query().where({ providerId: profile.id, rating }).count().then(Number),
+      ),
+    )
+
+    return {
+      status: 'success',
+      message: 'OK',
+      code: 200,
+      data: {
+        rating: Number(profile.rating ?? 0),
+        reviewCount: Number(profile.reviewCount ?? 0),
+        completedJobs: Number(profile.completedJobs ?? 0),
+        avgTurnaroundDays: Number(profile.avgTurnaroundDays ?? 0),
+        reliabilityScore: Number(profile.reliabilityScore ?? 0),
+        followerCount,
+        ratingBreakdown,
+      },
     }
-
-    // GET /tailors/:tailor — resolve by tailor-profile id.
-    async show () {
-        return this.profileResponse({ id: String(this.params.tailor) })
-    }
-
-    // GET /tailors/handle/:handle — resolve by the public username handle.
-    async showByHandle () {
-        return this.profileResponse({ username: String(this.params.handle) })
-    }
-
-    private async profileResponse (where: Record<string, unknown>) {
-        const viewerId = this.ctx.req.user?.id
-
-        const profile = await TailorProfile.query()
-            .where(where)
-            .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
-            .with({
-                jobs: q => q.where({ status: 'completed' }),
-            })
-            .scope('withFollowStats', viewerId)
-            .firstOrFail()
-
-        return new PublicTailorProfileResource(profile).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
-    }
-
-    /** Public reputation stats and the 5→1 star rating breakdown. */
-    async stats () {
-        const profile = await TailorProfile.query().findOrFail(String(this.params.tailor))
-
-        const followerCount = Number(
-            await Follow.query().where({ followableType: 'TailorProfile', followableId: profile.id }).count(),
-        )
-        const ratingBreakdown = await Promise.all(
-            [5, 4, 3, 2, 1].map(rating =>
-                OrderReview.query().where({ providerId: profile.id, rating }).count().then(Number)),
-        )
-
-        return {
-            status: 'success',
-            message: 'OK',
-            code: 200,
-            data: {
-                rating: Number(profile.rating ?? 0),
-                reviewCount: Number(profile.reviewCount ?? 0),
-                completedJobs: Number(profile.completedJobs ?? 0),
-                avgTurnaroundDays: Number(profile.avgTurnaroundDays ?? 0),
-                reliabilityScore: Number(profile.reliabilityScore ?? 0),
-                followerCount,
-                ratingBreakdown,
-            },
-        }
-    }
+  }
 }

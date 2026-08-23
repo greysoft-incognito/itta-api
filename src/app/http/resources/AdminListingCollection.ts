@@ -2,9 +2,9 @@ import AdminListingResource from './AdminListingResource'
 import { ResourceCollection } from 'resora'
 
 export default class AdminListingCollection extends ResourceCollection {
-    collects = AdminListingResource
+  collects = AdminListingResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

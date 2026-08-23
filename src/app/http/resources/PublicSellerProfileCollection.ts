@@ -2,9 +2,9 @@ import { ResourceCollection } from 'resora'
 import PublicSellerProfileResource from './PublicSellerProfileResource'
 
 export default class PublicSellerProfileCollection extends ResourceCollection {
-    collects = PublicSellerProfileResource
+  collects = PublicSellerProfileResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

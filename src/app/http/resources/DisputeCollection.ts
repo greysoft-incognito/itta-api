@@ -2,9 +2,9 @@ import DisputeResource from './DisputeResource'
 import { ResourceCollection } from 'resora'
 
 export default class DisputeCollection extends ResourceCollection {
-    collects = DisputeResource
+  collects = DisputeResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

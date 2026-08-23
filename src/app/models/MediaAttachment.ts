@@ -10,24 +10,24 @@ import { Media } from './Media'
  * attachments is collectable. `attachableType` is the owner's class name.
  */
 export class MediaAttachment extends Model {
-    protected static override table = 'media_attachments'
+  protected static override table = 'media_attachments'
 
-    declare id: string
-    declare mediaId: string
-    declare attachableType: string
-    declare attachableId: string
-    declare collection: string
-    declare position: number
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare mediaId: string
+  declare attachableType: string
+  declare attachableId: string
+  declare collection: string
+  declare position: number
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static override columns = {
-        mediaId: 'media_id',
-        attachableType: 'attachable_type',
-        attachableId: 'attachable_id',
-    }
+  protected static override columns = {
+    mediaId: 'media_id',
+    attachableType: 'attachable_type',
+    attachableId: 'attachable_id',
+  }
 
-    media () {
-        return this.belongsTo(Media, 'mediaId', 'id')
-    }
+  media() {
+    return this.belongsTo(Media, 'mediaId', 'id')
+  }
 }

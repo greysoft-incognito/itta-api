@@ -2,9 +2,9 @@ import CoinAdjustmentResource from './CoinAdjustmentResource'
 import { ResourceCollection } from 'resora'
 
 export default class CoinAdjustmentCollection extends ResourceCollection {
-    collects = CoinAdjustmentResource
+  collects = CoinAdjustmentResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

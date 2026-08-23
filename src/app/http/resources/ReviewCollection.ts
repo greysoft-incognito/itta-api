@@ -2,9 +2,9 @@ import ReviewResource from './ReviewResource'
 import { ResourceCollection } from 'resora'
 
 export default class ReviewCollection extends ResourceCollection {
-    collects = ReviewResource
+  collects = ReviewResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

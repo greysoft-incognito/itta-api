@@ -10,25 +10,25 @@ import { User } from './User'
  * coin ledger; this row adds admin accountability (who/why).
  */
 export class CoinAdjustment extends Model {
-    protected static table = 'coin_adjustments'
+  protected static table = 'coin_adjustments'
 
-    declare id: string
-    declare userId: string
-    declare adminId?: string | null
-    declare delta: number
-    declare applied: number
-    declare balanceAfter: number
-    declare reason: string
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare userId: string
+  declare adminId?: string | null
+  declare delta: number
+  declare applied: number
+  declare balanceAfter: number
+  declare reason: string
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        userId: 'user_id',
-        adminId: 'admin_id',
-        balanceAfter: 'balance_after',
-    }
+  protected static columns = {
+    userId: 'user_id',
+    adminId: 'admin_id',
+    balanceAfter: 'balance_after',
+  }
 
-    user () {
-        return this.belongsTo(User, 'userId', 'id')
-    }
+  user() {
+    return this.belongsTo(User, 'userId', 'id')
+  }
 }

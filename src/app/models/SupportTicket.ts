@@ -15,34 +15,34 @@ export type SupportTicketStatus = 'open' | 'in-progress' | 'resolved' | 'closed'
  * `rating`; the other kinds carry a `subject`.
  */
 export class SupportTicket extends Model {
-    protected static table = 'support_tickets'
+  protected static table = 'support_tickets'
 
-    declare id: string
-    declare userId: string
-    declare kind: SupportTicketKind
-    declare subject?: string | null
-    declare category?: string | null
-    declare message: string
-    declare rating?: number | null
-    declare status: SupportTicketStatus
-    declare response?: string | null
-    declare meta?: Record<string, unknown> | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare userId: string
+  declare kind: SupportTicketKind
+  declare subject?: string | null
+  declare category?: string | null
+  declare message: string
+  declare rating?: number | null
+  declare status: SupportTicketStatus
+  declare response?: string | null
+  declare meta?: Record<string, unknown> | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        userId: 'user_id',
-    }
+  protected static columns = {
+    userId: 'user_id',
+  }
 
-    protected override casts: CastMap = {
-        meta: 'json',
-    }
+  protected override casts: CastMap = {
+    meta: 'json',
+  }
 
-    user () {
-        return this.belongsTo(User, 'userId', 'id')
-    }
+  user() {
+    return this.belongsTo(User, 'userId', 'id')
+  }
 
-    messages () {
-        return this.hasMany(SupportTicketMessage, 'supportTicketId', 'id')
-    }
+  messages() {
+    return this.hasMany(SupportTicketMessage, 'supportTicketId', 'id')
+  }
 }

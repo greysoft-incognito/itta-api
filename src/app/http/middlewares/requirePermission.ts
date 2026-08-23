@@ -9,19 +9,19 @@ import { can } from 'src/app/support/permissions'
  * the blanket `requireRole('admin')` on admin routes.
  */
 export const requirePermission = (permission: string) => {
-    return async (req: Request, _res: Response, next: NextFunction) => {
-        if (!req.user) return next(new RequestException('Unauthenticated', 401))
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) return next(new RequestException('Unauthenticated', 401))
 
-        try {
-            if (await can(req.user, permission)) {
-                // Stash the granting permission so the audit log can record it.
-                req.adminPermission = permission
+    try {
+      if (await can(req.user, permission)) {
+        // Stash the granting permission so the audit log can record it.
+        req.adminPermission = permission
 
-                return next()
-            }
-            next(new RequestException('You do not have permission for this action', 403))
-        } catch (error) {
-            next(error as Error)
-        }
+        return next()
+      }
+      next(new RequestException('You do not have permission for this action', 403))
+    } catch (error) {
+      next(error as Error)
     }
+  }
 }

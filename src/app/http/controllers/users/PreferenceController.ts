@@ -13,43 +13,51 @@ const VISIBILITIES: ProfileVisibility[] = ['public', 'followers']
  * a partial upsert. Notification channel preferences live in NotificationController.
  */
 export default class PreferenceController extends BaseController {
-    /** GET /me/preferences — current preferences, or defaults when unset. */
-    async show () {
-        const record = await UserPreference.query().where({ userId: this.userId() }).first()
+  /** GET /me/preferences — current preferences, or defaults when unset. */
+  async show() {
+    const record = await UserPreference.query().where({ userId: this.userId() }).first()
 
-        return new UserPreferenceResource(record ?? {})
-            .additional({ status: 'success', message: 'OK', code: 200 })
-    }
+    return new UserPreferenceResource(record ?? {}).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 
-    /** PUT /me/preferences — partial upsert of region and/or privacy fields. */
-    async update () {
-        const data = await this.validate({
-            country: ['nullable', 'string'],
-            currency: ['nullable', 'string'],
-            language: ['nullable', 'string'],
-            visibility: ['nullable', 'string'],
-            showMeasurements: ['nullable', 'boolean'],
-            allowMessages: ['nullable', 'boolean'],
-        })
+  /** PUT /me/preferences — partial upsert of region and/or privacy fields. */
+  async update() {
+    const data = await this.validate({
+      country: ['nullable', 'string'],
+      currency: ['nullable', 'string'],
+      language: ['nullable', 'string'],
+      visibility: ['nullable', 'string'],
+      showMeasurements: ['nullable', 'boolean'],
+      allowMessages: ['nullable', 'boolean'],
+    })
 
-        const record = await UserPreference.query().firstOrNew({ userId: this.userId() })
+    const record = await UserPreference.query().firstOrNew({ userId: this.userId() })
 
-        if (data.country != null) record.country = String(data.country)
-        if (data.currency != null) record.currency = String(data.currency)
-        if (data.language != null) record.language = String(data.language)
-        if (VISIBILITIES.includes(data.visibility as ProfileVisibility)) record.profileVisibility = data.visibility
-        if (typeof data.showMeasurements === 'boolean') record.showMeasurements = data.showMeasurements
-        if (typeof data.allowMessages === 'boolean') record.allowMessages = data.allowMessages
+    if (data.country != null) record.country = String(data.country)
+    if (data.currency != null) record.currency = String(data.currency)
+    if (data.language != null) record.language = String(data.language)
+    if (VISIBILITIES.includes(data.visibility as ProfileVisibility))
+      record.profileVisibility = data.visibility
+    if (typeof data.showMeasurements === 'boolean') record.showMeasurements = data.showMeasurements
+    if (typeof data.allowMessages === 'boolean') record.allowMessages = data.allowMessages
 
-        await record.save()
+    await record.save()
 
-        return new UserPreferenceResource(record ?? {})
-            .additional({ status: 'success', message: 'Preferences updated', code: 202 })
-            .response()
-            .setStatusCode(202)
-    }
+    return new UserPreferenceResource(record ?? {})
+      .additional({
+        status: 'success',
+        message: 'Preferences updated',
+        code: 202,
+      })
+      .response()
+      .setStatusCode(202)
+  }
 
-    private userId (): string {
-        return this.ctx.req.user!.id
-    }
+  private userId(): string {
+    return this.ctx.req.user!.id
+  }
 }

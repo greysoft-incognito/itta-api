@@ -20,52 +20,65 @@ const DAY_MS = 86_400_000
  * referral, or null when the code is invalid or an anti-fraud rule blocks it:
  * self-referral, an already-attributed referee, or the referrer's weekly cap.
  */
-export async function attributeReferral (referee: User, code: string): Promise<Referral | null> {
-    const reservation = await FashionId.getByValue(code)
-    if (!reservation || morphToResourceType(reservation.resourceType) !== 'user') return null
+export async function attributeReferral(referee: User, code: string): Promise<Referral | null> {
+  const reservation = await FashionId.getByValue(code)
+  if (!reservation || morphToResourceType(reservation.resourceType) !== 'user') return null
 
-    const referrerId = reservation.resourceId
-    if (referrerId === referee.id) return null // self-referral
+  const referrerId = reservation.resourceId
+  if (referrerId === referee.id) return null // self-referral
 
-    // A referee can only be attributed once.
-    if (await Referral.query().where({ refereeId: referee.id }).first()) return null
+  // A referee can only be attributed once.
+  if (await Referral.query().where({ refereeId: referee.id }).first()) return null
 
-    // Weekly cap per referrer.
-    const since = new Date(Date.now() - WEEK_MS)
-    const now = new Date()
-    const recent = await Referral.query().where({ referrerId }).whereBetween('createdAt', [since, now]).count()
-    if (Number(recent) >= WEEKLY_REFERRAL_CAP) return null
+  // Weekly cap per referrer.
+  const since = new Date(Date.now() - WEEK_MS)
+  const now = new Date()
+  const recent = await Referral.query()
+    .where({ referrerId })
+    .whereBetween('createdAt', [since, now])
+    .count()
+  if (Number(recent) >= WEEKLY_REFERRAL_CAP) return null
 
-    const referral = await new Referral().fill({
-        referrerId,
-        refereeId: referee.id,
-        refereeName: `${referee.firstName} ${referee.lastName}`.trim() || null,
-        code: code.trim().toUpperCase(),
-        status: 'pending',
-        signupAt: new Date().toISOString(),
-        coinsAwarded: REFERRAL_SIGNUP_COINS,
-    }).save()
+  const referral = await new Referral()
+    .fill({
+      referrerId,
+      refereeId: referee.id,
+      refereeName: `${referee.firstName} ${referee.lastName}`.trim() || null,
+      code: code.trim().toUpperCase(),
+      status: 'pending',
+      signupAt: new Date().toISOString(),
+      coinsAwarded: REFERRAL_SIGNUP_COINS,
+    })
+    .save()
 
-    await awardGamification(referrerId, { type: 'referral-signup', key: `referral-signup:${referral.id}` })
+  await awardGamification(referrerId, {
+    type: 'referral-signup',
+    key: `referral-signup:${referral.id}`,
+  })
 
-    return referral
+  return referral
 }
 
 /**
  * Convert a referee's pending referral on their first paid order. Idempotent:
  * once converted there is no pending referral left, so replays are no-ops.
  */
-export async function convertReferral (refereeId: string): Promise<void> {
-    const referral = await Referral.query().where({ refereeId, status: 'pending' }).first()
-    if (!referral) return
+export async function convertReferral(refereeId: string): Promise<void> {
+  const referral = await Referral.query().where({ refereeId, status: 'pending' }).first()
+  if (!referral) return
 
-    await referral.fill({
-        status: 'converted',
-        convertedAt: new Date().toISOString(),
-        coinsAwarded: Number(referral.coinsAwarded ?? 0) + REFERRAL_CONVERT_COINS,
-    }).save()
+  await referral
+    .fill({
+      status: 'converted',
+      convertedAt: new Date().toISOString(),
+      coinsAwarded: Number(referral.coinsAwarded ?? 0) + REFERRAL_CONVERT_COINS,
+    })
+    .save()
 
-    await awardGamification(referral.referrerId, { type: 'referral-converted', key: `referral-converted:${referral.id}` })
+  await awardGamification(referral.referrerId, {
+    type: 'referral-converted',
+    key: `referral-converted:${referral.id}`,
+  })
 }
 
 /**
@@ -73,13 +86,14 @@ export async function convertReferral (refereeId: string): Promise<void> {
  * to `expired`. Filtered and updated at the database level; returns how many
  * lapsed. Idempotent — a second run finds nothing new.
  */
-export async function expirePendingReferrals (now: number = Date.now()): Promise<number> {
-    const cutoff = new Date(now - REFERRAL_EXPIRY_DAYS * DAY_MS)
-    const epoch = new Date(0)
-    const stale = () => Referral.query().where({ status: 'pending' }).whereBetween('createdAt', [epoch, cutoff])
+export async function expirePendingReferrals(now: number = Date.now()): Promise<number> {
+  const cutoff = new Date(now - REFERRAL_EXPIRY_DAYS * DAY_MS)
+  const epoch = new Date(0)
+  const stale = () =>
+    Referral.query().where({ status: 'pending' }).whereBetween('createdAt', [epoch, cutoff])
 
-    const count = Number(await stale().count())
-    if (count > 0) await stale().update({ status: 'expired' })
+  const count = Number(await stale().count())
+  if (count > 0) await stale().update({ status: 'expired' })
 
-    return count
+  return count
 }

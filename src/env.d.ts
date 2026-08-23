@@ -1,15 +1,15 @@
 declare global {
-    namespace Express {
-        interface Request {
-            adminPermission?: string | undefined;
-        }
+  namespace Express {
+    interface Request {
+      adminPermission?: string | undefined
     }
+  }
 }
 
 declare module 'express' {
-    interface Request {
-        adminPermission?: string | undefined;
-    }
+  interface Request {
+    adminPermission?: string | undefined
+  }
 }
 
-export { }
+export {}

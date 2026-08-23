@@ -1,9 +1,9 @@
 import type {
-    CreateKycSessionInput,
-    KycProviderName,
-    KycSession,
-    KycSessionDecision,
-    KycWebhookSignatureInput,
+  CreateKycSessionInput,
+  KycProviderName,
+  KycSession,
+  KycSessionDecision,
+  KycWebhookSignatureInput,
 } from '../types'
 
 import { KycProvider } from '../KycProvider'
@@ -17,39 +17,39 @@ import { randomUUID } from 'node:crypto'
  * no external provider is configured). Never use in production.
  */
 export class LocalKycProvider extends KycProvider {
-    readonly name: KycProviderName = 'local'
+  readonly name: KycProviderName = 'local'
 
-    async createSession (input: CreateKycSessionInput): Promise<KycSession> {
-        const id = `local-${input.step}-${randomUUID()}`
+  async createSession(input: CreateKycSessionInput): Promise<KycSession> {
+    const id = `local-${input.step}-${randomUUID()}`
 
-        return {
-            provider: this.name,
-            providerSessionId: id,
-            sessionToken: `local-token-${id}`,
-            verificationUrl: null,
-            status: 'in_progress',
-            metadata: { callback: input.callback, step: input.step, mode: 'local' },
-        }
+    return {
+      provider: this.name,
+      providerSessionId: id,
+      sessionToken: `local-token-${id}`,
+      verificationUrl: null,
+      status: 'in_progress',
+      metadata: { callback: input.callback, step: input.step, mode: 'local' },
+    }
+  }
+
+  // The demo verifier always concludes "approved". A declined outcome can still be
+  // simulated via a crafted webhook payload (whose `status` the webhook honours).
+  async getSessionDecision(providerSessionId: string): Promise<KycSessionDecision> {
+    // Dev/test affordance: a session id carrying `expired` reports the same
+    // `session_expired` signal Arkyc would, so the delete-and-recreate path can be
+    // exercised without a live provider.
+    if (providerSessionId.includes('expired')) {
+      throw KycProviderException.sessionExpired(this.name, 'getSessionDecision')
     }
 
-    // The demo verifier always concludes "approved". A declined outcome can still be
-    // simulated via a crafted webhook payload (whose `status` the webhook honours).
-    async getSessionDecision (providerSessionId: string): Promise<KycSessionDecision> {
-        // Dev/test affordance: a session id carrying `expired` reports the same
-        // `session_expired` signal Arkyc would, so the delete-and-recreate path can be
-        // exercised without a live provider.
-        if (providerSessionId.includes('expired')) {
-            throw KycProviderException.sessionExpired(this.name, 'getSessionDecision')
-        }
-
-        return {
-            providerSessionId,
-            status: 'approved',
-            decision: { status: 'approved', reason: null, mode: 'local' },
-            metadata: { decisionFetchedAt: new Date().toISOString() },
-        }
+    return {
+      providerSessionId,
+      status: 'approved',
+      decision: { status: 'approved', reason: null, mode: 'local' },
+      metadata: { decisionFetchedAt: new Date().toISOString() },
     }
+  }
 
-    // No signing for the local provider — accept the delivery as-is.
-    verifyWebhookSignature (_input: KycWebhookSignatureInput): void {}
+  // No signing for the local provider — accept the delivery as-is.
+  verifyWebhookSignature(_input: KycWebhookSignatureInput): void {}
 }

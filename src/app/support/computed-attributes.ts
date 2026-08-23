@@ -9,16 +9,16 @@ import { Model } from '@arkstack/database'
  * written back as if they were columns — but no column exists. Stripping them in
  * a `saving` hook keeps writes to real columns only.
  */
-export function stripComputedAttributes (model: Model, keys: string[]): void {
-    const internals = model as unknown as {
-        attributes?: Record<string, unknown>
-        original?: Record<string, unknown>
-        touchedAttributes?: Set<string>
-    }
+export function stripComputedAttributes(model: Model, keys: string[]): void {
+  const internals = model as unknown as {
+    attributes?: Record<string, unknown>
+    original?: Record<string, unknown>
+    touchedAttributes?: Set<string>
+  }
 
-    for (const key of keys) {
-        if (internals.attributes) delete internals.attributes[key]
-        if (internals.original) delete internals.original[key]
-        internals.touchedAttributes?.delete(key)
-    }
+  for (const key of keys) {
+    if (internals.attributes) delete internals.attributes[key]
+    if (internals.original) delete internals.original[key]
+    internals.touchedAttributes?.delete(key)
+  }
 }

@@ -17,77 +17,79 @@ import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 
 export default class FashionIdController extends BaseController {
-    async show () {
-        const fashionId = String(this.params.fashionId ?? '')
-        const reservation = await FashionId.getByValue(fashionId)
-        if (!reservation) throw new RequestException('Fashion ID not found', 404)
+  async show() {
+    const fashionId = String(this.params.fashionId ?? '')
+    const reservation = await FashionId.getByValue(fashionId)
+    if (!reservation) throw new RequestException('Fashion ID not found', 404)
 
-        let resolvedResource: Record<string, unknown> | null = null
+    let resolvedResource: Record<string, unknown> | null = null
 
-        // resource_type is stored as the morph class name (e.g. "Design",
-        // "ReadyMadeProduct"); map to the canonical resource type for resolution.
-        const resourceType = morphToResourceType(reservation.resourceType)
+    // resource_type is stored as the morph class name (e.g. "Design",
+    // "ReadyMadeProduct"); map to the canonical resource type for resolution.
+    const resourceType = morphToResourceType(reservation.resourceType)
 
-        if (resourceType === 'user') {
-            const user = await User.query().find(reservation.resourceId)
-            if (!user) throw new RequestException('Fashion ID not found', 404)
+    if (resourceType === 'user') {
+      const user = await User.query().find(reservation.resourceId)
+      if (!user) throw new RequestException('Fashion ID not found', 404)
 
-            await user.loadProfile()
-            const profile = user.getAttribute('profile')
-            if (!profile) throw new RequestException('Fashion ID not found', 404)
+      await user.loadProfile()
+      const profile = user.getAttribute('profile')
+      if (!profile) throw new RequestException('Fashion ID not found', 404)
 
-            resolvedResource = user.role === 'tailor'
-                ? new PublicTailorProfileResource(profile).data()
-                : new PublicClientProfileResource(profile).data()
-        } else if (resourceType === 'design') {
-            const design = await Design.query().find(reservation.resourceId)
-            if (design) {
-                resolvedResource = new DesignResource({
-                    ...design.toObject(),
-                    fashionId: reservation.value,
-                }).data()
-            }
-        } else if (resourceType === 'fabric') {
-            const fabric = await Fabric.query().with('user').find(reservation.resourceId)
-            if (fabric) {
-                resolvedResource = new FabricResource({
-                    ...fabric.toObject(),
-                    fashionId: reservation.value,
-                }).data()
-            }
-        } else if (resourceType === 'catalog') {
-            const catalog = await Catalog.query()
-                .withCount('designs')
-                .with({ designs: (q: any) => q.with('fashionId').orderBy({ id: 'asc' }) } as never)
-                .find(reservation.resourceId)
-            if (catalog) {
-                resolvedResource = new CatalogResource({
-                    ...catalog.toObject(),
-                    fashionId: reservation.value,
-                }).data()
-            }
-        } else if (resourceType === 'ready_made' || resourceType === 'accessory') {
-            const detail = resourceType === 'ready_made'
-                ? await ReadyMadeProduct.query().with('fashionId').find(reservation.resourceId)
-                : await Accessory.query().with('fashionId').find(reservation.resourceId)
-            const listing = await detail?.listing().with('user').first()
+      resolvedResource =
+        user.role === 'tailor'
+          ? new PublicTailorProfileResource(profile).data()
+          : new PublicClientProfileResource(profile).data()
+    } else if (resourceType === 'design') {
+      const design = await Design.query().find(reservation.resourceId)
+      if (design) {
+        resolvedResource = new DesignResource({
+          ...design.toObject(),
+          fashionId: reservation.value,
+        }).data()
+      }
+    } else if (resourceType === 'fabric') {
+      const fabric = await Fabric.query().with('user').find(reservation.resourceId)
+      if (fabric) {
+        resolvedResource = new FabricResource({
+          ...fabric.toObject(),
+          fashionId: reservation.value,
+        }).data()
+      }
+    } else if (resourceType === 'catalog') {
+      const catalog = await Catalog.query()
+        .withCount('designs')
+        .with({ designs: (q: any) => q.with('fashionId').orderBy({ id: 'asc' }) } as never)
+        .find(reservation.resourceId)
+      if (catalog) {
+        resolvedResource = new CatalogResource({
+          ...catalog.toObject(),
+          fashionId: reservation.value,
+        }).data()
+      }
+    } else if (resourceType === 'ready_made' || resourceType === 'accessory') {
+      const detail =
+        resourceType === 'ready_made'
+          ? await ReadyMadeProduct.query().with('fashionId').find(reservation.resourceId)
+          : await Accessory.query().with('fashionId').find(reservation.resourceId)
+      const listing = await detail?.listing().with('user').first()
 
-            if (detail && listing) {
-                listing.setLoadedRelation('listable', detail)
-                resolvedResource = new MarketProductResource(listing).data()
-            }
-        }
-
-        if (!resolvedResource) throw new RequestException('Fashion ID not found', 404)
-
-        return new FashionIdResolutionResource({
-            fashionId: reservation.value,
-            type: resourceType,
-            resolvedResource,
-        }).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
+      if (detail && listing) {
+        listing.setLoadedRelation('listable', detail)
+        resolvedResource = new MarketProductResource(listing).data()
+      }
     }
+
+    if (!resolvedResource) throw new RequestException('Fashion ID not found', 404)
+
+    return new FashionIdResolutionResource({
+      fashionId: reservation.value,
+      type: resourceType,
+      resolvedResource,
+    }).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 }

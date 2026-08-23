@@ -18,32 +18,32 @@ export type ProfileManagerStatus = 'active' | 'revoked'
  * {@link src/app/support/profile-managers}.
  */
 export class ProfileManager extends Model {
-    protected static table = 'profile_managers'
+  protected static table = 'profile_managers'
 
-    declare id: string
-    declare managerUserId: string
-    declare profileType: string
-    declare profileId: string
-    declare grantedBy: GrantSource
-    declare grantedByUserId: string | null
-    declare scope: ProfileManagerScope[]
-    declare status: ProfileManagerStatus
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare managerUserId: string
+  declare profileType: string
+  declare profileId: string
+  declare grantedBy: GrantSource
+  declare grantedByUserId: string | null
+  declare scope: ProfileManagerScope[]
+  declare status: ProfileManagerStatus
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        managerUserId: 'manager_user_id',
-        profileType: 'profile_type',
-        profileId: 'profile_id',
-        grantedBy: 'granted_by',
-        grantedByUserId: 'granted_by_user_id',
-    }
+  protected static columns = {
+    managerUserId: 'manager_user_id',
+    profileType: 'profile_type',
+    profileId: 'profile_id',
+    grantedBy: 'granted_by',
+    grantedByUserId: 'granted_by_user_id',
+  }
 
-    protected override casts: CastMap = {
-        scope: 'json',
-    }
+  protected override casts: CastMap = {
+    scope: 'json',
+  }
 
-    manager () {
-        return this.belongsTo(User, 'managerUserId', 'id')
-    }
+  manager() {
+    return this.belongsTo(User, 'managerUserId', 'id')
+  }
 }

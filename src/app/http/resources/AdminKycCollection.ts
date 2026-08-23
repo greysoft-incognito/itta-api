@@ -2,9 +2,9 @@ import AdminKycResource from './AdminKycResource'
 import { ResourceCollection } from 'resora'
 
 export default class AdminKycCollection extends ResourceCollection {
-    collects = AdminKycResource
+  collects = AdminKycResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

@@ -2,9 +2,9 @@ import TailorInboxResource from './TailorInboxResource'
 import { ResourceCollection } from 'resora'
 
 export default class TailorInboxCollection extends ResourceCollection {
-    collects = TailorInboxResource
+  collects = TailorInboxResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

@@ -29,7 +29,11 @@ Router.post('/marketplace/listings', [MarketListingController, 'create'], seller
 Router.patch('/marketplace/listings/:marketListing', [MarketListingController, 'update'], seller)
 Router.delete('/marketplace/listings/:marketListing', [MarketListingController, 'destroy'], seller)
 
-Router.get('/marketplace/:marketListing/related', [MarketplaceController, 'related'], [optionalAuth])
+Router.get(
+  '/marketplace/:marketListing/related',
+  [MarketplaceController, 'related'],
+  [optionalAuth],
+)
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
 
 Router.get('/catalogs/:catalog/designs', [CatalogController, 'designs'], [optionalAuth])

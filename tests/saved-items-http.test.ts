@@ -9,63 +9,67 @@ import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 
-const created: { providerId?: string, clientId?: string, designId?: string } = {}
+const created: { providerId?: string; clientId?: string; designId?: string } = {}
 
-async function makeUser (role: 'client' | 'tailor') {
-    return await new User().fill({
-        firstName: role === 'client' ? 'Amina' : 'Esther',
-        lastName: 'Saver',
-        email: `save-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'),
-        role,
-    }).save()
+async function makeUser(role: 'client' | 'tailor') {
+  return await new User()
+    .fill({
+      firstName: role === 'client' ? 'Amina' : 'Esther',
+      lastName: 'Saver',
+      email: `save-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
+    })
+    .save()
 }
 
 describe('Saved items HTTP', () => {
-    afterEach(async () => {
-        if (created.designId) await Like.query().where({ likeableId: created.designId }).delete()
-        if (created.designId) await (await Design.query().find(created.designId))?.delete()
-        if (created.clientId) await (await User.query().find(created.clientId))?.delete()
-        if (created.providerId) await (await User.query().find(created.providerId))?.delete()
-        created.providerId = created.clientId = created.designId = undefined
-    })
+  afterEach(async () => {
+    if (created.designId) await Like.query().where({ likeableId: created.designId }).delete()
+    if (created.designId) await (await Design.query().find(created.designId))?.delete()
+    if (created.clientId) await (await User.query().find(created.clientId))?.delete()
+    if (created.providerId) await (await User.query().find(created.providerId))?.delete()
+    created.providerId = created.clientId = created.designId = undefined
+  })
 
-    it('lists a design after it is saved, and drops it after unsave (idempotent)', async () => {
-        const tailor = await makeUser('tailor')
-        created.providerId = tailor.id
-        const client = await makeUser('client')
-        created.clientId = client.id
-        const token = (await auth.create(client)).token
+  it('lists a design after it is saved, and drops it after unsave (idempotent)', async () => {
+    const tailor = await makeUser('tailor')
+    created.providerId = tailor.id
+    const client = await makeUser('client')
+    created.clientId = client.id
+    const token = (await auth.create(client)).token
 
-        const design = await new Design().fill({
-            userId: tailor.id,
-            designerName: tailor.getAttribute('name'),
-            title: `Saveable ${randomUUID().slice(0, 6)}`,
-            price: 45000,
-        }).save()
-        await design.makeFashionId()
-        created.designId = design.id
+    const design = await new Design()
+      .fill({
+        userId: tailor.id,
+        designerName: tailor.getAttribute('name'),
+        title: `Saveable ${randomUUID().slice(0, 6)}`,
+        price: 45000,
+      })
+      .save()
+    await design.makeFashionId()
+    created.designId = design.id
 
-        // initially empty
-        const empty = await apiRequest(app).get('/api/me/saved/designs').auth(token)
-        expect(empty.status, empty.text).toBe(200)
-        expect(empty.body.data.find((d: { id: string }) => d.id === design.id)).toBeUndefined()
+    // initially empty
+    const empty = await apiRequest(app).get('/api/me/saved/designs').auth(token)
+    expect(empty.status, empty.text).toBe(200)
+    expect(empty.body.data.find((d: { id: string }) => d.id === design.id)).toBeUndefined()
 
-        // save (idempotent: twice = still one)
-        await apiRequest(app).post(`/api/designs/${design.id}/likes`).auth(token)
-        await apiRequest(app).post(`/api/designs/${design.id}/likes`).auth(token)
+    // save (idempotent: twice = still one)
+    await apiRequest(app).post(`/api/designs/${design.id}/likes`).auth(token)
+    await apiRequest(app).post(`/api/designs/${design.id}/likes`).auth(token)
 
-        const saved = await apiRequest(app).get('/api/me/saved/designs').auth(token)
-        expect(saved.status).toBe(200)
-        const item = saved.body.data.find((d: { id: string }) => d.id === design.id)
-        expect(item).toBeDefined()
-        expect(item.bookmarked).toBe(true)
-        expect(await Like.query().where({ likeableId: design.id }).count()).toBe(1)
+    const saved = await apiRequest(app).get('/api/me/saved/designs').auth(token)
+    expect(saved.status).toBe(200)
+    const item = saved.body.data.find((d: { id: string }) => d.id === design.id)
+    expect(item).toBeDefined()
+    expect(item.bookmarked).toBe(true)
+    expect(await Like.query().where({ likeableId: design.id }).count()).toBe(1)
 
-        // unsave
-        await apiRequest(app).delete(`/api/designs/${design.id}/likes`).auth(token)
+    // unsave
+    await apiRequest(app).delete(`/api/designs/${design.id}/likes`).auth(token)
 
-        const after = await apiRequest(app).get('/api/me/saved/designs').auth(token)
-        expect(after.body.data.find((d: { id: string }) => d.id === design.id)).toBeUndefined()
-    })
+    const after = await apiRequest(app).get('/api/me/saved/designs').auth(token)
+    expect(after.body.data.find((d: { id: string }) => d.id === design.id)).toBeUndefined()
+  })
 })

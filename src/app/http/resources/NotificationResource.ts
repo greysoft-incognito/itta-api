@@ -10,24 +10,27 @@ import { Resource } from 'resora'
  * payload. Legacy fields (`type`, `meta`) are retained for back-compat.
  */
 export default class NotificationResource extends Resource {
-    data () {
-        const kind = notificationKind(this.type as string)
-        const meta = (this.resource.getAttribute?.('meta') ?? this.meta) as Record<string, unknown> | null
+  data() {
+    const kind = notificationKind(this.type as string)
+    const meta = (this.resource.getAttribute?.('meta') ?? this.meta) as Record<
+      string,
+      unknown
+    > | null
 
-        return {
-            id: this.id,
-            kind,
-            recipientRole: this.recipientRole ?? null,
-            title: this.title,
-            body: this.description ?? null,
-            href: this.actionLink ?? notificationHref(meta),
-            read: Boolean(this.readAt),
-            iconTone: iconToneFor(kind),
-            topic: (this.topic ?? this.type) ?? null,
-            type: this.type ?? null,
-            meta: meta ?? null,
-            createdAt: this.createdAt,
-            updatedAt: this.updatedAt,
-        }
+    return {
+      id: this.id,
+      kind,
+      recipientRole: this.recipientRole ?? null,
+      title: this.title,
+      body: this.description ?? null,
+      href: this.actionLink ?? notificationHref(meta),
+      read: Boolean(this.readAt),
+      iconTone: iconToneFor(kind),
+      topic: this.topic ?? this.type ?? null,
+      type: this.type ?? null,
+      meta: meta ?? null,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
     }
+  }
 }

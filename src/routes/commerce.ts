@@ -96,8 +96,14 @@ Router.middleware([auth, requireRole('seller')], () => {
   Router.get('/me/seller/rental-items/:rental/bookings', [SellerRentalController, 'itemBookings'])
   Router.post('/me/seller/rental-bookings/:rental/collect', [SellerRentalController, 'collect'])
   Router.post('/me/seller/rental-bookings/:rental/return', [SellerRentalController, 'markReturned'])
-  Router.post('/me/seller/rental-bookings/:rental/clean-return', [SellerRentalController, 'cleanReturn'])
-  Router.post('/me/seller/rental-bookings/:rental/damage-claim', [SellerRentalController, 'damageClaim'])
+  Router.post('/me/seller/rental-bookings/:rental/clean-return', [
+    SellerRentalController,
+    'cleanReturn',
+  ])
+  Router.post('/me/seller/rental-bookings/:rental/damage-claim', [
+    SellerRentalController,
+    'damageClaim',
+  ])
 })
 
 // Seller payouts (Phase 14D) — earnings balance, withdrawal history/requests,

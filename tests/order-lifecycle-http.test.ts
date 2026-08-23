@@ -18,129 +18,167 @@ let tailorToken = ''
 let clientUserId = ''
 let providerUserId = ''
 
-async function makeUser (role: 'client' | 'tailor'): Promise<User> {
-    const user = await new User().fill({
-        firstName: role === 'tailor' ? 'Zainab' : 'Amina',
-        lastName: `${role} ${randomUUID().slice(0, 8)}`,
-        email: `ol-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role,
-    }).save()
-    userIds.push(user.id)
+async function makeUser(role: 'client' | 'tailor'): Promise<User> {
+  const user = await new User()
+    .fill({
+      firstName: role === 'tailor' ? 'Zainab' : 'Amina',
+      lastName: `${role} ${randomUUID().slice(0, 8)}`,
+      email: `ol-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
+    })
+    .save()
+  userIds.push(user.id)
 
-    return user
+  return user
 }
 
-async function tailorToken_ (): Promise<string> {
-    const tailor = await makeUser('tailor')
-    await new TailorProfile().fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
+async function tailorToken_(): Promise<string> {
+  const tailor = await makeUser('tailor')
+  await new TailorProfile()
+    .fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 })
+    .save()
 
-    return (await auth.create(tailor)).token
+  return (await auth.create(tailor)).token
 }
 
 describe('Order lifecycle HTTP', () => {
-    beforeAll(async () => {
-        const client = await makeUser('client')
-        await new ClientProfile().fill({ userId: client.id }).save()
-        clientToken = (await auth.create(client)).token
-        clientUserId = client.id
+  beforeAll(async () => {
+    const client = await makeUser('client')
+    await new ClientProfile().fill({ userId: client.id }).save()
+    clientToken = (await auth.create(client)).token
+    clientUserId = client.id
 
-        const tailor = await makeUser('tailor')
-        await new TailorProfile().fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 }).save()
-        tailorToken = (await auth.create(tailor)).token
-        providerUserId = tailor.id
-    })
+    const tailor = await makeUser('tailor')
+    await new TailorProfile()
+      .fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 })
+      .save()
+    tailorToken = (await auth.create(tailor)).token
+    providerUserId = tailor.id
+  })
 
-    afterEach(async () => {
-        // Deleting the post cascades bid → order → milestones.
-        for (const id of postIds) await SewRequest.query().where({ id }).delete()
-        postIds.length = 0
-        // The client/tailor users are shared across cases, so clear their
-        // notifications between runs to keep per-test counts deterministic.
-        for (const id of [clientUserId, providerUserId]) {
-            await UserNotification.query().where({ userId: id }).delete()
-        }
-    })
-
-    afterAll(async () => {
-        for (const id of userIds) await User.query().where({ id }).delete()
-        userIds.length = 0
-    })
-
-    async function acceptedOrder () {
-        const post = await apiRequest(app).post('/api/sew-posts').auth(clientToken).send({
-            body: 'Ankara co-ord set for a weekend event.', tags: ['Ankara'], budget: { kind: 'fixed', amount: 40000 },
-        })
-        postIds.push(post.body.data.id)
-        const bid = await apiRequest(app).post(`/api/sew-posts/${post.body.data.id}/bids`).auth(tailorToken).send({
-            amount: 38000, estimatedDays: 12, message: 'On it.',
-        })
-        const accepted = await apiRequest(app).post(`/api/bids/${bid.body.data.id}/accept`).auth(clientToken).send({})
-
-        return accepted.body.data.order
+  afterEach(async () => {
+    // Deleting the post cascades bid → order → milestones.
+    for (const id of postIds) await SewRequest.query().where({ id }).delete()
+    postIds.length = 0
+    // The client/tailor users are shared across cases, so clear their
+    // notifications between runs to keep per-test counts deterministic.
+    for (const id of [clientUserId, providerUserId]) {
+      await UserNotification.query().where({ userId: id }).delete()
     }
+  })
 
-    it('creates an order with milestones and runs the delivery lifecycle', async () => {
-        const order = await acceptedOrder()
-        expect(order.fashionId).toMatch(/^ITT-P-/)
-        expect(order.currentStage).toBe('request-accepted')
-        expect(order.milestones).toHaveLength(6)
-        expect(order.milestones[0].reachedAt).toBeTruthy()
-        expect(order.milestones[1].reachedAt).toBeNull()
-        expect(order.promisedDate).toBeTruthy()
-        expect(order.originalPromisedDate).toBe(order.promisedDate)
-        expect(order.deadlineState).toBeTruthy()
-        const orderId = order.id
+  afterAll(async () => {
+    for (const id of userIds) await User.query().where({ id }).delete()
+    userIds.length = 0
+  })
 
-        // it appears in the tailor's order list
-        const list = await apiRequest(app).get('/api/orders').auth(tailorToken)
-        expect(list.body.data.some((o: { id: string }) => o.id === orderId)).toBe(true)
+  async function acceptedOrder() {
+    const post = await apiRequest(app)
+      .post('/api/sew-posts')
+      .auth(clientToken)
+      .send({
+        body: 'Ankara co-ord set for a weekend event.',
+        tags: ['Ankara'],
+        budget: { kind: 'fixed', amount: 40000 },
+      })
+    postIds.push(post.body.data.id)
+    const bid = await apiRequest(app)
+      .post(`/api/sew-posts/${post.body.data.id}/bids`)
+      .auth(tailorToken)
+      .send({
+        amount: 38000,
+        estimatedDays: 12,
+        message: 'On it.',
+      })
+    const accepted = await apiRequest(app)
+      .post(`/api/bids/${bid.body.data.id}/accept`)
+      .auth(clientToken)
+      .send({})
 
-        // out-of-order advance is rejected
-        const skip = await apiRequest(app).patch(`/api/orders/${orderId}/milestones`).auth(tailorToken).send({ stage: 'delivered' })
-        expect(skip.status).toBe(422)
+    return accepted.body.data.order
+  }
 
-        // tailor advances in order through delivery
-        for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress', 'delivered']) {
-            const res = await apiRequest(app).patch(`/api/orders/${orderId}/milestones`).auth(tailorToken).send({ stage, note: `${stage} done` })
-            expect(res.status, res.text).toBe(200)
-            expect(res.body.data.currentStage).toBe(stage)
-        }
-        const delivered = await apiRequest(app).get(`/api/orders/${orderId}`).auth(tailorToken)
-        expect(delivered.body.data.deliveredDate).toBeTruthy()
-        expect(delivered.body.data.status).toBe('active') // not complete until client confirms
+  it('creates an order with milestones and runs the delivery lifecycle', async () => {
+    const order = await acceptedOrder()
+    expect(order.fashionId).toMatch(/^ITT-P-/)
+    expect(order.currentStage).toBe('request-accepted')
+    expect(order.milestones).toHaveLength(6)
+    expect(order.milestones[0].reachedAt).toBeTruthy()
+    expect(order.milestones[1].reachedAt).toBeNull()
+    expect(order.promisedDate).toBeTruthy()
+    expect(order.originalPromisedDate).toBe(order.promisedDate)
+    expect(order.deadlineState).toBeTruthy()
+    const orderId = order.id
 
-        // each milestone advance notifies the client
-        const milestoneNotes = (await UserNotification.query().where({ userId: clientUserId, type: 'MILESTONE_UPDATED' }).get()).all()
-        expect(milestoneNotes.length).toBeGreaterThanOrEqual(1)
+    // it appears in the tailor's order list
+    const list = await apiRequest(app).get('/api/orders').auth(tailorToken)
+    expect(list.body.data.some((o: { id: string }) => o.id === orderId)).toBe(true)
 
-        // a tailor cannot confirm receipt; the client can
-        const tailorConfirm = await apiRequest(app).patch(`/api/orders/${orderId}/received`).auth(tailorToken)
-        expect(tailorConfirm.status).toBe(403)
+    // out-of-order advance is rejected
+    const skip = await apiRequest(app)
+      .patch(`/api/orders/${orderId}/milestones`)
+      .auth(tailorToken)
+      .send({ stage: 'delivered' })
+    expect(skip.status).toBe(422)
 
-        const received = await apiRequest(app).patch(`/api/orders/${orderId}/received`).auth(clientToken)
-        expect(received.status, received.text).toBe(200)
-        expect(received.body.data.status).toBe('completed')
-        expect(received.body.data.currentStage).toBe('review-rating')
-        // tailor avatar is hydrated onto the order (null here — the test tailor has none)
-        expect(received.body.data).toHaveProperty('tailorAvatar')
+    // tailor advances in order through delivery
+    for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress', 'delivered']) {
+      const res = await apiRequest(app)
+        .patch(`/api/orders/${orderId}/milestones`)
+        .auth(tailorToken)
+        .send({ stage, note: `${stage} done` })
+      expect(res.status, res.text).toBe(200)
+      expect(res.body.data.currentStage).toBe(stage)
+    }
+    const delivered = await apiRequest(app).get(`/api/orders/${orderId}`).auth(tailorToken)
+    expect(delivered.body.data.deliveredDate).toBeTruthy()
+    expect(delivered.body.data.status).toBe('active') // not complete until client confirms
 
-        // completion notifies the tailor and credits their order-completed quest
-        const completedNotes = (await UserNotification.query().where({ userId: providerUserId, type: 'ORDER_COMPLETED' }).get()).all()
-        expect(completedNotes).toHaveLength(1)
-        const gam = await apiRequest(app).get('/api/me/gamification').auth(tailorToken)
-        expect(gam.body.data.claimable).toContain('fx-d-milestone')
-    })
+    // each milestone advance notifies the client
+    const milestoneNotes = (
+      await UserNotification.query()
+        .where({ userId: clientUserId, type: 'MILESTONE_UPDATED' })
+        .get()
+    ).all()
+    expect(milestoneNotes.length).toBeGreaterThanOrEqual(1)
 
-    it('blocks non-participants and premature receipt', async () => {
-        const order = await acceptedOrder()
+    // a tailor cannot confirm receipt; the client can
+    const tailorConfirm = await apiRequest(app)
+      .patch(`/api/orders/${orderId}/received`)
+      .auth(tailorToken)
+    expect(tailorConfirm.status).toBe(403)
 
-        // receipt before delivery is rejected
-        const early = await apiRequest(app).patch(`/api/orders/${order.id}/received`).auth(clientToken)
-        expect(early.status).toBe(422)
+    const received = await apiRequest(app)
+      .patch(`/api/orders/${orderId}/received`)
+      .auth(clientToken)
+    expect(received.status, received.text).toBe(200)
+    expect(received.body.data.status).toBe('completed')
+    expect(received.body.data.currentStage).toBe('review-rating')
+    // tailor avatar is hydrated onto the order (null here — the test tailor has none)
+    expect(received.body.data).toHaveProperty('tailorAvatar')
 
-        // an unrelated tailor cannot view the order
-        const stranger = await tailorToken_()
-        const forbidden = await apiRequest(app).get(`/api/orders/${order.id}`).auth(stranger)
-        expect(forbidden.status).toBe(403)
-    })
+    // completion notifies the tailor and credits their order-completed quest
+    const completedNotes = (
+      await UserNotification.query()
+        .where({ userId: providerUserId, type: 'ORDER_COMPLETED' })
+        .get()
+    ).all()
+    expect(completedNotes).toHaveLength(1)
+    const gam = await apiRequest(app).get('/api/me/gamification').auth(tailorToken)
+    expect(gam.body.data.claimable).toContain('fx-d-milestone')
+  })
+
+  it('blocks non-participants and premature receipt', async () => {
+    const order = await acceptedOrder()
+
+    // receipt before delivery is rejected
+    const early = await apiRequest(app).patch(`/api/orders/${order.id}/received`).auth(clientToken)
+    expect(early.status).toBe(422)
+
+    // an unrelated tailor cannot view the order
+    const stranger = await tailorToken_()
+    const forbidden = await apiRequest(app).get(`/api/orders/${order.id}`).auth(stranger)
+    expect(forbidden.status).toBe(403)
+  })
 })

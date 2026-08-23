@@ -12,21 +12,23 @@ import { UserNotification } from '@app/models/UserNotification'
  * then fetches only what changed via the per-resource cursors.
  */
 export default class SyncController extends BaseController {
-    async show () {
-        const userId = this.ctx.req.user!.id
+  async show() {
+    const userId = this.ctx.req.user!.id
 
-        const notifications = Number(await UserNotification.query().where({ userId, readAt: null }).count())
-        const messages = await Message.unreadMessageCount(userId)
+    const notifications = Number(
+      await UserNotification.query().where({ userId, readAt: null }).count(),
+    )
+    const messages = await Message.unreadMessageCount(userId)
 
-        return {
-            status: 'success',
-            message: 'OK',
-            code: 200,
-            data: {
-                notifications: { unread: notifications },
-                messages: { unread: messages },
-                serverTime: new Date().toISOString(),
-            },
-        }
+    return {
+      status: 'success',
+      message: 'OK',
+      code: 200,
+      data: {
+        notifications: { unread: notifications },
+        messages: { unread: messages },
+        serverTime: new Date().toISOString(),
+      },
     }
+  }
 }

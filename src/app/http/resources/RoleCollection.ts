@@ -2,9 +2,9 @@ import RoleResource from './RoleResource'
 import { ResourceCollection } from 'resora'
 
 export default class RoleCollection extends ResourceCollection {
-    collects = RoleResource
+  collects = RoleResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

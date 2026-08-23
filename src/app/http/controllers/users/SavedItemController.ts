@@ -12,33 +12,33 @@ import { perPage } from '@arkstack/common'
  * like/unlike on each resource; these endpoints list what the user has saved.
  */
 export default class SavedItemController extends BaseController {
-    async designs () {
-        const userId = this.ctx.req.user!.id
+  async designs() {
+    const userId = this.ctx.req.user!.id
 
-        const query = Design.query()
-            .with('fashionId')
-            .whereHas('likes', q => q.where({ userId }))
-            .orderBy({ id: 'asc' })
+    const query = Design.query()
+      .with('fashionId')
+      .whereHas('likes', (q) => q.where({ userId }))
+      .orderBy({ id: 'asc' })
 
-        return new DesignCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
-    }
+    return new DesignCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 
-    async fabrics () {
-        const userId = this.ctx.req.user!.id
+  async fabrics() {
+    const userId = this.ctx.req.user!.id
 
-        const query = Fabric.query()
-            .with(['user', 'fashionId', 'listing'])
-            .whereHas('likes', q => q.where({ userId }))
-            .orderBy({ id: 'asc' })
+    const query = Fabric.query()
+      .with(['user', 'fashionId', 'listing'])
+      .whereHas('likes', (q) => q.where({ userId }))
+      .orderBy({ id: 'asc' })
 
-        return new FabricCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success',
-            message: 'OK',
-            code: 200,
-        })
-    }
+    return new FabricCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 }

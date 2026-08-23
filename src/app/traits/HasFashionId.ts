@@ -11,23 +11,20 @@ import { trait } from '@arkstack/common/utils'
 // promise per record keeps allocation idempotent and concurrency-safe.
 const inFlight = new Map<string, Promise<FashionId>>()
 
-export const HasFashionId = trait((Base: typeof Model) => class HasFashionId extends Base {
-    protected static override boot (): void {
+export const HasFashionId = trait(
+  (Base: typeof Model) =>
+    class HasFashionId extends Base {
+      protected static override boot(): void {
         this.created(async (model: HasFashionId) => {
-            await model.makeFashionId()
+          await model.makeFashionId()
         })
-    }
+      }
 
-    fashionId () {
-        return this.morphOne(
-            FashionId,
-            'resource',
-            'resourceId',
-            'resourceType',
-        )
-    }
+      fashionId() {
+        return this.morphOne(FashionId, 'resource', 'resourceId', 'resourceType')
+      }
 
-    async makeFashionId (): Promise<FashionId> {
+      async makeFashionId(): Promise<FashionId> {
         const id = this.getAttribute('id') ?? (this as { id?: string }).id
         const key = `${this.constructor.name}:${id}`
 
@@ -35,15 +32,16 @@ export const HasFashionId = trait((Base: typeof Model) => class HasFashionId ext
         if (pending) return pending
 
         const allocation = this.fashionId().firstOr(() => {
-            return this.fashionId().make().save()
+          return this.fashionId().make().save()
         }) as Promise<FashionId>
 
         inFlight.set(key, allocation)
 
         try {
-            return await allocation
+          return await allocation
         } finally {
-            inFlight.delete(key)
+          inFlight.delete(key)
         }
-    }
-})
+      }
+    },
+)

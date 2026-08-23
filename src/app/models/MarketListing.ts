@@ -16,44 +16,44 @@ export type MarketKind = 'ready-made' | 'fabric' | 'accessory'
  * (see MarketplaceController) rather than via nested morphTo eager loading.
  */
 export class MarketListing extends use(Reviewable, Model) {
-    protected static table = 'market_listings'
-    protected static factoryClass = MarketListingFactory
+  protected static table = 'market_listings'
+  protected static factoryClass = MarketListingFactory
 
-    declare id: string
-    declare userId: string
-    declare kind: MarketKind
-    declare listableType: string
-    declare listableId: string
-    declare name: string
-    declare category?: string
-    declare price: number
-    declare sellerLocation?: string
-    declare soldCount?: number
-    declare targetGender?: string | null
-    declare takenDownAt: Date | null
+  declare id: string
+  declare userId: string
+  declare kind: MarketKind
+  declare listableType: string
+  declare listableId: string
+  declare name: string
+  declare category?: string
+  declare price: number
+  declare sellerLocation?: string
+  declare soldCount?: number
+  declare targetGender?: string | null
+  declare takenDownAt: Date | null
 
-    protected static columns = {
-        userId: 'user_id',
-        listableType: 'listable_type',
-        listableId: 'listable_id',
-        sellerLocation: 'seller_location',
-        targetGender: 'target_gender',
-        takenDownAt: 'taken_down_at',
-    }
+  protected static columns = {
+    userId: 'user_id',
+    listableType: 'listable_type',
+    listableId: 'listable_id',
+    sellerLocation: 'seller_location',
+    targetGender: 'target_gender',
+    takenDownAt: 'taken_down_at',
+  }
 
-    protected override casts: CastMap = {
-        price: MoneyCast,
-    }
+  protected override casts: CastMap = {
+    price: MoneyCast,
+  }
 
-    protected static boot () {
-        callTraitMethods(MarketListing, 'boot')
-    }
+  protected static boot() {
+    callTraitMethods(MarketListing, 'boot')
+  }
 
-    user () {
-        return this.belongsTo(User, 'userId', 'id')
-    }
+  user() {
+    return this.belongsTo(User, 'userId', 'id')
+  }
 
-    listable () {
-        return this.morphTo('listable', 'listableType', 'listableId')
-    }
+  listable() {
+    return this.morphTo('listable', 'listableType', 'listableId')
+  }
 }

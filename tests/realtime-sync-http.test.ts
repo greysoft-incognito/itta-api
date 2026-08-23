@@ -16,71 +16,98 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const orderIds: string[] = []
 
-async function party (role: 'client' | 'tailor') {
-    const user = await new User().fill({
-        firstName: 'Sync', lastName: role, email: `sync-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role,
-    }).save()
-    userIds.push(user.id)
+async function party(role: 'client' | 'tailor') {
+  const user = await new User()
+    .fill({
+      firstName: 'Sync',
+      lastName: role,
+      email: `sync-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
+    })
+    .save()
+  userIds.push(user.id)
 
-    const profile = role === 'tailor'
-        ? await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()
-        : await new ClientProfile().fill({ userId: user.id }).save()
+  const profile =
+    role === 'tailor'
+      ? await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()
+      : await new ClientProfile().fill({ userId: user.id }).save()
 
-    return { user, profileId: profile.id, token: (await auth.create(user)).token }
+  return { user, profileId: profile.id, token: (await auth.create(user)).token }
 }
 
 describe('Realtime sync + idempotency HTTP', () => {
-    afterEach(async () => {
-        for (const id of orderIds) await Job.query().where({ id }).delete()
-        for (const id of userIds) {
-            await UserNotification.query().where({ userId: id }).delete()
-            await TailorProfile.query().where({ userId: id }).delete()
-            await ClientProfile.query().where({ userId: id }).delete()
-            await User.query().where({ id }).delete()
-        }
-        orderIds.length = userIds.length = 0
+  afterEach(async () => {
+    for (const id of orderIds) await Job.query().where({ id }).delete()
+    for (const id of userIds) {
+      await UserNotification.query().where({ userId: id }).delete()
+      await TailorProfile.query().where({ userId: id }).delete()
+      await ClientProfile.query().where({ userId: id }).delete()
+      await User.query().where({ id }).delete()
+    }
+    orderIds.length = userIds.length = 0
+  })
+
+  it('emits notifications idempotently with a dedupe key', async () => {
+    const { user } = await party('client')
+    const payload = {
+      userId: user.id,
+      type: 'BID_ACCEPTED',
+      title: 'X',
+      description: 'Y',
+      dedupeKey: 'bid-accepted:abc',
+    }
+
+    const first = await notify(payload)
+    const second = await notify(payload)
+    expect(second.id).toBe(first.id) // same record, not a duplicate
+
+    const count = await UserNotification.query()
+      .where({ userId: user.id, dedupeKey: 'bid-accepted:abc' })
+      .count()
+    expect(Number(count)).toBe(1)
+  })
+
+  it('serves a combined unread badge and forward message polling', async () => {
+    const client = await party('client')
+    const tailor = await party('tailor')
+    const job = await createOrder({
+      title: 'Sync order',
+      price: 40000,
+      clientProfileId: client.profileId,
+      tailorProfileId: tailor.profileId,
+      clientName: 'Sync client',
+      providerName: 'Sync tailor',
+      promisedDays: 10,
     })
+    orderIds.push(job.id)
 
-    it('emits notifications idempotently with a dedupe key', async () => {
-        const { user } = await party('client')
-        const payload = { userId: user.id, type: 'BID_ACCEPTED', title: 'X', description: 'Y', dedupeKey: 'bid-accepted:abc' }
+    // tailor sends a message → client has 1 unread message and a notification
+    await apiRequest(app)
+      .post(`/api/orders/${job.id}/messages`)
+      .auth(tailor.token)
+      .send({ body: 'First message.' })
 
-        const first = await notify(payload)
-        const second = await notify(payload)
-        expect(second.id).toBe(first.id) // same record, not a duplicate
+    const sync = await apiRequest(app).get('/api/sync').auth(client.token)
+    expect(sync.status, sync.text).toBe(200)
+    expect(sync.body.data.messages.unread).toBe(1)
+    expect(sync.body.data.notifications.unread).toBe(1)
+    expect(sync.body.data.serverTime).toBeTruthy()
 
-        const count = await UserNotification.query().where({ userId: user.id, dedupeKey: 'bid-accepted:abc' }).count()
-        expect(Number(count)).toBe(1)
-    })
+    // client loads the thread and captures the latest cursor
+    const initial = await apiRequest(app).get(`/api/orders/${job.id}/messages`).auth(client.token)
+    expect(initial.body.data).toHaveLength(1)
+    const cursor = initial.body.latestCursor
 
-    it('serves a combined unread badge and forward message polling', async () => {
-        const client = await party('client')
-        const tailor = await party('tailor')
-        const job = await createOrder({
-            title: 'Sync order', price: 40000, clientProfileId: client.profileId, tailorProfileId: tailor.profileId,
-            clientName: 'Sync client', providerName: 'Sync tailor', promisedDays: 10,
-        })
-        orderIds.push(job.id)
-
-        // tailor sends a message → client has 1 unread message and a notification
-        await apiRequest(app).post(`/api/orders/${job.id}/messages`).auth(tailor.token).send({ body: 'First message.' })
-
-        const sync = await apiRequest(app).get('/api/sync').auth(client.token)
-        expect(sync.status, sync.text).toBe(200)
-        expect(sync.body.data.messages.unread).toBe(1)
-        expect(sync.body.data.notifications.unread).toBe(1)
-        expect(sync.body.data.serverTime).toBeTruthy()
-
-        // client loads the thread and captures the latest cursor
-        const initial = await apiRequest(app).get(`/api/orders/${job.id}/messages`).auth(client.token)
-        expect(initial.body.data).toHaveLength(1)
-        const cursor = initial.body.latestCursor
-
-        // a new message arrives; polling with ?after returns only the new one
-        await apiRequest(app).post(`/api/orders/${job.id}/messages`).auth(tailor.token).send({ body: 'Second message.' })
-        const polled = await apiRequest(app).get(`/api/orders/${job.id}/messages?after=${encodeURIComponent(cursor)}`).auth(client.token)
-        expect(polled.body.data).toHaveLength(1)
-        expect(polled.body.data[0].body).toBe('Second message.')
-    })
+    // a new message arrives; polling with ?after returns only the new one
+    await apiRequest(app)
+      .post(`/api/orders/${job.id}/messages`)
+      .auth(tailor.token)
+      .send({ body: 'Second message.' })
+    const polled = await apiRequest(app)
+      .get(`/api/orders/${job.id}/messages?after=${encodeURIComponent(cursor)}`)
+      .auth(client.token)
+    expect(polled.body.data).toHaveLength(1)
+    expect(polled.body.data[0].body).toBe('Second message.')
+  })
 })

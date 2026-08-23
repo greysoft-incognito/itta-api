@@ -1,7 +1,7 @@
 import { Resource } from 'resora'
 
 export default class TwoFactorDeliveryResource extends Resource {
-  data () {
+  data() {
     return {
       destination: this.destination,
     }

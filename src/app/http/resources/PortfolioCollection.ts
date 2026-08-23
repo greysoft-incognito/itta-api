@@ -2,9 +2,9 @@ import PortfolioResource from './PortfolioResource'
 import { ResourceCollection } from 'resora'
 
 export default class PortfolioCollection extends ResourceCollection {
-    collects = PortfolioResource
+  collects = PortfolioResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

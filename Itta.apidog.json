@@ -19,12 +19,7 @@
     "securityScheme": {},
     "gateway": [],
     "language": "en-US",
-    "apiStatuses": [
-      "developing",
-      "testing",
-      "released",
-      "deprecated"
-    ],
+    "apiStatuses": ["developing", "testing", "released", "deprecated"],
     "mockSettings": {},
     "preProcessors": [],
     "postProcessors": [],
@@ -73,9 +68,7 @@
         "schemeGroups": [
           {
             "id": "87mwlR-v0lYXE2tR6PPmL",
-            "schemeIds": [
-              554005
-            ]
+            "schemeIds": [554005]
           }
         ],
         "use": {
@@ -168,9 +161,7 @@
                 "schemeGroups": [
                   {
                     "id": "niXJpsGdJRiLeX9FuKmZT",
-                    "schemeIds": [
-                      554005
-                    ]
+                    "schemeIds": [554005]
                   }
                 ],
                 "use": {
@@ -736,10 +727,7 @@
                       "type": "string",
                       "schema": {
                         "type": "string",
-                        "enum": [
-                          "client",
-                          "creator"
-                        ],
+                        "enum": ["client", "creator"],
                         "x-apidog-enum": [
                           {
                             "value": "client",
@@ -1042,12 +1030,7 @@
                       "name": "audience",
                       "schema": {
                         "type": "string",
-                        "enum": [
-                          "men",
-                          "women",
-                          "kids",
-                          "unisex"
-                        ],
+                        "enum": ["men", "women", "kids", "unisex"],
                         "x-apidog-enum": [
                           {
                             "value": "men",
@@ -1165,9 +1148,7 @@
     {
       "name": "Root",
       "children": [],
-      "ordering": [
-        "requestFolder.10747781"
-      ],
+      "ordering": ["requestFolder.10747781"],
       "items": []
     }
   ],

@@ -2,9 +2,9 @@ import { ResourceCollection } from 'resora'
 import FashionDesignerResource from './FashionDesignerResource'
 
 export default class FashionDesignerCollection extends ResourceCollection {
-    collects = FashionDesignerResource
+  collects = FashionDesignerResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

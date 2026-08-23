@@ -10,14 +10,16 @@ import { perPage } from '@arkstack/common'
  * Append-only — entries are written by `recordAdminAction`, never edited here.
  */
 export default class AdminAuditController extends BaseController {
-    async index () {
-        const query = AdminAuditLog.query()
-            .when(this.query.action, q => q.where({ action: String(this.query.action) }))
-            .when(this.query.adminId, q => q.where({ adminId: String(this.query.adminId) }))
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+  async index() {
+    const query = AdminAuditLog.query()
+      .when(this.query.action, (q) => q.where({ action: String(this.query.action) }))
+      .when(this.query.adminId, (q) => q.where({ adminId: String(this.query.adminId) }))
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-        return new AdminAuditLogCollection(await query.paginate(perPage(this.query))).additional({
-            status: 'success', message: 'OK', code: 200,
-        })
-    }
+    return new AdminAuditLogCollection(await query.paginate(perPage(this.query))).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
 }

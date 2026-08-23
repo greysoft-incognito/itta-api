@@ -2,9 +2,9 @@ import CollectionResource from './CollectionResource'
 import { ResourceCollection } from 'resora'
 
 export default class CollectionCollection extends ResourceCollection {
-    collects = CollectionResource
+  collects = CollectionResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

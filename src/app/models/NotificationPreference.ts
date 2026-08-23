@@ -8,19 +8,19 @@ import { NotificationPreferences } from 'src/app/support/notifications'
  * Per-user map of notification category → channel → enabled.
  */
 export class NotificationPreference extends Model {
-    protected static table = 'notification_preferences'
+  protected static table = 'notification_preferences'
 
-    declare id: string
-    declare userId: string
-    declare preferences: NotificationPreferences
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare userId: string
+  declare preferences: NotificationPreferences
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        userId: 'user_id',
-    }
+  protected static columns = {
+    userId: 'user_id',
+  }
 
-    protected override casts: CastMap = {
-        preferences: 'json',
-    }
+  protected override casts: CastMap = {
+    preferences: 'json',
+  }
 }

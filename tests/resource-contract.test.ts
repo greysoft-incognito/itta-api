@@ -14,172 +14,212 @@ import SewRequestResource from 'src/app/http/resources/SewRequestResource'
 
 const timestamp = new Date('2026-06-07T10:20:30.000Z')
 
-function expectContract (name: string, data: Record<string, unknown>) {
-    const serialized = JSON.parse(JSON.stringify(data))
+function expectContract(name: string, data: Record<string, unknown>) {
+  const serialized = JSON.parse(JSON.stringify(data))
 
-    expect(serialized.createdAt).toBe(timestamp.toISOString())
-    expect(serialized.updatedAt).toBe(timestamp.toISOString())
+  expect(serialized.createdAt).toBe(timestamp.toISOString())
+  expect(serialized.updatedAt).toBe(timestamp.toISOString())
 }
 
 describe('Phase 0 resource contracts', () => {
-    it('locks authenticated user fields and timestamp/null normalization', () => {
-        const data = new AuthUserDataResource({
-            id: 'user-1',
-            name: 'Amina Okoye',
-            firstName: 'Amina',
-            lastName: 'Okoye',
-            email: 'amina@example.com',
-            phone: undefined,
-            role: 'client',
-            emailVerifiedAt: null,
-            phoneVerifiedAt: timestamp,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            password: 'must-not-leak',
-        }).data()
+  it('locks authenticated user fields and timestamp/null normalization', () => {
+    const data = new AuthUserDataResource({
+      id: 'user-1',
+      name: 'Amina Okoye',
+      firstName: 'Amina',
+      lastName: 'Okoye',
+      email: 'amina@example.com',
+      phone: undefined,
+      role: 'client',
+      emailVerifiedAt: null,
+      phoneVerifiedAt: timestamp,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      password: 'must-not-leak',
+    }).data()
 
-        expectContract('authUser', data)
-        expect(data.phone).toBeNull()
-        expect(JSON.parse(JSON.stringify(data)).phoneVerifiedAt).toBe(timestamp.toISOString())
-        expect(data).not.toHaveProperty('password')
-    })
+    expectContract('authUser', data)
+    expect(data.phone).toBeNull()
+    expect(JSON.parse(JSON.stringify(data)).phoneVerifiedAt).toBe(timestamp.toISOString())
+    expect(data).not.toHaveProperty('password')
+  })
 
-    it.each([
-        ['activity', ActivityResource, {
-            id: 'activity-1',
-            userId: 'user-1',
-            type: 'request',
-            title: 'Request created',
-            meta: { requestId: 'request-1' },
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            internal: 'must-not-leak',
-        }],
-        ['bid', BidResource, {
-            id: 'bid-1',
-            requestId: 'request-1',
-            providerId: 'tailor-1',
-            providerName: 'Tola',
-            amount: 25000,
-            durationDays: 7,
-            viewedByClient: 1,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['clientProfile', ClientProfileResource, {
-            id: 'client-1',
-            userId: 'user-1',
-            name: 'Amina',
-            email: 'amina@example.com',
-            location: 'Lagos',
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['tailorProfile', TailorProfileResource, {
-            id: 'tailor-1',
-            userId: 'user-2',
-            name: 'Tola',
-            email: 'tola@example.com',
-            location: 'Lagos',
-            specialisms: ['Agbada'],
-            verified: false,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['design', DesignResource, {
-            id: 'design-1',
-            userId: 'user-1',
-            title: 'Agbada',
-            price: 50000,
-            sizes: ['M', 'L'],
-            images: null,
-            liked: true,
-            likesCount: 4,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            getAttribute: () => ({ fashionId: { value: 1 } })
-        }],
-        ['fabric', FabricResource, {
-            id: 'fabric-1',
-            userId: 'user-1',
-            name: 'Aso Oke',
-            tag: 'ITT-F-0001',
-            tags: ['woven'],
-            liked: false,
-            likesCount: 2,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['job', JobResource, {
-            id: 'job-1',
-            title: 'Wedding outfit',
-            status: 'active',
-            progressUpdates: [{ progress: 20 }],
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['measurement', MeasurementResource, {
-            id: 'measurement-1',
-            userId: 'user-1',
-            label: 'Default',
-            values: { chest: 42 },
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['notification', NotificationResource, {
-            id: 'notification-1',
-            userId: 'user-1',
-            title: 'Bid received',
-            description: 'A tailor submitted a bid.',
-            readAt: timestamp,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-        ['sewRequest', SewRequestResource, {
-            id: 'request-1',
-            userId: 'user-1',
-            title: 'Wedding outfit',
-            images: ['https://example.com/request.jpg'],
-            attachedDesignIds: null,
-            status: 'open',
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }],
-    ] as const)('matches the frontend %s fixture', (name, ResourceClass, resource) => {
-        const data = new ResourceClass(resource).data()
+  it.each([
+    [
+      'activity',
+      ActivityResource,
+      {
+        id: 'activity-1',
+        userId: 'user-1',
+        type: 'request',
+        title: 'Request created',
+        meta: { requestId: 'request-1' },
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        internal: 'must-not-leak',
+      },
+    ],
+    [
+      'bid',
+      BidResource,
+      {
+        id: 'bid-1',
+        requestId: 'request-1',
+        providerId: 'tailor-1',
+        providerName: 'Tola',
+        amount: 25000,
+        durationDays: 7,
+        viewedByClient: 1,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'clientProfile',
+      ClientProfileResource,
+      {
+        id: 'client-1',
+        userId: 'user-1',
+        name: 'Amina',
+        email: 'amina@example.com',
+        location: 'Lagos',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'tailorProfile',
+      TailorProfileResource,
+      {
+        id: 'tailor-1',
+        userId: 'user-2',
+        name: 'Tola',
+        email: 'tola@example.com',
+        location: 'Lagos',
+        specialisms: ['Agbada'],
+        verified: false,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'design',
+      DesignResource,
+      {
+        id: 'design-1',
+        userId: 'user-1',
+        title: 'Agbada',
+        price: 50000,
+        sizes: ['M', 'L'],
+        images: null,
+        liked: true,
+        likesCount: 4,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        getAttribute: () => ({ fashionId: { value: 1 } }),
+      },
+    ],
+    [
+      'fabric',
+      FabricResource,
+      {
+        id: 'fabric-1',
+        userId: 'user-1',
+        name: 'Aso Oke',
+        tag: 'ITT-F-0001',
+        tags: ['woven'],
+        liked: false,
+        likesCount: 2,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'job',
+      JobResource,
+      {
+        id: 'job-1',
+        title: 'Wedding outfit',
+        status: 'active',
+        progressUpdates: [{ progress: 20 }],
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'measurement',
+      MeasurementResource,
+      {
+        id: 'measurement-1',
+        userId: 'user-1',
+        label: 'Default',
+        values: { chest: 42 },
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'notification',
+      NotificationResource,
+      {
+        id: 'notification-1',
+        userId: 'user-1',
+        title: 'Bid received',
+        description: 'A tailor submitted a bid.',
+        readAt: timestamp,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+    [
+      'sewRequest',
+      SewRequestResource,
+      {
+        id: 'request-1',
+        userId: 'user-1',
+        title: 'Wedding outfit',
+        images: ['https://example.com/request.jpg'],
+        attachedDesignIds: null,
+        status: 'open',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    ],
+  ] as const)('matches the frontend %s fixture', (name, ResourceClass, resource) => {
+    const data = new ResourceClass(resource).data()
 
-        expectContract(name, data)
-    })
+    expectContract(name, data)
+  })
 
-    it('normalizes JSON, booleans, and missing optional values', () => {
-        const tailor = new TailorProfileResource({
-            id: 'tailor-1',
-            userId: 'user-2',
-            name: 'Tola',
-            email: 'tola@example.com',
-            location: 'Lagos',
-            specialisms: ['Agbada'],
-            verified: false,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-        }).data()
-        const design = new DesignResource({
-            id: 'design-1',
-            userId: 'user-1',
-            title: 'Agbada',
-            price: 50000,
-            sizes: [],
-            liked: '1',
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            getAttribute: () => ({ fashionId: { value: 1 } })
-        }).data()
+  it('normalizes JSON, booleans, and missing optional values', () => {
+    const tailor = new TailorProfileResource({
+      id: 'tailor-1',
+      userId: 'user-2',
+      name: 'Tola',
+      email: 'tola@example.com',
+      location: 'Lagos',
+      specialisms: ['Agbada'],
+      verified: false,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }).data()
+    const design = new DesignResource({
+      id: 'design-1',
+      userId: 'user-1',
+      title: 'Agbada',
+      price: 50000,
+      sizes: [],
+      liked: '1',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      getAttribute: () => ({ fashionId: { value: 1 } }),
+    }).data()
 
-        expect(tailor.specialisms).toEqual(['Agbada'])
-        expect(tailor.verified).toBe(false)
-        expect(tailor.avatarUrl).toBeNull()
-        expect(design.sizes).toEqual([])
-        expect(design.images).toEqual([])
-        expect(design.bookmarked).toBe(true)
-    })
+    expect(tailor.specialisms).toEqual(['Agbada'])
+    expect(tailor.verified).toBe(false)
+    expect(tailor.avatarUrl).toBeNull()
+    expect(design.sizes).toEqual([])
+    expect(design.images).toEqual([])
+    expect(design.bookmarked).toBe(true)
+  })
 })

@@ -1,7 +1,8 @@
 import { Model } from 'arkormx'
 
 export type AccountRequestType = 'data-export' | 'account-deletion'
-export type AccountRequestStatus = 'pending' | 'processing' | 'ready' | 'completed' | 'cancelled' | 'failed'
+export type AccountRequestStatus =
+  'pending' | 'processing' | 'ready' | 'completed' | 'cancelled' | 'failed'
 
 /**
  * AccountRequest
@@ -11,22 +12,22 @@ export type AccountRequestStatus = 'pending' | 'processing' | 'ready' | 'complet
  * `cancelled`) until then.
  */
 export class AccountRequest extends Model {
-    protected static table = 'account_requests'
+  protected static table = 'account_requests'
 
-    declare id: string
-    declare userId: string
-    declare type: AccountRequestType
-    declare status: AccountRequestStatus
-    declare scheduledFor?: string | null
-    declare completedAt?: string | null
-    declare downloadUrl?: string | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare userId: string
+  declare type: AccountRequestType
+  declare status: AccountRequestStatus
+  declare scheduledFor?: string | null
+  declare completedAt?: string | null
+  declare downloadUrl?: string | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        userId: 'user_id',
-        scheduledFor: 'scheduled_for',
-        completedAt: 'completed_at',
-        downloadUrl: 'download_url',
-    }
+  protected static columns = {
+    userId: 'user_id',
+    scheduledFor: 'scheduled_for',
+    completedAt: 'completed_at',
+    downloadUrl: 'download_url',
+  }
 }

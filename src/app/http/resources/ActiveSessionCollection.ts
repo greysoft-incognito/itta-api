@@ -2,9 +2,9 @@ import ActiveSessionResource from './ActiveSessionResource'
 import { ResourceCollection } from 'resora'
 
 export default class ActiveSessionCollection extends ResourceCollection {
-    collects = ActiveSessionResource
+  collects = ActiveSessionResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

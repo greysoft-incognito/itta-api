@@ -16,42 +16,47 @@ import { trait } from '@arkstack/common/utils'
  * profiles are queried in many internal paths (bids, orders, dashboards) that
  * don't need follow stats, so callers opt in via `.scope('withFollowStats', id)`.
  */
-export const Followable = trait((Base: typeof Model) => class Followable extends Base {
-    protected static override boot (): void {
+export const Followable = trait(
+  (Base: typeof Model) =>
+    class Followable extends Base {
+      protected static override boot(): void {
         // followersCount/following are scope-computed, never columns to persist.
-        this.saving((model: Model) => stripComputedAttributes(model, ['followersCount', 'following']))
-    }
+        this.saving((model: Model) =>
+          stripComputedAttributes(model, ['followersCount', 'following']),
+        )
+      }
 
-    public followers (): MorphManyRelation<this, Follow> {
+      public followers(): MorphManyRelation<this, Follow> {
         return this.morphMany(Follow, 'followable', 'followableId', 'followableType')
-    }
+      }
 
-    /**
-     * Attach `followersCount`, plus `following` when a viewer is given.
-     * 
-     * @param query 
-     * @param viewerId 
-     * @returns 
-     */
-    public scopeWithFollowStats (query: QueryBuilder<this>, viewerId?: string) {
+      /**
+       * Attach `followersCount`, plus `following` when a viewer is given.
+       *
+       * @param query
+       * @param viewerId
+       * @returns
+       */
+      public scopeWithFollowStats(query: QueryBuilder<this>, viewerId?: string) {
         query.withCount({ followers: true })
-        if (viewerId) query.withExists({ 'followers as following': (q) => q.where({ followerId: viewerId }) })
+        if (viewerId)
+          query.withExists({ 'followers as following': (q) => q.where({ followerId: viewerId }) })
 
         return query
-    }
+      }
 
-    public async countFollowers (): Promise<number> {
+      public async countFollowers(): Promise<number> {
         return this.followers().count()
-    }
+      }
 
-    public async isFollowedBy (userId: string): Promise<boolean> {
+      public async isFollowedBy(userId: string): Promise<boolean> {
         if (!userId) return false
 
         return this.followers().where({ followerId: userId }).exists()
-    }
+      }
 
-    /** Idempotently follow; returns true only when a new follow was created. */
-    public async follow (userId: string): Promise<boolean> {
+      /** Idempotently follow; returns true only when a new follow was created. */
+      public async follow(userId: string): Promise<boolean> {
         if (!userId) return false // no follower, nothing to record
 
         const existing = await this.followers().where({ followerId: userId }).first()
@@ -60,12 +65,13 @@ export const Followable = trait((Base: typeof Model) => class Followable extends
         await this.followers().create({ followerId: userId })
 
         return true
-    }
+      }
 
-    public async unfollow (userId: string): Promise<void> {
+      public async unfollow(userId: string): Promise<void> {
         if (!userId) return // no follower, nothing to remove
 
         const existing = await this.followers().where({ followerId: userId }).first()
         if (existing) await existing.delete()
-    }
-})
+      }
+    },
+)

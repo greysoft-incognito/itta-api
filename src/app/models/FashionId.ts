@@ -5,36 +5,44 @@ import { FashionResourceType } from 'src/types/core'
 import { morphToResourceType, typeCodes } from 'src/core/utils'
 
 export class FashionId extends Model {
-    declare id: string
-    declare value: string
-    declare resourceType: FashionResourceType
-        | 'User' | 'Design' | 'Fabric' | 'Catalog' | 'SewRequest' | 'DirectSewRequest' | 'ReadyMadeProduct' | 'Accessory'
-    declare resourceId: string
-    declare createdAt: Date
-    declare updatedAt: Date
-    protected static override table = 'fashion_ids'
-    protected static factoryClass = FashionIdFactory
+  declare id: string
+  declare value: string
+  declare resourceType:
+    | FashionResourceType
+    | 'User'
+    | 'Design'
+    | 'Fabric'
+    | 'Catalog'
+    | 'SewRequest'
+    | 'DirectSewRequest'
+    | 'ReadyMadeProduct'
+    | 'Accessory'
+  declare resourceId: string
+  declare createdAt: Date
+  declare updatedAt: Date
+  protected static override table = 'fashion_ids'
+  protected static factoryClass = FashionIdFactory
 
-    protected static override columns = {
-        resourceType: 'resource_type',
-        resourceId: 'resource_id',
-    }
+  protected static override columns = {
+    resourceType: 'resource_type',
+    resourceId: 'resource_id',
+  }
 
-    protected static override booted () {
-        this.saving((fashionId: FashionId) => {
-            if (fashionId.value) return
+  protected static override booted() {
+    this.saving((fashionId: FashionId) => {
+      if (fashionId.value) return
 
-            const resourceType = morphToResourceType(fashionId.resourceType)
-            const suffix = randomBytes(5).toString('hex').toUpperCase()
-            fashionId.value = `ITT-${typeCodes[resourceType]}-${suffix}`
-        })
-    }
+      const resourceType = morphToResourceType(fashionId.resourceType)
+      const suffix = randomBytes(5).toString('hex').toUpperCase()
+      fashionId.value = `ITT-${typeCodes[resourceType]}-${suffix}`
+    })
+  }
 
-    static async getByValue (value: string) {
-        return await FashionId.query().where({ value: value.trim().toUpperCase() }).first()
-    }
+  static async getByValue(value: string) {
+    return await FashionId.query().where({ value: value.trim().toUpperCase() }).first()
+  }
 
-    resource () {
-        return this.morphTo('resource')
-    }
+  resource() {
+    return this.morphTo('resource')
+  }
 }

@@ -7,25 +7,25 @@ import { CastMap, Model } from 'arkormx'
  * once `reachedAt` is set; `note`/`photos` capture the tailor's update.
  */
 export class OrderMilestone extends Model {
-    protected static table = 'order_milestones'
+  protected static table = 'order_milestones'
 
-    declare id: string
-    declare orderId: string
-    declare stage: string
-    declare label: string
-    declare position: number
-    declare reachedAt?: string | null
-    declare note?: string | null
-    declare photos?: string[] | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare orderId: string
+  declare stage: string
+  declare label: string
+  declare position: number
+  declare reachedAt?: string | null
+  declare note?: string | null
+  declare photos?: string[] | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        orderId: 'order_id',
-        reachedAt: 'reached_at',
-    }
+  protected static columns = {
+    orderId: 'order_id',
+    reachedAt: 'reached_at',
+  }
 
-    protected override casts: CastMap = {
-        photos: 'json',
-    }
+  protected override casts: CastMap = {
+    photos: 'json',
+  }
 }

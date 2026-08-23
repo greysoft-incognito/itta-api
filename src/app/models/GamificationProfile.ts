@@ -11,28 +11,28 @@ import { User } from './User'
  * full document the engine operates on.
  */
 export class GamificationProfile extends Model {
-    protected static table = 'gamification_profiles'
+  protected static table = 'gamification_profiles'
 
-    declare id: string
-    declare userId: string
-    declare role: string
-    declare coins: number
-    declare xp: number
-    declare tierKey: string
-    declare profile: Profile
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare userId: string
+  declare role: string
+  declare coins: number
+  declare xp: number
+  declare tierKey: string
+  declare profile: Profile
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        userId: 'user_id',
-        tierKey: 'tier_key',
-    }
+  protected static columns = {
+    userId: 'user_id',
+    tierKey: 'tier_key',
+  }
 
-    protected override casts: CastMap = {
-        profile: 'json',
-    }
+  protected override casts: CastMap = {
+    profile: 'json',
+  }
 
-    user () {
-        return this.belongsTo(User, 'userId', 'id')
-    }
+  user() {
+    return this.belongsTo(User, 'userId', 'id')
+  }
 }

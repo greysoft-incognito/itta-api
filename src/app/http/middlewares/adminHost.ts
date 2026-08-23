@@ -5,13 +5,13 @@ import { RequestException } from '@arkstack/common'
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1'])
 
 const hostname = (value?: string) => {
-    if (!value) return undefined
+  if (!value) return undefined
 
-    try {
-        return new URL(value).hostname.toLowerCase()
-    } catch {
-        return undefined
-    }
+  try {
+    return new URL(value).hostname.toLowerCase()
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -23,14 +23,16 @@ const hostname = (value?: string) => {
  * Any other host gets a 404 so the surface isn't discoverable from the public app.
  */
 export const adminHost = () => {
-    return (req: Request, _res: Response, next: NextFunction) => {
-        const configured = process.env.ADMIN_HOST?.toLowerCase()
-        const originHost = hostname(req.get('origin'))
-        const requestHost = String(req.headers.host ?? '').split(':')[0].toLowerCase()
-        const candidate = originHost ?? requestHost
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const configured = process.env.ADMIN_HOST?.toLowerCase()
+    const originHost = hostname(req.get('origin'))
+    const requestHost = String(req.headers.host ?? '')
+      .split(':')[0]
+      .toLowerCase()
+    const candidate = originHost ?? requestHost
 
-        if (LOCAL.has(candidate) || (configured && candidate === configured)) return next()
+    if (LOCAL.has(candidate) || (configured && candidate === configured)) return next()
 
-        next(new RequestException('Not found', 404))
-    }
+    next(new RequestException('Not found', 404))
+  }
 }

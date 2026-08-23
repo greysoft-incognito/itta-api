@@ -10,21 +10,21 @@ import { User } from './User'
  * case-insensitive name; `createdByUserId` records the curator who added it.
  */
 export class FashionDesigner extends Model {
-    protected static table = 'fashion_designers'
+  protected static table = 'fashion_designers'
 
-    declare id: string
-    declare name: string
-    declare origin: string | null
-    declare bio: string | null
-    declare createdByUserId: string | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare name: string
+  declare origin: string | null
+  declare bio: string | null
+  declare createdByUserId: string | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        createdByUserId: 'created_by_user_id',
-    }
+  protected static columns = {
+    createdByUserId: 'created_by_user_id',
+  }
 
-    createdBy () {
-        return this.belongsTo(User, 'createdByUserId', 'id')
-    }
+  createdBy() {
+    return this.belongsTo(User, 'createdByUserId', 'id')
+  }
 }

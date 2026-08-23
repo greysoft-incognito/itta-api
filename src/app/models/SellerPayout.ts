@@ -13,40 +13,40 @@ export type SellerPayoutStatus = 'pending' | 'paid' | 'failed'
  * is whole naira (MoneyCast converts on the provider boundary).
  */
 export class SellerPayout extends Model {
-    protected static table = 'seller_payouts'
+  protected static table = 'seller_payouts'
 
-    declare id: string
-    declare sellerId: string
-    declare amount: number
-    declare currency: string
-    declare status: SellerPayoutStatus
-    declare bankSummary?: string | null
-    declare providerRecipientCode?: string | null
-    declare providerTransferCode?: string | null
-    declare providerReference?: string | null
-    declare failureReason?: string | null
-    declare providerData?: Record<string, unknown> | null
-    declare paidAt?: string | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare sellerId: string
+  declare amount: number
+  declare currency: string
+  declare status: SellerPayoutStatus
+  declare bankSummary?: string | null
+  declare providerRecipientCode?: string | null
+  declare providerTransferCode?: string | null
+  declare providerReference?: string | null
+  declare failureReason?: string | null
+  declare providerData?: Record<string, unknown> | null
+  declare paidAt?: string | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        sellerId: 'seller_id',
-        bankSummary: 'bank_summary',
-        providerRecipientCode: 'provider_recipient_code',
-        providerTransferCode: 'provider_transfer_code',
-        providerReference: 'provider_reference',
-        failureReason: 'failure_reason',
-        providerData: 'provider_data',
-        paidAt: 'paid_at',
-    }
+  protected static columns = {
+    sellerId: 'seller_id',
+    bankSummary: 'bank_summary',
+    providerRecipientCode: 'provider_recipient_code',
+    providerTransferCode: 'provider_transfer_code',
+    providerReference: 'provider_reference',
+    failureReason: 'failure_reason',
+    providerData: 'provider_data',
+    paidAt: 'paid_at',
+  }
 
-    protected override casts: CastMap = {
-        amount: MoneyCast,
-        providerData: 'json',
-    }
+  protected override casts: CastMap = {
+    amount: MoneyCast,
+    providerData: 'json',
+  }
 
-    seller () {
-        return this.belongsTo(User, 'sellerId', 'id')
-    }
+  seller() {
+    return this.belongsTo(User, 'sellerId', 'id')
+  }
 }

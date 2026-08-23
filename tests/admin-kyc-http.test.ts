@@ -12,21 +12,26 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const profileIds: string[] = []
 
-async function makeUser (role: 'client' | 'admin') {
-    const user = await new User().fill({
-        firstName: 'Ky', lastName: role, email: `kyc-${randomUUID()}@example.com`,
-        password: await Hash.make('password123'), role,
-    }).save()
-    userIds.push(user.id)
+async function makeUser(role: 'client' | 'admin') {
+  const user = await new User()
+    .fill({
+      firstName: 'Ky',
+      lastName: role,
+      email: `kyc-${randomUUID()}@example.com`,
+      password: await Hash.make('password123'),
+      role,
+    })
+    .save()
+  userIds.push(user.id)
 
-    let profileId: string | null = null
-    if (role === 'client') {
-        const p = await new ClientProfile().fill({ userId: user.id }).save()
-        profileId = p.id
-        profileIds.push(p.id)
-    }
+  let profileId: string | null = null
+  if (role === 'client') {
+    const p = await new ClientProfile().fill({ userId: user.id }).save()
+    profileId = p.id
+    profileIds.push(p.id)
+  }
 
-    return { user, profileId, token: (await auth.create(user)).token }
+  return { user, profileId, token: (await auth.create(user)).token }
 }
 
 /**
@@ -34,63 +39,83 @@ async function makeUser (role: 'client' | 'admin') {
  * arises when a session's decision is `requires_review`; the admin queue then acts on
  * the profile record directly.
  */
-async function seedPendingKyc (profileId: string) {
-    return new KycProfile().fill({
-        ownerType: 'ClientProfile', ownerId: profileId,
-        tier: 0 as never, status: 'pending', ninStatus: 'pending',
-        legalName: 'Ada Obi', dateOfBirth: '1995-05-05', nin: '12345678901',
-        phone: '08012345678', selfieUrl: 'https://cdn.test/selfie.jpg',
-        submittedAt: new Date().toISOString(),
-    } as never).save()
+async function seedPendingKyc(profileId: string) {
+  return new KycProfile()
+    .fill({
+      ownerType: 'ClientProfile',
+      ownerId: profileId,
+      tier: 0 as never,
+      status: 'pending',
+      ninStatus: 'pending',
+      legalName: 'Ada Obi',
+      dateOfBirth: '1995-05-05',
+      nin: '12345678901',
+      phone: '08012345678',
+      selfieUrl: 'https://cdn.test/selfie.jpg',
+      submittedAt: new Date().toISOString(),
+    } as never)
+    .save()
 }
 
 describe('Admin KYC review queue HTTP', () => {
-    afterEach(async () => {
-        for (const pid of profileIds) await KycProfile.query().where({ ownerType: 'ClientProfile', ownerId: pid }).delete()
-        for (const id of userIds) {
-            await ClientProfile.query().where({ userId: id }).delete()
-            await User.query().where({ id }).delete()
-        }
-        profileIds.length = userIds.length = 0
+  afterEach(async () => {
+    for (const pid of profileIds)
+      await KycProfile.query().where({ ownerType: 'ClientProfile', ownerId: pid }).delete()
+    for (const id of userIds) {
+      await ClientProfile.query().where({ userId: id }).delete()
+      await User.query().where({ id }).delete()
+    }
+    profileIds.length = userIds.length = 0
+  })
+
+  it('lists a pending submission, then an admin approves it', async () => {
+    const member = await makeUser('client')
+    const admin = await makeUser('admin')
+    await seedPendingKyc(member.profileId!)
+
+    const queue = await apiRequest(app).get('/api/admin/kyc?status=pending').auth(admin.token)
+    expect(queue.status, queue.text).toBe(200)
+    const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
+    expect(entry).toBeDefined()
+
+    const approve = await apiRequest(app)
+      .post(`/api/admin/kyc/${entry.id}/approve`)
+      .auth(admin.token)
+      .send({})
+    expect([200, 201]).toContain(approve.status)
+    expect(approve.body.data).toMatchObject({ tier: 1, status: 'verified' })
+
+    const me = await apiRequest(app).get('/api/me/kyc').auth(member.token)
+    expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
+  })
+
+  it('rejects a submission with a reason', async () => {
+    const member = await makeUser('client')
+    const admin = await makeUser('admin')
+    await seedPendingKyc(member.profileId!)
+
+    const queue = await apiRequest(app).get('/api/admin/kyc').auth(admin.token)
+    const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
+
+    const noReason = await apiRequest(app)
+      .post(`/api/admin/kyc/${entry.id}/reject`)
+      .auth(admin.token)
+      .send({})
+    expect(noReason.status).toBe(422)
+
+    const reject = await apiRequest(app)
+      .post(`/api/admin/kyc/${entry.id}/reject`)
+      .auth(admin.token)
+      .send({ reason: 'Selfie does not match ID' })
+    expect([200, 201]).toContain(reject.status)
+    expect(reject.body.data).toMatchObject({
+      status: 'rejected',
+      rejectionReason: 'Selfie does not match ID',
     })
+  })
 
-    it('lists a pending submission, then an admin approves it', async () => {
-        const member = await makeUser('client')
-        const admin = await makeUser('admin')
-        await seedPendingKyc(member.profileId!)
-
-        const queue = await apiRequest(app).get('/api/admin/kyc?status=pending').auth(admin.token)
-        expect(queue.status, queue.text).toBe(200)
-        const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
-        expect(entry).toBeDefined()
-
-        const approve = await apiRequest(app).post(`/api/admin/kyc/${entry.id}/approve`).auth(admin.token).send({})
-        expect([200, 201]).toContain(approve.status)
-        expect(approve.body.data).toMatchObject({ tier: 1, status: 'verified' })
-
-        const me = await apiRequest(app).get('/api/me/kyc').auth(member.token)
-        expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
-    })
-
-    it('rejects a submission with a reason', async () => {
-        const member = await makeUser('client')
-        const admin = await makeUser('admin')
-        await seedPendingKyc(member.profileId!)
-
-        const queue = await apiRequest(app).get('/api/admin/kyc').auth(admin.token)
-        const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
-
-        const noReason = await apiRequest(app).post(`/api/admin/kyc/${entry.id}/reject`).auth(admin.token).send({})
-        expect(noReason.status).toBe(422)
-
-        const reject = await apiRequest(app).post(`/api/admin/kyc/${entry.id}/reject`).auth(admin.token)
-            .send({ reason: 'Selfie does not match ID' })
-        expect([200, 201]).toContain(reject.status)
-        expect(reject.body.data).toMatchObject({ status: 'rejected', rejectionReason: 'Selfie does not match ID' })
-    })
-
-    it('gates the review queue on kyc.review', async () => {
-        const member = await makeUser('client')
-        expect((await apiRequest(app).get('/api/admin/kyc').auth(member.token)).status).toBe(403)
-    })
+  it('gates the review queue on kyc.review', async () => {
+    const member = await makeUser('client')
+    expect((await apiRequest(app).get('/api/admin/kyc').auth(member.token)).status).toBe(403)
+  })
 })

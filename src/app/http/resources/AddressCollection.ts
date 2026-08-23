@@ -2,9 +2,9 @@ import AddressResource from './AddressResource'
 import { ResourceCollection } from 'resora'
 
 export default class AddressCollection extends ResourceCollection {
-    collects = AddressResource
+  collects = AddressResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

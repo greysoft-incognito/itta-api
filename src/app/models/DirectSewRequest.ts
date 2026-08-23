@@ -9,11 +9,11 @@ import { User } from './User'
 export type DirectSewRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled'
 
 export interface DesignReference {
-    kind: 'catalog' | 'fashion-id' | 'upload' | 'description'
-    designId?: string
-    fashionId?: string
-    photos?: string[]
-    description?: string
+  kind: 'catalog' | 'fashion-id' | 'upload' | 'description'
+  designId?: string
+  fashionId?: string
+  photos?: string[]
+  description?: string
 }
 
 /**
@@ -27,64 +27,64 @@ export interface DesignReference {
  * without leaving the pending state.
  */
 export class DirectSewRequest extends use(HasFashionId, Model) {
-    protected static table = 'direct_sew_requests'
+  protected static table = 'direct_sew_requests'
 
-    declare id: string
-    declare clientId: string
-    declare providerId: string
-    declare designReference: DesignReference
-    declare measurementProfileId?: string | null
-    declare snapshotLabel?: string | null
-    declare snapshotValues?: Record<string, number> | null
-    declare snapshotCompleteness: number
-    declare fabricHandling: string
-    declare budgetKind: string
-    declare budgetAmount?: number | null
-    declare desiredDeliveryDate?: Date | string | null
-    declare notes?: string | null
-    declare status: DirectSewRequestStatus
-    declare providerRepliedAt?: Date | null
-    declare providerReplyMessage?: string | null
-    declare orderId?: string | null
-    declare createdAt: Date
-    declare updatedAt: Date
+  declare id: string
+  declare clientId: string
+  declare providerId: string
+  declare designReference: DesignReference
+  declare measurementProfileId?: string | null
+  declare snapshotLabel?: string | null
+  declare snapshotValues?: Record<string, number> | null
+  declare snapshotCompleteness: number
+  declare fabricHandling: string
+  declare budgetKind: string
+  declare budgetAmount?: number | null
+  declare desiredDeliveryDate?: Date | string | null
+  declare notes?: string | null
+  declare status: DirectSewRequestStatus
+  declare providerRepliedAt?: Date | null
+  declare providerReplyMessage?: string | null
+  declare orderId?: string | null
+  declare createdAt: Date
+  declare updatedAt: Date
 
-    protected static columns = {
-        clientId: 'client_id',
-        providerId: 'provider_id',
-        designReference: 'design_reference',
-        measurementProfileId: 'measurement_profile_id',
-        snapshotLabel: 'snapshot_label',
-        snapshotValues: 'snapshot_values',
-        snapshotCompleteness: 'snapshot_completeness',
-        fabricHandling: 'fabric_handling',
-        budgetKind: 'budget_kind',
-        budgetAmount: 'budget_amount',
-        desiredDeliveryDate: 'desired_delivery_date',
-        providerRepliedAt: 'provider_replied_at',
-        providerReplyMessage: 'provider_reply_message',
-        orderId: 'order_id',
-    }
+  protected static columns = {
+    clientId: 'client_id',
+    providerId: 'provider_id',
+    designReference: 'design_reference',
+    measurementProfileId: 'measurement_profile_id',
+    snapshotLabel: 'snapshot_label',
+    snapshotValues: 'snapshot_values',
+    snapshotCompleteness: 'snapshot_completeness',
+    fabricHandling: 'fabric_handling',
+    budgetKind: 'budget_kind',
+    budgetAmount: 'budget_amount',
+    desiredDeliveryDate: 'desired_delivery_date',
+    providerRepliedAt: 'provider_replied_at',
+    providerReplyMessage: 'provider_reply_message',
+    orderId: 'order_id',
+  }
 
-    protected override casts: CastMap = {
-        designReference: 'json',
-        snapshotValues: 'json',
-        budgetAmount: MoneyCast,
-    }
+  protected override casts: CastMap = {
+    designReference: 'json',
+    snapshotValues: 'json',
+    budgetAmount: MoneyCast,
+  }
 
-    protected static boot () {
-        callTraitMethods(DirectSewRequest, 'boot')
-    }
+  protected static boot() {
+    callTraitMethods(DirectSewRequest, 'boot')
+  }
 
-    client () {
-        return this.belongsTo(User, 'clientId', 'id')
-    }
+  client() {
+    return this.belongsTo(User, 'clientId', 'id')
+  }
 
-    provider () {
-        return this.belongsTo(User, 'providerId', 'id')
-    }
+  provider() {
+    return this.belongsTo(User, 'providerId', 'id')
+  }
 
-    measurementProfile () {
-        return this.belongsTo(Measurement, 'measurementProfileId', 'id')
-    }
+  measurementProfile() {
+    return this.belongsTo(Measurement, 'measurementProfileId', 'id')
+  }
 }

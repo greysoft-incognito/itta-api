@@ -6,7 +6,7 @@ import { trait } from '@arkstack/common/utils'
 import type { ProductReview } from '../models/ProductReview'
 
 const productReviewModel = (): typeof ProductReview | undefined =>
-    getRegisteredModels().find(model => model.name === 'ProductReview') as never
+  getRegisteredModels().find((model) => model.name === 'ProductReview') as never
 
 /**
  * Reviewable
@@ -19,22 +19,25 @@ const productReviewModel = (): typeof ProductReview | undefined =>
  * ProductReview is resolved from the model registry (not a top-level import) so
  * the trait forms no import cycle with the models that use it.
  */
-export const Reviewable = trait((Base: typeof Model) => class Reviewable extends Base {
-    public reviews (): MorphManyRelation<this, ProductReview> {
+export const Reviewable = trait(
+  (Base: typeof Model) =>
+    class Reviewable extends Base {
+      public reviews(): MorphManyRelation<this, ProductReview> {
         return this.morphMany(productReviewModel()!, 'reviewable', 'reviewableId', 'reviewableType')
-    }
+      }
 
-    protected static override boot (): void {
+      protected static override boot(): void {
         this.addGlobalScope('review-stats', (query) => {
-            // Skip until ProductReview is registered (e.g. early in seeding); the
-            // aggregates are read-only, so nothing depends on them being present.
-            if (!productReviewModel()) return
+          // Skip until ProductReview is registered (e.g. early in seeding); the
+          // aggregates are read-only, so nothing depends on them being present.
+          if (!productReviewModel()) return
 
-            query.withCount('reviews as reviewCount')
-            query.withAvg('reviews as rating', 'rating')
+          query.withCount('reviews as reviewCount')
+          query.withAvg('reviews as rating', 'rating')
         })
 
         // rating/reviewCount are query-computed, not columns — never persist them.
         this.saving((model: Model) => stripComputedAttributes(model, ['rating', 'reviewCount']))
-    }
-})
+      }
+    },
+)

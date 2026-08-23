@@ -2,9 +2,9 @@ import AdminAuditLogResource from './AdminAuditLogResource'
 import { ResourceCollection } from 'resora'
 
 export default class AdminAuditLogCollection extends ResourceCollection {
-    collects = AdminAuditLogResource
+  collects = AdminAuditLogResource
 
-    data () {
-        return this.toObject()
-    }
+  data() {
+    return this.toObject()
+  }
 }

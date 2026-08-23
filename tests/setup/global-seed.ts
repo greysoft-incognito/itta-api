@@ -8,8 +8,8 @@ import { app } from 'src/core/bootstrap'
  * which otherwise caused FK violations) and the seeded data is reliably present for
  * the suites that read it. Idempotent: skipped when the fixed demo account exists.
  */
-export async function setup (): Promise<void> {
-    void app
-    const alreadySeeded = await User.query().where({ email: 'tailor@itta.demo.ng' }).first()
-    if (!alreadySeeded) await new IttaDemoSeeder().run()
+export async function setup(): Promise<void> {
+  void app
+  const alreadySeeded = await User.query().where({ email: 'tailor@itta.demo.ng' }).first()
+  if (!alreadySeeded) await new IttaDemoSeeder().run()
 }

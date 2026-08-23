@@ -11,9 +11,9 @@ import { applyEvent } from './engine'
  * the domain write commits; a failure here must never roll back the domain
  * action, so wrap calls in try/catch.
  */
-export async function awardGamification (userId: string, event: GamificationEvent): Promise<void> {
-    const user = await User.query().find(userId)
-    if (!user) return
+export async function awardGamification(userId: string, event: GamificationEvent): Promise<void> {
+  const user = await User.query().find(userId)
+  if (!user) return
 
-    await mutateProfile(userId, gamificationRole(user.role), current => applyEvent(current, event))
+  await mutateProfile(userId, gamificationRole(user.role), (current) => applyEvent(current, event))
 }
