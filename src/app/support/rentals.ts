@@ -87,6 +87,9 @@ export interface BookInput {
    * owed is known from the moment the renter agreed to it.
    */
   deliveryFee?: number | null
+  /** The address both runs use, and its snapshot at booking. */
+  deliveryAddressId?: string | null
+  deliveryAddress?: Record<string, unknown> | null
 }
 
 /**
@@ -138,6 +141,8 @@ export async function bookRental(clientId: string, input: BookInput): Promise<Re
       rentalFee,
       deposit,
       deliveryFee: deliveryFee || null,
+      deliveryAddressId: input.deliveryAddressId ?? null,
+      deliveryAddress: input.deliveryAddress ?? null,
       total: rentalFee + deposit + upfrontDelivery,
       currency: 'NGN',
       status: 'pending_payment',

@@ -77,6 +77,12 @@ export class Rental extends Model {
    * is refundable and this never is.
    */
   declare deliveryFee?: number | null
+  /**
+   * Where both runs deliver to, snapshotted at booking — people move, and the
+   * runs must use what the renter agreed to.
+   */
+  declare deliveryAddressId?: string | null
+  declare deliveryAddress?: Record<string, unknown> | null
   declare createdAt: Date
   declare updatedAt: Date
 
@@ -98,6 +104,8 @@ export class Rental extends Model {
     damageDispute: 'damage_dispute',
     disputeId: 'dispute_id',
     deliveryFee: 'delivery_fee',
+    deliveryAddressId: 'delivery_address_id',
+    deliveryAddress: 'delivery_address',
   }
 
   protected override casts: CastMap = {
@@ -106,6 +114,7 @@ export class Rental extends Model {
     deposit: MoneyCast,
     total: MoneyCast,
     itemSnapshot: 'json',
+    deliveryAddress: 'json',
     damageClaim: 'json',
     damageDispute: 'json',
   }

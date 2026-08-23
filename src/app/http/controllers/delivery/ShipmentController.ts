@@ -3,6 +3,7 @@ import { MILESTONE_STAGES, stageIndex } from 'src/app/support/orders'
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Job } from '@app/models/Job'
+import { Rental } from '@app/models/Rental'
 import { OrderMilestone } from '@app/models/OrderMilestone'
 import { RequestException } from '@arkstack/common'
 import { Shipment } from '@app/models/Shipment'
@@ -151,6 +152,28 @@ export default class ShipmentController extends BaseController {
   async forOrder(job: Job) {
     const shipments = await Shipment.query()
       .where({ orderId: job.id })
+      .with(['events', 'fashionId'])
+      .orderBy([{ createdAt: 'asc' }, { id: 'asc' }])
+      .get()
+
+    for (const shipment of shipments.all()) await this.assertVisible(shipment)
+
+    return new ShipmentCollection(shipments).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /**
+   * GET /me/rentals/:rental/shipments — the two runs of a rental round trip.
+   *
+   * @param rental
+   */
+  @Bind()
+  async forRental(rental: Rental) {
+    const shipments = await Shipment.query()
+      .where({ rentalId: rental.id })
       .with(['events', 'fashionId'])
       .orderBy([{ createdAt: 'asc' }, { id: 'asc' }])
       .get()

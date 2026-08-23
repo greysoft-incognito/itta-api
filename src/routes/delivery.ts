@@ -40,6 +40,7 @@ Router.middleware([auth, requireRider], () => {
 Router.middleware([auth], () => {
   Router.get('/me/shipments', [ShipmentController, 'index'])
   Router.get('/orders/:job/shipments', [ShipmentController, 'forOrder'])
+  Router.get('/me/rentals/:rental/shipments', [ShipmentController, 'forRental'])
   Router.post('/shipments/:shipment/request-pickup', [ShipmentController, 'requestPickup'])
   Router.patch('/shipments/:shipment/cancel', [ShipmentController, 'cancel'])
   Router.get('/shipments/:shipment', [ShipmentController, 'show'])

@@ -1,4 +1,5 @@
 import { initializeTransaction } from './paystack'
+import { createRentalOutShipment } from './create-shipment'
 import { randomUUID } from 'node:crypto'
 
 import { Rental } from '@app/models/Rental'
@@ -58,6 +59,10 @@ export async function applyRentalPayment(reference: string): Promise<Rental | nu
   if (rental.status !== 'pending_payment') return rental
 
   await rental.fill({ status: 'confirmed' }).save()
+
+  // §8.z: the outbound run exists once the booking is paid — as a DRAFT. The
+  // owner offers it when the piece is actually ready to leave.
+  await createRentalOutShipment(rental)
 
   const itemName = (rental.itemSnapshot as { name?: string } | null)?.name ?? 'your rental'
   await notify({

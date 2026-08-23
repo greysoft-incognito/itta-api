@@ -1,6 +1,10 @@
 import { acceptDamageClaim, bookRental, openDamageDispute, transition } from '@app/support/rentals'
 
+import { Address } from '@app/models/Address'
+import AddressResource from 'src/app/http/resources/AddressResource'
 import { BaseController } from '@controllers/BaseController'
+import { createRentalReturnShipment } from 'src/app/support/create-shipment'
+import { pricingForCity, quoteDelivery } from 'src/app/support/delivery-pricing'
 import { Rental } from '@app/models/Rental'
 import RentalCollection from '../../resources/RentalCollection'
 import RentalResource from '../../resources/RentalResource'
@@ -23,7 +27,12 @@ export default class RentalBookingController extends BaseController {
       endDate: ['required', 'string'],
       termsVersion: ['nullable', 'string'],
       termsAcceptedAt: ['nullable', 'string'],
+      deliveryAddressId: ['nullable', 'string'],
     })
+
+    const delivery = await this.quoteRoundTrip(
+      data.deliveryAddressId ? String(data.deliveryAddressId) : null,
+    )
 
     const rental = await bookRental(this.userId(), {
       itemId: String(data.itemId),
@@ -31,6 +40,9 @@ export default class RentalBookingController extends BaseController {
       endDate: String(data.endDate),
       termsVersion: data.termsVersion ? String(data.termsVersion) : undefined,
       termsAcceptedAt: data.termsAcceptedAt ? String(data.termsAcceptedAt) : undefined,
+      deliveryFee: delivery.fee,
+      deliveryAddressId: delivery.addressId,
+      deliveryAddress: delivery.snapshot,
     })
 
     return new RentalResource(rental)
@@ -84,7 +96,13 @@ export default class RentalBookingController extends BaseController {
     if (rental.status !== 'confirmed')
       throw new RequestException('Only a confirmed booking can be collected', 422)
 
-    return new RentalResource(await transition(rental, 'collected')).additional({
+    const collected = await transition(rental, 'collected')
+
+    // §8.z: the return run exists once the renter actually holds the piece. It
+    // stays a draft until they offer it at the end of the hire.
+    await createRentalReturnShipment(collected)
+
+    return new RentalResource(collected).additional({
       status: 'success',
       message: 'Marked as collected',
       code: 200,
@@ -160,5 +178,26 @@ export default class RentalBookingController extends BaseController {
 
   private userId(): string {
     return this.ctx.req.user!.id
+  }
+
+  /**
+   * Quote the rental round trip — BOTH runs as one figure, which is what the
+   * renter is charged (see `config/charge.ts`). No address means no delivery: a
+   * renter may be collecting in person, so booking must not require one.
+   */
+  private async quoteRoundTrip(addressId: string | null) {
+    if (!addressId) return { addressId: null, snapshot: null, fee: null }
+
+    const address = await Address.query().where({ id: addressId, userId: this.userId() }).first()
+    if (!address) throw new RequestException('Delivery address not found', 422)
+
+    const card = await pricingForCity(address.city)
+    const quote = quoteDelivery({ leg: 'rental-out', zone: 'cross-town', roundTrip: true }, card)
+
+    return {
+      addressId: address.id,
+      snapshot: new AddressResource(address).data() as Record<string, unknown>,
+      fee: quote.shippingFee,
+    }
   }
 }

@@ -3,6 +3,7 @@ import { pricingForCity, quoteDelivery } from './delivery-pricing'
 
 import { ClientProfile } from '@app/models/ClientProfile'
 import { Job } from '@app/models/Job'
+import { Rental } from '@app/models/Rental'
 import { ShipmentEvent } from '@app/models/ShipmentEvent'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
@@ -133,4 +134,73 @@ export async function createGarmentShipment(order: Job): Promise<Shipment | null
     .save()
 
   return openTrail(shipment)
+}
+
+/**
+ * The two rental legs: owner → renter on the way out, renter → owner on the way
+ * back. They are one round trip to the renter — a single quote, a single charge
+ * (`config/charge.ts`) — so the stored `deliveryFee` is split evenly across the
+ * two runs rather than charged twice.
+ *
+ * Both are created as DRAFTs. The `rental-out` draft is offered by the owner
+ * when the piece is ready; the `rental-return` draft waits for the renter to
+ * offer it at the end of the hire.
+ *
+ * NOTE (deviation from §8.z): the spec triggers `rental-return` on "rental end
+ * date reached", which needs a scheduled sweep. Creating the draft when the
+ * renter takes possession reaches the same place without one — a draft is inert
+ * until someone requests a pickup, and the renter cannot return an item they
+ * have not collected. Swap to a sweep if the end date should also auto-OFFER it.
+ */
+async function createRentalLeg(
+  rental: Rental,
+  leg: 'rental-out' | 'rental-return',
+): Promise<Shipment | null> {
+  const existing = await existingShipment(leg, { rentalId: rental.id })
+  if (existing) return existing
+
+  const owner = await User.query().find(rental.sellerId)
+  const renter = await User.query().find(rental.clientId)
+
+  const address = (rental.deliveryAddress ?? null) as Record<string, unknown> | null
+  const city = (address?.city as string) ?? null
+  const item = (rental.itemSnapshot as { name?: string } | null)?.name ?? 'Rental item'
+
+  // One round-trip quote covers both runs, so each carries half of it.
+  const card = await pricingForCity(city)
+  const quoted = quoteDelivery({ leg, zone: 'cross-town' }, card)
+  const perRun = rental.deliveryFee ? Math.round(Number(rental.deliveryFee) / 2) : null
+  const { riderFee, platformFee } = splitLockedFee(perRun, quoted)
+
+  const ownerParty = partyFrom('seller', owner, null)
+  const renterParty = partyFrom('client', renter, address)
+
+  const shipment = await new Shipment()
+    .fill({
+      leg,
+      provider: 'itta-rider',
+      status: 'draft',
+      rentalId: rental.id,
+      itemSummary: item,
+      // The direction is the only thing that differs between the two runs.
+      pickup: leg === 'rental-out' ? ownerParty : renterParty,
+      dropoff: leg === 'rental-out' ? renterParty : ownerParty,
+      riderFee,
+      platformFee,
+      city: city ? String(city).toLowerCase() : null,
+      dueBy: leg === 'rental-out' ? rental.startDate : rental.endDate,
+    })
+    .save()
+
+  return openTrail(shipment)
+}
+
+/** The outbound run, created once the booking is paid. */
+export async function createRentalOutShipment(rental: Rental): Promise<Shipment | null> {
+  return createRentalLeg(rental, 'rental-out')
+}
+
+/** The return run, created once the renter has the piece. */
+export async function createRentalReturnShipment(rental: Rental): Promise<Shipment | null> {
+  return createRentalLeg(rental, 'rental-return')
 }
