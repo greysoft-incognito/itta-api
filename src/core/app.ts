@@ -4,6 +4,7 @@ import { ExpressDriver } from '@arkstack/driver-express'
 import { Arkstack, ArkstackRouterContract, ArkstackRouteListOptions } from '@arkstack/contract'
 import { type Express, type Handler } from 'express'
 import middlewareConfig from 'src/config/middleware'
+import { invalidIdToNotFound } from './invalid-id'
 
 export default class Application extends Arkstack<Express, unknown, Handler> {
   /**
@@ -62,6 +63,11 @@ export default class Application extends Arkstack<Express, unknown, Handler> {
 
     // Bind the router
     await this.driver.bindRouter(this.app)
+
+    // §8.ac: a non-uuid id is a 404, not a 500. This has to sit between the
+    // router and the framework's handler — `after` middleware is applied
+    // before the routes are bound, so an error handler there never fires.
+    this.app.use(invalidIdToNotFound)
 
     // Error Handler
     await this.driver.registerErrorHandler?.(this.app)
