@@ -105,11 +105,12 @@ export default class MeasurementController extends BaseController {
     // The `category` is presentational — we flatten every group's `values`
     // and validate per zone. Legacy shapes ({ values } and { zone, value })
     // are still accepted so older clients keep working.
-    await this.validate({
+    const data = await this.validate({
       measurements: ['nullable', 'array'],
       values: ['nullable'],
       zone: ['nullable', 'string'],
       value: ['nullable', 'numeric'],
+      estimated: ['nullable', 'array'],
     })
     const updates = sanitizeZoneValues(this.collectZoneValues())
 
@@ -124,7 +125,23 @@ export default class MeasurementController extends BaseController {
       if (error) throw new RequestException(error, 422)
     }
 
-    await measurement.fill({ values: { ...(measurement.values ?? {}), ...updates } }).save()
+    // §8.n: provenance for the zones in THIS write. A zone named in `estimated`
+    // came from the photo estimator; a zone written without that flag was
+    // measured, so it drops out of the set. Zones untouched by this write keep
+    // whatever they had — merge the values, replace only what was restated.
+    const written = Object.keys(updates)
+    const estimated = Array.isArray(data.estimated) ? data.estimated.map(String) : []
+    const retained = ((measurement.estimatedZones ?? []) as string[]).filter(
+      (zone) => !written.includes(zone),
+    )
+    const nextEstimated = [...new Set([...retained, ...estimated.filter((zone) => written.includes(zone))])]
+
+    await measurement
+      .fill({
+        values: { ...(measurement.values ?? {}), ...updates },
+        estimatedZones: nextEstimated,
+      })
+      .save()
 
     return this.respond(measurement, 'Measurements updated')
   }

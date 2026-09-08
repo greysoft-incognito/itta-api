@@ -23,6 +23,10 @@ export default class MeasurementResource extends Resource {
       values,
       unitPreference: this.unitPreference ?? 'cm',
       completeness: completenessOf(values),
+      // §8.n: which of these numbers came from the photo estimator rather than
+      // a tape. The client sees it on their own profile; §8.aa forwards it to
+      // the tailor, who is the one cutting cloth against it.
+      estimatedZones: (this.estimatedZones ?? []) as string[],
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

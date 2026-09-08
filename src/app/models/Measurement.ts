@@ -11,6 +11,8 @@ export class Measurement extends Model {
   declare unitPreference: 'cm' | 'in'
   declare code?: string
   declare photoUrl?: string
+  /** Zone keys whose value came from the photo estimator, not a tape (§8.n). */
+  declare estimatedZones?: string[] | null
   declare createdAt: Date
   declare updatedAt: Date
   protected static override table = 'measurements'
@@ -19,10 +21,12 @@ export class Measurement extends Model {
     userId: 'user_id',
     isDefault: 'is_default',
     unitPreference: 'unit_preference',
+    estimatedZones: 'estimated_zones',
   }
 
   protected override casts: CastMap = {
     values: 'json',
+    estimatedZones: 'json',
     isDefault: 'boolean',
   }
 }

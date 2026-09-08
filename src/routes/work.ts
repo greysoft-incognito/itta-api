@@ -3,6 +3,7 @@ import DashboardController from 'src/app/http/controllers/users/DashboardControl
 import DisputeController from 'src/app/http/controllers/work/DisputeController'
 import ExtensionController from 'src/app/http/controllers/work/ExtensionController'
 import MaintenanceController from 'src/app/http/controllers/system/MaintenanceController'
+import MeasurementReleaseController from 'src/app/http/controllers/work/MeasurementReleaseController'
 import OrderController from 'src/app/http/controllers/work/OrderController'
 import ReviewController from 'src/app/http/controllers/social/ReviewController'
 import { Router } from '@arkstack/driver-express'
@@ -52,6 +53,9 @@ Router.middleware([auth], () => {
   Router.patch('/orders/:job/extensions/:extension/withdraw', [ExtensionController, 'withdraw'])
   Router.post('/orders/:job/reviews', [ReviewController, 'create'])
   Router.patch('/orders/:job/cancel', [OrderController, 'cancel'])
+  // §8.aa: the tailor on this order reads the body they are sewing for.
+  // Precedes `/orders/:job` so it is not captured as an order id.
+  Router.get('/orders/:job/measurements', [MeasurementReleaseController, 'forOrder'])
   Router.get('/orders/:job/dispute', [DisputeController, 'forOrder'])
   Router.post('/orders/:job/dispute', [DisputeController, 'open'])
   Router.post('/disputes/:dispute/messages', [DisputeController, 'postMessage'])

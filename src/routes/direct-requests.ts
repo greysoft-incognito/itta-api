@@ -1,3 +1,4 @@
+import MeasurementReleaseController from 'src/app/http/controllers/work/MeasurementReleaseController'
 import TailorInboxController from 'src/app/http/controllers/work/TailorInboxController'
 import DirectSewRequestController from 'src/app/http/controllers/work/DirectSewRequestController'
 import { Router } from '@arkstack/driver-express'
@@ -21,5 +22,11 @@ Router.middleware(tailor, () => {
   Router.patch('/tailor/inbox/:directSewRequest/accept', [TailorInboxController, 'accept'])
   Router.patch('/tailor/inbox/:directSewRequest/decline', [TailorInboxController, 'decline'])
   Router.patch('/tailor/inbox/:directSewRequest/reply', [TailorInboxController, 'reply'])
+  // §8.aa: coverage only, no values — enough to judge feasibility before
+  // committing, without releasing the profile to a tailor who may decline.
+  Router.get('/tailor/inbox/:directSewRequest/measurements/summary', [
+    MeasurementReleaseController,
+    'summaryForRequest',
+  ])
   Router.get('/tailor/inbox/:directSewRequest', [TailorInboxController, 'show'])
 })

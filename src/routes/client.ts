@@ -1,5 +1,6 @@
 import ClientProfileController from 'src/app/http/controllers/social/ClientProfileController'
 import MeasurementController from 'src/app/http/controllers/users/MeasurementController'
+import MeasurementReleaseController from 'src/app/http/controllers/work/MeasurementReleaseController'
 import { Router } from '@arkstack/driver-express'
 import { auth } from 'src/app/http/middlewares/auth'
 import { optionalAuth } from 'src/app/http/middlewares/optionalAuth'
@@ -13,6 +14,9 @@ Router.apiResource('/clients', ClientProfileController, {
 })
 
 Router.middleware(client, () => {
+  // §8.aa: the bounded audience the promise implies, made inspectable. Static
+  // path, so it precedes the `/measurements/:measurement` apiResource routes.
+  Router.get('/me/measurements/access', [MeasurementReleaseController, 'holders'])
   Router.patch('/measurements/:measurement/zones', [MeasurementController, 'setZones'])
   Router.patch('/measurements/:measurement/default', [MeasurementController, 'setDefault'])
 })
