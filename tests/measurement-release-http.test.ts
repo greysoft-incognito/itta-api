@@ -65,7 +65,7 @@ async function scenario(status: 'active' | 'completed' = 'active') {
       isDefault: true,
       unitPreference: 'cm',
       values: { neck: 38, waist: 82, sleeve: 60 },
-      estimatedZones: ['waist'],
+      estimatedZones: { waist: 'low' },
     })
     .save()
   measurementIds.push(measurement.id)
@@ -108,8 +108,10 @@ describe('§8.aa measurement release', () => {
     expect(body.missingZones.length).toBeGreaterThan(0)
     expect(body.missingZones.some((zone: { key: string }) => zone.key === 'hip')).toBe(true)
 
-    // And which numbers were estimated rather than measured.
+    // And which numbers were estimated rather than measured — with how much
+    // the estimator trusted them, which is the part a tailor acts on.
     expect(body.estimatedZones).toEqual(['waist'])
+    expect(body.estimatedConfidence).toEqual({ waist: 'low' })
   })
 
   it('prefers the immutable snapshot when the order came from a direct request', async () => {
@@ -202,5 +204,72 @@ describe('§8.aa measurement release', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.data.holders).toHaveLength(0)
+  })
+
+  it('gives a tailor coverage but no values before they accept', async () => {
+    const { client, tailor, order, measurement } = await scenario()
+
+    const request = await new DirectSewRequest()
+      .fill({
+        clientId: client.model.id,
+        providerId: tailor.model.id,
+        designReference: { description: 'Kaftan' },
+        measurementProfileId: measurement.id,
+        snapshotLabel: 'Everyday',
+        snapshotValues: { neck: 38, waist: 82, sleeve: 60 },
+        snapshotCompleteness: 12,
+        fabricHandling: 'client-supplies',
+        budgetKind: 'fixed',
+        status: 'pending',
+        orderId: order.id,
+      })
+      .save()
+    requestIds.push(request.id)
+
+    const res = await apiRequest(app)
+      .get(`/api/tailor/inbox/${request.id}/measurements/summary`)
+      .auth(tailor.token)
+
+    expect(res.status, res.text).toBe(200)
+    const body = res.body.data
+
+    // Coverage per region is enough to judge feasibility...
+    const torso = body.coverage.find((row: { category: string }) => row.category === 'torso')
+    expect(torso.populated).toBe(2)
+    expect(torso.total).toBe(10)
+    expect(body.complete).toBe(false)
+    expect(body.estimatedCount).toBe(1)
+
+    // ...but not a single measurement leaves the client's hands before accept.
+    expect(JSON.stringify(body)).not.toContain('82')
+    expect(body.values).toBeUndefined()
+    expect(body.zones).toBeUndefined()
+  })
+
+  it('refuses the request summary to a tailor it was not sent to', async () => {
+    const { client, tailor, order, measurement } = await scenario()
+    const stranger = await makeUser('tailor')
+
+    const request = await new DirectSewRequest()
+      .fill({
+        clientId: client.model.id,
+        providerId: tailor.model.id,
+        designReference: { description: 'Kaftan' },
+        measurementProfileId: measurement.id,
+        snapshotValues: { neck: 38 },
+        snapshotCompleteness: 4,
+        fabricHandling: 'client-supplies',
+        budgetKind: 'fixed',
+        status: 'pending',
+        orderId: order.id,
+      })
+      .save()
+    requestIds.push(request.id)
+
+    const res = await apiRequest(app)
+      .get(`/api/tailor/inbox/${request.id}/measurements/summary`)
+      .auth(stranger.token)
+
+    expect(res.status).toBe(403)
   })
 })

@@ -59,6 +59,12 @@ export interface ReleasedMeasurements {
   missingZones: MissingZone[]
   /** Zones whose number came from the photo estimator rather than a tape. */
   estimatedZones: string[]
+  /**
+   * How much the estimator trusted each of those numbers. A `low` reading is a
+   * materially stronger warning than `high` to someone about to cut cloth, so
+   * it is passed through rather than flattened away.
+   */
+  estimatedConfidence: Record<string, 'high' | 'low'>
 }
 
 /** A coarse view for a tailor still deciding whether to take the work. */
@@ -140,12 +146,14 @@ export function summarize(
   }
 }
 
-/** Zone keys flagged as estimated, filtered to zones that actually carry a value. */
+/** Estimated zones, filtered to those that actually carry a value. */
 function estimatedIn(
   values: Record<string, number>,
-  estimated: string[] | null | undefined,
-): string[] {
-  return (estimated ?? []).filter((key) => isPopulated(values, key))
+  estimated: Record<string, 'high' | 'low'> | null | undefined,
+): Record<string, 'high' | 'low'> {
+  return Object.fromEntries(
+    Object.entries(estimated ?? {}).filter(([key]) => isPopulated(values, key)),
+  )
 }
 
 /**
@@ -177,7 +185,8 @@ export async function measurementsForOrder(order: Job): Promise<ReleasedMeasurem
       capturedAt: request.createdAt ? new Date(request.createdAt).toISOString() : null,
       zones: groupZoneValues(values),
       missingZones: missingZonesIn(values),
-      estimatedZones: estimatedIn(values, profile?.estimatedZones),
+      estimatedZones: Object.keys(estimatedIn(values, profile?.estimatedZones)),
+      estimatedConfidence: estimatedIn(values, profile?.estimatedZones),
     }
   }
 
@@ -194,7 +203,8 @@ export async function measurementsForOrder(order: Job): Promise<ReleasedMeasurem
     capturedAt: profile.updatedAt ? new Date(profile.updatedAt).toISOString() : null,
     zones: groupZoneValues(values),
     missingZones: missingZonesIn(values),
-    estimatedZones: estimatedIn(values, profile.estimatedZones),
+    estimatedZones: Object.keys(estimatedIn(values, profile.estimatedZones)),
+    estimatedConfidence: estimatedIn(values, profile.estimatedZones),
   }
 }
 

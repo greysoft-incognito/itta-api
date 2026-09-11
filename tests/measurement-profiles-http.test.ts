@@ -120,4 +120,51 @@ describe('Measurement profiles HTTP', () => {
     const forbidden = await apiRequest(app).get(`/api/measurements/${id}`).auth(intruder)
     expect(forbidden.status).toBe(403)
   })
+
+  it('records per-zone provenance and replaces it only where restated (§8.n)', async () => {
+    const { token } = await client()
+    const created = await apiRequest(app).post('/api/measurements').auth(token).send({ label: 'Scan' })
+    const id = created.body.data.id
+
+    // The scan flow sends a confidence map alongside the values.
+    const scanned = await apiRequest(app)
+      .patch(`/api/measurements/${id}/zones`)
+      .auth(token)
+      .send({
+        measurements: [{ category: 'torso', values: { bust: 92, waist: 74 } }],
+        estimated: { bust: 'high', waist: 'low' },
+      })
+
+    expect(scanned.status, scanned.text).toBe(200)
+    expect(scanned.body.data.estimated).toEqual({ bust: 'high', waist: 'low' })
+    expect(scanned.body.data.estimatedZones.sort()).toEqual(['bust', 'waist'])
+
+    // Restating a zone WITHOUT the flag means the user measured it — the
+    // estimate marker drops, and the zone this write never mentioned keeps its.
+    const confirmed = await apiRequest(app)
+      .patch(`/api/measurements/${id}/zones`)
+      .auth(token)
+      .send({ measurements: [{ category: 'torso', values: { bust: 93 } }] })
+
+    expect(confirmed.status).toBe(200)
+    expect(confirmed.body.data.estimated).toEqual({ waist: 'low' })
+    expect(confirmed.body.data.values.bust).toBe(93)
+  })
+
+  it('accepts a bare zone-key list as low confidence, for older clients', async () => {
+    const { token } = await client()
+    const created = await apiRequest(app).post('/api/measurements').auth(token).send({ label: 'Old' })
+    const id = created.body.data.id
+
+    const res = await apiRequest(app)
+      .patch(`/api/measurements/${id}/zones`)
+      .auth(token)
+      .send({
+        measurements: [{ category: 'torso', values: { hip: 96 } }],
+        estimated: ['hip'],
+      })
+
+    expect(res.status, res.text).toBe(200)
+    expect(res.body.data.estimated).toEqual({ hip: 'low' })
+  })
 })

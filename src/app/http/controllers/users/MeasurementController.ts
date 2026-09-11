@@ -20,6 +20,26 @@ import { assertOwner } from 'src/app/http/authorization'
  * against documented ranges and stored in centimetres. Backs the frontend
  * `measurementsApi`.
  */
+/**
+ * Accept either the scan flow's `{ zone: 'high' | 'low' }` map or a bare list of
+ * zone keys, and return the map form. An unrecognised confidence — or a key
+ * list — is read as `low`: the cautious reading is the safe one when the value
+ * is about to be cut against.
+ */
+function normaliseEstimated(input: unknown): Record<string, 'high' | 'low'> {
+  if (Array.isArray(input)) {
+    return Object.fromEntries(input.map((zone) => [String(zone), 'low' as const]))
+  }
+  if (!input || typeof input !== 'object') return {}
+
+  return Object.fromEntries(
+    Object.entries(input as Record<string, unknown>).map(([zone, level]) => [
+      zone,
+      level === 'high' ? ('high' as const) : ('low' as const),
+    ]),
+  )
+}
+
 export default class MeasurementController extends BaseController {
   /** List the authenticated client's profiles, default first. */
   async index() {
@@ -110,7 +130,7 @@ export default class MeasurementController extends BaseController {
       values: ['nullable'],
       zone: ['nullable', 'string'],
       value: ['nullable', 'numeric'],
-      estimated: ['nullable', 'array'],
+      estimated: ['nullable'],
     })
     const updates = sanitizeZoneValues(this.collectZoneValues())
 
@@ -125,21 +145,17 @@ export default class MeasurementController extends BaseController {
       if (error) throw new RequestException(error, 422)
     }
 
-    // §8.n: provenance for the zones in THIS write. A zone named in `estimated`
-    // came from the photo estimator; a zone written without that flag was
-    // measured, so it drops out of the set. Zones untouched by this write keep
-    // whatever they had — merge the values, replace only what was restated.
     const written = Object.keys(updates)
-    const estimated = Array.isArray(data.estimated) ? data.estimated.map(String) : []
-    const retained = ((measurement.estimatedZones ?? []) as string[]).filter(
-      (zone) => !written.includes(zone),
+    const submitted = normaliseEstimated(data.estimated)
+    const carried = Object.entries(measurement.estimatedZones ?? {}).filter(
+      ([zone]) => !written.includes(zone),
     )
-    const nextEstimated = [...new Set([...retained, ...estimated.filter((zone) => written.includes(zone))])]
+    const restated = Object.entries(submitted).filter(([zone]) => written.includes(zone))
 
     await measurement
       .fill({
         values: { ...(measurement.values ?? {}), ...updates },
-        estimatedZones: nextEstimated,
+        estimatedZones: Object.fromEntries([...carried, ...restated]),
       })
       .save()
 

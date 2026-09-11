@@ -60,6 +60,7 @@ export default class MeasurementReleaseController extends BaseController {
         zones: [],
         missingZones: [],
         estimatedZones: [],
+        estimatedConfidence: {},
       },
       released ? 'OK' : 'This client has not saved any measurements yet',
     )
@@ -90,7 +91,7 @@ export default class MeasurementReleaseController extends BaseController {
         directSewRequest.snapshotLabel ?? null,
         values,
         (profile?.unitPreference as 'cm' | 'in') ?? 'cm',
-        (profile?.estimatedZones ?? []) as string[],
+        Object.keys(profile?.estimatedZones ?? {}),
       ),
     )
   }

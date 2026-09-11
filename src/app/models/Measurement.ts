@@ -11,8 +11,13 @@ export class Measurement extends Model {
   declare unitPreference: 'cm' | 'in'
   declare code?: string
   declare photoUrl?: string
-  /** Zone keys whose value came from the photo estimator, not a tape (§8.n). */
-  declare estimatedZones?: string[] | null
+  /**
+   * Per-zone provenance (§8.n): zone key → estimator confidence. A zone absent
+   * from this map was measured with a tape. Stored as a map rather than a key
+   * list because the frontend's scan flow already distinguishes a confident
+   * estimate from a shaky one, and a tailor cutting cloth should see which.
+   */
+  declare estimatedZones?: Record<string, 'high' | 'low'> | null
   declare createdAt: Date
   declare updatedAt: Date
   protected static override table = 'measurements'
