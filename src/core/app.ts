@@ -5,6 +5,7 @@ import { Arkstack, ArkstackRouterContract, ArkstackRouteListOptions } from '@ark
 import { type Express, type Handler } from 'express'
 import middlewareConfig from 'src/config/middleware'
 import { invalidIdToNotFound } from './invalid-id'
+import { mirrorRouteBinding } from './route-binding'
 
 export default class Application extends Arkstack<Express, unknown, Handler> {
   /**
@@ -60,6 +61,11 @@ export default class Application extends Arkstack<Express, unknown, Handler> {
 
     // Apply all middleware
     await this.driver.applyMiddleware(this.app, middlewareConfig(this.app) as any)
+
+    // Restore @Bind() model binding on the router that actually serves
+    // requests. Must run here: the resolvers register asynchronously after the
+    // setup imports, so doing it at module load copies an empty set.
+    mirrorRouteBinding()
 
     // Bind the router
     await this.driver.bindRouter(this.app)
