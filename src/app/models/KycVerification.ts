@@ -21,7 +21,6 @@ const REUSABLE_STATUSES: KycVerificationStatus[] = [
 const OPEN_STATUSES: KycVerificationStatus[] = ['not_started', 'in_progress']
 const SUBMITTED_STATUSES: KycVerificationStatus[] = ['approved', 'declined', 'in_review']
 const DECIDED_STATUSES: KycVerificationStatus[] = ['approved', 'declined']
-/** Provider statuses meaning the capture is done and a decision is being made. */
 const AWAITING_DECISION_STATUSES = ['processing', 'liveness_submitted']
 
 type ProviderSessionAttributesInput = {
