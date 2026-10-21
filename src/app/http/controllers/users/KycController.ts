@@ -67,6 +67,11 @@ export default class KycController extends BaseController {
       refresh: ['nullable', 'boolean'],
     })
     const step = form.step as KycVerificationStep
+
+    if (step === 'address' && (await this.personKycView(await this.profile())).tier < 1) {
+      throw new RequestException('Verify your identity before your address.', 422)
+    }
+
     const provider = this.providerForStep(step)
     const callback = this.callbackUrl(step)
 

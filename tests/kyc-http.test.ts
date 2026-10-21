@@ -141,13 +141,19 @@ describe('KYC HTTP (provider sessions)', () => {
     expect(again.body.data.sessionId).toBe(first.body.data.sessionId)
   })
 
-  it('does not grant Tier 2 when address is verified before identity', async () => {
+  it('refuses to open an address session before identity is verified', async () => {
     const { token } = await user('client')
 
-    await verifyStep(token, 'address')
+    const res = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'address' })
 
+    expect(res.status).toBe(422)
+    expect(res.body.message).toBe('Verify your identity before your address.')
     const status = await apiRequest(app).get('/api/me/kyc').auth(token)
     expect(status.body.data.tier).toBe(0)
+    expect(status.body.data.steps.address).toBeNull()
   })
 
   it('recreates the session on an explicit refresh (deletes the stale row)', async () => {
