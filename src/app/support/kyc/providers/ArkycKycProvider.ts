@@ -290,6 +290,7 @@ export class ArkycKycProvider extends KycProvider {
       fullName: identity?.full_name ?? (session as { name?: string | null }).name ?? null,
       dateOfBirth: identity?.date_of_birth ?? null,
       documentNumber: identity?.document_number ?? null,
+      nationality: identity?.nationality ?? null,
       address: address
         ? {
             line1: address.line1 ?? null,

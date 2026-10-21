@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatPersonName } from 'src/app/support/kyc/apply'
+import { formatPersonName, withoutNationality } from 'src/app/support/kyc/apply'
 
 describe('formatPersonName', () => {
   it('drops the commas an ID prints between names and title-cases capitals', () => {
@@ -20,5 +20,18 @@ describe('formatPersonName', () => {
     expect(formatPersonName('')).toBeNull()
     expect(formatPersonName(' , ')).toBeNull()
     expect(formatPersonName(null)).toBeNull()
+  })
+})
+
+describe('withoutNationality', () => {
+  it('drops the nationality code an ID prints after the given names', () => {
+    expect(withoutNationality('NGOZI, AMAKA NGA', 'NGA')).toBe('NGOZI, AMAKA')
+    expect(withoutNationality('Ngozi Amaka nga', 'NGA')).toBe('Ngozi Amaka')
+  })
+
+  it('keeps names that only contain the letters, or when no nationality was read', () => {
+    expect(withoutNationality('NGOZI ANGA', 'NGA')).toBe('NGOZI ANGA')
+    expect(withoutNationality('NGOZI, AMAKA NGA', null)).toBe('NGOZI, AMAKA NGA')
+    expect(withoutNationality('NGA', 'NGA')).toBe('NGA')
   })
 })

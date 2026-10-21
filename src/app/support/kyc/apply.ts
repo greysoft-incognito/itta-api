@@ -68,7 +68,29 @@ async function applyIdentity(
 
 /** The person's legal name from the provider's read, tidied for display; null when none was read. */
 function legalNameOf(pii: KycSessionPii): string | null {
-  return formatPersonName(pii.fullName ?? [pii.firstName, pii.lastName].filter(Boolean).join(' '))
+  const part = (name?: string | null) => withoutNationality(name, pii.nationality)
+
+  return formatPersonName(
+    pii.fullName
+      ? part(pii.fullName)
+      : [part(pii.firstName), pii.lastName].filter(Boolean).join(' '),
+  )
+}
+
+/**
+ * A name part without a trailing nationality code. Some IDs (the NIN slip) print
+ * the code right after the given names ("NGOZI, AMAKA NGA"), and readers take it
+ * for a name. Only the code read as this person's nationality is dropped.
+ */
+export function withoutNationality(
+  name: string | null | undefined,
+  nationality: string | null | undefined,
+): string | null {
+  if (!name) return null
+  const code = nationality?.trim()
+  if (!code || !/^[A-Za-z]{2,3}$/.test(code)) return name
+
+  return name.replace(new RegExp(`[\\s,]+${code}\\s*$`, 'i'), '').trim() || name
 }
 
 /**

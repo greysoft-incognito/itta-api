@@ -60,6 +60,8 @@ export type KycSessionPii = {
   fullName?: string | null
   dateOfBirth?: string | null
   documentNumber?: string | null
+  /** Nationality as read off the document (usually an ISO alpha-3 code, e.g. NGA). */
+  nationality?: string | null
   address?: KycSessionAddress | null
 }
 
