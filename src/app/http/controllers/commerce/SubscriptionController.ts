@@ -61,6 +61,7 @@ export default class SubscriptionController extends BaseController {
     })
 
     const plan = await Plan.query().find(String(data.planId))
+
     if (!plan) throw new RequestException('Plan not found', 404)
 
     const user = await User.query().findOrFail(userId)

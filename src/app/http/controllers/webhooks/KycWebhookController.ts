@@ -20,6 +20,7 @@ export default class KycWebhookController extends BaseController {
   async store() {
     const payload = (this.body ?? {}) as Record<string, any>
     const sessionId = String(payload.session_id ?? payload.sessionId ?? '')
+
     RequestException.assertFound(sessionId || null, 'KYC webhook session_id is required', 422)
 
     const verification = await KycVerification.query()
@@ -59,10 +60,12 @@ export default class KycWebhookController extends BaseController {
       await KycVerification.query().where({ id: verification.id }).update(changes)
 
       const updated = await KycVerification.query().where({ id: verification.id }).first()
+
       if (!updated) return null
 
       if (updated.status === 'approved') {
         const user = await User.query().where({ id: updated.userId }).first()
+
         if (user) await applyKycDecision(user, updated, pii)
       }
 

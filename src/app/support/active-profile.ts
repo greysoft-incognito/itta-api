@@ -15,11 +15,14 @@ export async function tailorProfileFor(
 ): Promise<TailorProfile | null> {
   if (activeProfileId) {
     const owned = await TailorProfile.query().where({ id: activeProfileId, userId }).first()
+
     if (owned) return owned
 
     const grant = await activeGrantForType(userId, 'TailorProfile', activeProfileId)
+
     if (grant) {
       const managed = await TailorProfile.query().where({ id: activeProfileId }).first()
+
       if (managed) return managed
     }
   }

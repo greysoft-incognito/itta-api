@@ -20,6 +20,7 @@ export default class FashionIdController extends BaseController {
   async show() {
     const fashionId = String(this.params.fashionId ?? '')
     const reservation = await FashionId.getByValue(fashionId)
+
     if (!reservation) throw new RequestException('Fashion ID not found', 404)
 
     let resolvedResource: Record<string, unknown> | null = null
@@ -30,10 +31,12 @@ export default class FashionIdController extends BaseController {
 
     if (resourceType === 'user') {
       const user = await User.query().find(reservation.resourceId)
+
       if (!user) throw new RequestException('Fashion ID not found', 404)
 
       await user.loadProfile()
       const profile = user.getAttribute('profile')
+
       if (!profile) throw new RequestException('Fashion ID not found', 404)
 
       resolvedResource =
@@ -42,6 +45,7 @@ export default class FashionIdController extends BaseController {
           : new PublicClientProfileResource(profile).data()
     } else if (resourceType === 'design') {
       const design = await Design.query().find(reservation.resourceId)
+
       if (design) {
         resolvedResource = new DesignResource({
           ...design.toObject(),
@@ -50,6 +54,7 @@ export default class FashionIdController extends BaseController {
       }
     } else if (resourceType === 'fabric') {
       const fabric = await Fabric.query().with('user').find(reservation.resourceId)
+
       if (fabric) {
         resolvedResource = new FabricResource({
           ...fabric.toObject(),
@@ -61,6 +66,7 @@ export default class FashionIdController extends BaseController {
         .withCount('designs')
         .with({ designs: (q: any) => q.with('fashionId').orderBy({ id: 'asc' }) } as never)
         .find(reservation.resourceId)
+
       if (catalog) {
         resolvedResource = new CatalogResource({
           ...catalog.toObject(),

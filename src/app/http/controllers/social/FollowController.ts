@@ -75,6 +75,7 @@ export default class FollowController extends BaseController {
 
   private async follow(target: FollowTarget, isTailor = false) {
     const followerId = this.userId()
+
     if (target.userId === followerId) throw new RequestException('You cannot follow yourself', 422)
 
     if (await target.follow(followerId)) {

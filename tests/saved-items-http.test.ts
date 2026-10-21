@@ -34,8 +34,10 @@ describe('Saved items HTTP', () => {
 
   it('lists a design after it is saved, and drops it after unsave (idempotent)', async () => {
     const tailor = await makeUser('tailor')
+
     created.providerId = tailor.id
     const client = await makeUser('client')
+
     created.clientId = client.id
     const token = (await auth.create(client)).token
 
@@ -47,11 +49,13 @@ describe('Saved items HTTP', () => {
         price: 45000,
       })
       .save()
+
     await design.makeFashionId()
     created.designId = design.id
 
     // initially empty
     const empty = await apiRequest(app).get('/api/me/saved/designs').auth(token)
+
     expect(empty.status, empty.text).toBe(200)
     expect(empty.body.data.find((d: { id: string }) => d.id === design.id)).toBeUndefined()
 
@@ -60,8 +64,10 @@ describe('Saved items HTTP', () => {
     await apiRequest(app).post(`/api/designs/${design.id}/likes`).auth(token)
 
     const saved = await apiRequest(app).get('/api/me/saved/designs').auth(token)
+
     expect(saved.status).toBe(200)
     const item = saved.body.data.find((d: { id: string }) => d.id === design.id)
+
     expect(item).toBeDefined()
     expect(item.bookmarked).toBe(true)
     expect(await Like.query().where({ likeableId: design.id }).count()).toBe(1)
@@ -70,6 +76,7 @@ describe('Saved items HTTP', () => {
     await apiRequest(app).delete(`/api/designs/${design.id}/likes`).auth(token)
 
     const after = await apiRequest(app).get('/api/me/saved/designs').auth(token)
+
     expect(after.body.data.find((d: { id: string }) => d.id === design.id)).toBeUndefined()
   })
 })

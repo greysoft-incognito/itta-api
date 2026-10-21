@@ -67,6 +67,7 @@ describe('Arkyc v2 provider', () => {
 
   beforeEach(() => {
     const realConfig = config as unknown as (key: string, fallback?: unknown) => unknown
+
     vi.stubGlobal('config', (key: string, fallback?: unknown) =>
       key in OVERRIDES ? OVERRIDES[key] : realConfig(key, fallback),
     )
@@ -96,6 +97,7 @@ describe('Arkyc v2 provider', () => {
       status: 'not_started',
     })
     const [url, init] = fetchMock.mock.calls[0]
+
     expect(url).toBe('https://arkyc.test/api/v1/sessions')
     expect(init.headers.authorization).toBe(`Bearer ${SECRET_KEY}`)
     expect(JSON.parse(init.body)).toMatchObject({
@@ -106,8 +108,11 @@ describe('Arkyc v2 provider', () => {
 
   it('treats mid-flow statuses as in progress, not under review', async () => {
     for (const status of ['started', 'document_submitted', 'liveness_submitted', 'processing']) {
-      fetchMock.mockResolvedValueOnce(respond(200, { status: 'success', data: session({ status }) }))
+      fetchMock.mockResolvedValueOnce(
+        respond(200, { status: 'success', data: session({ status }) }),
+      )
       const decision = await new ArkycKycProvider().getSessionDecision('ses_1')
+
       expect(decision.status, status).toBe('in_progress')
     }
   })
@@ -125,7 +130,11 @@ describe('Arkyc v2 provider', () => {
     fetchMock.mockResolvedValueOnce(
       respond(200, {
         status: 'success',
-        data: session({ status: 'rejected', auto_decision: 'approved', final_decision: 'rejected' }),
+        data: session({
+          status: 'rejected',
+          auto_decision: 'approved',
+          final_decision: 'rejected',
+        }),
       }),
     )
     expect((await new ArkycKycProvider().getSessionDecision('ses_1')).status).toBe('declined')
@@ -137,6 +146,7 @@ describe('Arkyc v2 provider', () => {
       }),
     )
     const rejected = await new ArkycKycProvider().getSessionDecision('ses_1')
+
     expect(rejected.status).toBe('declined')
     expect(rejected.reason).toMatch(/selfie did not match/i)
   })
@@ -163,6 +173,7 @@ describe('Arkyc v2 provider', () => {
     )
 
     const decision = await new ArkycKycProvider().getSessionDecision('ses_1')
+
     expect(decision.pii).toMatchObject({ fullName: 'Ada Obi', documentNumber: '12345678901' })
     expect(decision.decision).not.toHaveProperty('extracted')
   })
@@ -185,6 +196,7 @@ describe('Arkyc v2 provider', () => {
     const error = await new ArkycKycProvider()
       .createSession({ step: 'identity', callback: 'x', vendorData: 'user_1' })
       .catch((e) => e)
+
     expect(error).toBeInstanceOf(KycProviderException)
     expect(error.statusCode).toBe(502)
     expect(error.message).toMatch(/temporarily unavailable/i)
@@ -226,11 +238,16 @@ describe('Arkyc v2 provider', () => {
         return error as KycProviderException
       }
     })()
+
     expect(tampered).toBeInstanceOf(KycProviderException)
     // Arkyc documents 400 for a rejected delivery; never a 5xx that reads as our outage.
     expect(tampered?.statusCode).toBe(400)
 
-    const stale = signed({ session_id: 'ses_1', status: 'approved' }, Math.floor(Date.now() / 1000) - 3600)
+    const stale = signed(
+      { session_id: 'ses_1', status: 'approved' },
+      Math.floor(Date.now() / 1000) - 3600,
+    )
+
     expect(() => provider.parseWebhook(stale)).toThrow(KycProviderException)
 
     expect(() => provider.parseWebhook({ ...delivery, headers: {} })).toThrow(/headers are missing/)

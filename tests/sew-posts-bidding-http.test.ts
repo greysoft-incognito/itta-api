@@ -24,6 +24,7 @@ async function freshClient() {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   return (await auth.create(user)).token
@@ -39,6 +40,7 @@ async function freshTailor() {
       role: 'tailor',
     })
     .save()
+
   userIds.push(user.id)
   await new TailorProfile()
     .fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 })
@@ -74,15 +76,18 @@ describe('Public sew posts + bidding HTTP', () => {
         desiredDeliveryDays: 28,
         location: 'Lagos',
       })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.status).toBe('open')
     expect(created.body.data.fashionId).toMatch(/^ITT-P-/)
     expect(created.body.data.bidCount).toBe(0)
     const postId = created.body.data.id
+
     postIds.push(postId)
 
     // it shows in the public list
     const list = await apiRequest(app).get('/api/sew-posts?tag=Bridal')
+
     expect(list.body.data.some((p: { id: string }) => p.id === postId)).toBe(true)
 
     // two tailors bid
@@ -91,6 +96,7 @@ describe('Public sew posts + bidding HTTP', () => {
       estimatedDays: 18,
       message: 'Specialist in bridal aso-oke.',
     })
+
     expect(bid1.status, bid1.text).toBe(201)
     expect(bid1.body.data.status).toBe('pending')
     expect(bid1.body.data.providerName).toBeTruthy()
@@ -102,6 +108,7 @@ describe('Public sew posts + bidding HTTP', () => {
       estimatedDays: 21,
       message: 'Includes fabric sourcing.',
     })
+
     expect(bid2.status).toBe(201)
     const bid2Id = bid2.body.data.id
 
@@ -114,20 +121,24 @@ describe('Public sew posts + bidding HTTP', () => {
         estimatedDays: 17,
         message: 'Revised.',
       })
+
     expect(duplicate.status).toBe(409)
 
     // owner sees both bids
     const bids = await apiRequest(app).get(`/api/sew-posts/${postId}/bids`).auth(client)
+
     expect(bids.body.data).toHaveLength(2)
 
     // shortlist then accept the first bid
     const shortlisted = await apiRequest(app).patch(`/api/bids/${bid1Id}/shortlist`).auth(client)
+
     expect(shortlisted.body.data.status).toBe('shortlisted')
 
     const accepted = await apiRequest(app)
       .post(`/api/bids/${bid1Id}/accept`)
       .auth(client)
       .send({ hardStopDate: '2026-09-01' })
+
     expect([200, 201]).toContain(accepted.status)
     expect(accepted.body.data.bid.status).toBe('accepted')
     expect(accepted.body.data.order).toBeTruthy()
@@ -141,6 +152,7 @@ describe('Public sew posts + bidding HTTP', () => {
 
     // acceptance is idempotent — same order, no duplicate
     const again = await apiRequest(app).post(`/api/bids/${bid1Id}/accept`).auth(client).send({})
+
     expect([200, 201]).toContain(again.status)
     expect(again.body.data.order.id).toBe(orderId)
     expect(await Job.query().where({ postId }).count()).toBe(1)
@@ -151,6 +163,7 @@ describe('Public sew posts + bidding HTTP', () => {
       estimatedDays: 20,
       message: 'Late.',
     })
+
     expect(lateBid.status).toBe(422)
   })
 
@@ -168,8 +181,10 @@ describe('Public sew posts + bidding HTTP', () => {
         budget: { kind: 'open' },
         bidGates: { minCompletedJobs: 999999 },
       })
+
     expect(gated.status, gated.text).toBe(201)
     const gatedId = gated.body.data.id
+
     postIds.push(gatedId)
 
     const blocked = await apiRequest(app).post(`/api/sew-posts/${gatedId}/bids`).auth(esther).send({
@@ -177,6 +192,7 @@ describe('Public sew posts + bidding HTTP', () => {
       estimatedDays: 20,
       message: 'Let me in.',
     })
+
     expect(blocked.status).toBe(403)
 
     // a client cannot place a bid (tailor-only)
@@ -188,6 +204,7 @@ describe('Public sew posts + bidding HTTP', () => {
         estimatedDays: 20,
         message: 'x',
       })
+
     expect(wrongRole.status).toBe(403)
 
     // a non-owner cannot accept a bid on someone else's post
@@ -200,6 +217,7 @@ describe('Public sew posts + bidding HTTP', () => {
         tags: [],
         budget: { kind: 'open' },
       })
+
     postIds.push(openPost.body.data.id)
     const bid = await apiRequest(app)
       .post(`/api/sew-posts/${openPost.body.data.id}/bids`)
@@ -213,6 +231,7 @@ describe('Public sew posts + bidding HTTP', () => {
       .post(`/api/bids/${bid.body.data.id}/accept`)
       .auth(otherClient)
       .send({})
+
     expect(forbidden.status).toBe(403)
   })
 })

@@ -52,6 +52,7 @@ export default class SewRequestController extends BaseController {
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
     const paginator = await query.paginate(perPage(this.query))
+
     await hydrateMedia(paginator.data.all(), 'SewRequest', 'images', 'imageUrls')
     await hydratePostAuthorAvatars(paginator.data.all())
 
@@ -74,6 +75,7 @@ export default class SewRequestController extends BaseController {
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
       .limit(limit)
       .get()
+
     await hydrateMedia(posts.all(), 'SewRequest', 'images', 'imageUrls')
     await hydratePostAuthorAvatars(posts.all())
 
@@ -92,6 +94,7 @@ export default class SewRequestController extends BaseController {
       .where({ userId: this.userId() })
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
       .get()
+
     await hydrateMedia(posts.all(), 'SewRequest', 'images', 'imageUrls')
     await hydratePostAuthorAvatars(posts.all())
 
@@ -165,9 +168,11 @@ export default class SewRequestController extends BaseController {
     const changes: Record<string, unknown> = { ...data }
     // `images` are media ids, reconciled via attachments (not a column).
     const { images } = data
+
     delete changes.images
     if (data.budget) {
       const budget = this.parseBudget(data.budget as Record<string, unknown>)
+
       changes.budgetKind = budget.kind
       changes.budgetAmount = budget.amount
       delete changes.budget
@@ -263,6 +268,7 @@ export default class SewRequestController extends BaseController {
 
     for (const bid of liveBids) {
       const tailorProfile = await TailorProfile.query().find(bid.providerId)
+
       if (!tailorProfile?.userId) continue
       await notify({
         userId: tailorProfile.userId,
@@ -312,6 +318,7 @@ export default class SewRequestController extends BaseController {
     amount: number | null
   } {
     const kind = String(input.kind ?? '')
+
     if (kind !== 'fixed' && kind !== 'open')
       throw new RequestException('budget.kind must be "fixed" or "open"', 422)
     if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
@@ -325,6 +332,7 @@ export default class SewRequestController extends BaseController {
     await hydrateMedia([post], 'SewRequest', 'images', 'imageUrls')
     const hydrated = post.getAttribute('imageUrls') as string[] | undefined
     const images = hydrated && hydrated.length ? hydrated : post.images
+
     post.setAttribute('visuals', await resolvePostVisuals(images, post.taggedStyleIds))
 
     return post

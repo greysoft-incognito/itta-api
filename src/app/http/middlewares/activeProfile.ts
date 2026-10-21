@@ -55,11 +55,13 @@ export async function resolveActiveProfile(
   try {
     const user = req.user as (Request['user'] & { id?: string }) | undefined
     const id = activeProfileId(req)
+
     if (!user || !id) return next()
 
     // 1) A profile the user owns outright (their own `user_id`).
     for (const source of PROFILE_SOURCES) {
       const profile = await source.model.query().where({ id, userId: user.id }).first()
+
       if (!profile) continue
 
       applyActiveProfile(req, user, source.role, profile.id, { managed: false })
@@ -69,9 +71,11 @@ export async function resolveActiveProfile(
 
     // 2) A profile granted to the user as a curator (managed, not owned).
     const grant = await activeGrantForProfile(user.id, id)
+
     if (grant) {
       const meta = MANAGED_PROFILE_TYPES[grant.profileType]
       const profile = meta ? await meta.model.query().where({ id }).first() : null
+
       if (meta && profile) {
         applyActiveProfile(req, user, meta.role, profile.id, {
           managed: true,
@@ -96,6 +100,7 @@ function applyActiveProfile(
   extra: { managed: boolean; scope?: ProfileManagerScope[]; ownerId?: string },
 ): void {
   const u = user as { setAttribute?: (k: string, v: unknown) => void; role?: UserRole }
+
   if (typeof u.setAttribute === 'function') u.setAttribute('role', role)
   else u.role = role
 
@@ -106,6 +111,7 @@ function applyActiveProfile(
     activeProfileScope?: ProfileManagerScope[]
     activeProfileOwnerId?: string
   }
+
   r.activeProfileId = profileId
   r.activeProfileRole = role
   r.activeProfileManaged = extra.managed

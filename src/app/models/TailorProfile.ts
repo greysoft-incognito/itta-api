@@ -64,6 +64,7 @@ export class TailorProfile extends use(Followable, Model) {
       // Assign a unique public handle if one wasn't provided.
       if (!profile.getAttribute('username')) {
         const name = String(user.getAttribute('name') ?? '')
+
         profile.setAttribute('username', await TailorProfile.generateUsername(name))
       }
     })
@@ -116,6 +117,7 @@ export class TailorProfile extends use(Followable, Model) {
       get: () => user.getAttribute('name'),
       set: (value: string) => {
         const [firstName, ...lastName] = value.split(' ')
+
         user.setAttribute('firstName', firstName)
         user.setAttribute('lastName', lastName.join(' '))
       },

@@ -14,6 +14,7 @@ export type ActivityKind =
 /** Map a stored notification `type` to the app's notification kind. */
 export function notificationKind(type: string | null | undefined): NotificationKind {
   const value = String(type ?? '').toLowerCase()
+
   if (value.includes('message')) return 'message'
   if (value.includes('request')) return 'request'
   if (value.includes('bid')) return 'bid'
@@ -54,6 +55,7 @@ export function notificationHref(meta: Record<string, unknown> | null | undefine
 
   const orderId = (meta.orderId ?? (meta.contextType === 'order' ? meta.contextId : null)) as
     string | null
+
   if (orderId) {
     if (side === 'provider') return `/tailor/jobs/${orderId}`
     if (side === 'client') return `/client/orders/${orderId}`
@@ -74,6 +76,7 @@ export function notificationHref(meta: Record<string, unknown> | null | undefine
 /** Map a stored activity `type` to the app's activity kind. */
 export function activityKind(type: string | null | undefined): ActivityKind {
   const value = String(type ?? '').toLowerCase()
+
   if (value.includes('bid_received') || value.includes('bid received')) return 'bid-received'
   if (value.includes('bid')) return 'post-new-bid'
   if (value.includes('complete')) return 'order-completed'
@@ -115,6 +118,7 @@ export type NotificationPreferences = Record<string, Record<string, boolean>>
 
 export function defaultPreferences(): NotificationPreferences {
   const prefs: NotificationPreferences = {}
+
   for (const category of PREFERENCE_CATEGORIES) {
     prefs[category] = { in_app: true, push: category !== 'system', email: false }
   }

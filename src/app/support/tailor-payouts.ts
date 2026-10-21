@@ -52,9 +52,11 @@ export async function payoutAccountSummary(
   activeProfileId?: string | null,
 ): Promise<PayoutAccountSummary | null> {
   const profile = await tailorProfileFor(userId, activeProfileId)
+
   if (!profile) return null
 
   const recipientSet = Boolean(profile.paystackRecipientCode)
+
   if (!profile.accountNumber && !recipientSet) return null
 
   return {
@@ -78,6 +80,7 @@ export async function computeTailorBalance(
   activeProfileId?: string | null,
 ): Promise<TailorBalance> {
   const profile = await tailorProfileFor(userId, activeProfileId)
+
   if (!profile) return { available: 0, pendingClearance: 0, lifetime: 0, currency: 'NGN' }
 
   const feeBps = await commissionBps('tailor', 'sell')
@@ -90,8 +93,10 @@ export async function computeTailorBalance(
 
   let lifetime = 0
   let pendingClearance = 0
+
   for (const job of jobs) {
     const net = netEarning(job, feeBps)
+
     if (String(job.getAttribute('status')) === 'completed') lifetime += net
     else pendingClearance += net
   }
@@ -128,6 +133,7 @@ export async function setPayoutAccount(
   activeProfileId?: string | null,
 ): Promise<TailorProfile> {
   const profile = await tailorProfileFor(userId, activeProfileId)
+
   if (!profile) throw new RequestException('A tailor profile is required', 422)
 
   const recipient = await createTransferRecipient({
@@ -164,6 +170,7 @@ export async function requestPayout(
   if (!(amount > 0)) throw new RequestException('Payout amount must be greater than zero', 422)
 
   const policy = await payoutPolicy()
+
   if (amount < policy.minAmount) {
     throw new RequestException(
       `The minimum withdrawal is ₦${policy.minAmount.toLocaleString()}`,
@@ -172,11 +179,13 @@ export async function requestPayout(
   }
 
   const balance = await computeTailorBalance(userId, activeProfileId)
+
   if (amount > balance.available) {
     throw new RequestException('Payout amount exceeds your available balance', 422)
   }
 
   const profile = await tailorProfileFor(userId, activeProfileId)
+
   if (!profile?.paystackRecipientCode) {
     throw new RequestException('Add a payout account before requesting a payout', 422)
   }
@@ -214,6 +223,7 @@ export async function requestPayout(
       providerReference: transfer.reference ?? `tpayout_${payout.id}`,
       providerData: transfer.raw,
     }
+
     // Some accounts settle synchronously; otherwise the webhook finalises it.
     if (transfer.status === 'success') {
       patch.status = 'paid'
@@ -243,6 +253,7 @@ export async function applyTransferEvent(
   let payout = reference
     ? await TailorPayout.query().where({ providerReference: reference }).first()
     : null
+
   if (!payout && transferCode)
     payout = await TailorPayout.query().where({ providerTransferCode: transferCode }).first()
   if (!payout) return null

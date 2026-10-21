@@ -21,6 +21,7 @@ async function freshUser() {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -39,6 +40,7 @@ describe('Notification topic HTTP', () => {
     const { user, token } = await freshUser()
 
     const desc = 'A new sign-in was detected on your account.'
+
     await notify({
       userId: user.id,
       type: 'SIGNIN',
@@ -63,11 +65,13 @@ describe('Notification topic HTTP', () => {
       description: 'You have a new bid.',
       dedupeKey: `b1-${user.id}`,
     })
+
     expect(other.getAttribute('topic')).toBe('BID_RECEIVED')
 
     const filtered = await apiRequest(app)
       .get('/api/notifications?topic=auth.signin.detected')
       .auth(token)
+
     expect(filtered.status, filtered.text).toBe(200)
     expect(filtered.body.data).toHaveLength(2)
     expect(
@@ -77,11 +81,13 @@ describe('Notification topic HTTP', () => {
     const marked = await apiRequest(app)
       .post('/api/notifications/topic/auth.signin.detected/mark-read')
       .auth(token)
+
     expect([200, 201], marked.text).toContain(marked.status)
     expect(marked.body.data.updated).toBe(2)
 
     // Only the other-topic notification remains unread.
     const unread = await apiRequest(app).get('/api/notifications/unread-count').auth(token)
+
     expect(unread.body.data.unread).toBe(1)
   })
 })

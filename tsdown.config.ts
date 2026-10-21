@@ -6,6 +6,7 @@ import path from 'node:path'
 
 const env = nodeEnv()
 const dist = path.relative(process.cwd(), outputDir())
+
 export default defineConfig([
   {
     unbundle: true,
@@ -47,8 +48,10 @@ export default defineConfig([
       e.hook('build:done', async (e) => {
         for (let i = 0; i < e.chunks.length; i++) {
           const chunk = e.chunks[i]
+
           if (chunk.fileName.endsWith('.js')) {
             let code = readFileSync(path.join(chunk.outDir, chunk.fileName), 'utf-8')
+
             code = code.replace(/src\//g, `${dist}/`).replace(/\.ts/g, '.js')
             writeFileSync(path.join(chunk.outDir, chunk.fileName), code, 'utf-8')
           }

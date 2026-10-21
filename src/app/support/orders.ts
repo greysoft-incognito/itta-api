@@ -75,6 +75,7 @@ export function deadlineState(
       : 'breached'
   }
   const left = daysUntil(finalDeadline, now)
+
   if (left < 0) return 'overdue'
   if (left <= 2) return 'due-soon'
 
@@ -97,6 +98,7 @@ export function reliabilityDelta(
   const delivered = new Date(deliveredDate).getTime()
 
   let base: number
+
   if (delivered <= promised - DAY_MS) base = 3
   else if (delivered <= promised) base = 2
   else if (delivered <= deadline) base = -Math.min(Math.ceil((delivered - promised) / DAY_MS), 5)

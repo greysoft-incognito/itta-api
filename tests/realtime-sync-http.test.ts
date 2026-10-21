@@ -26,6 +26,7 @@ async function party(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   const profile =
@@ -60,11 +61,13 @@ describe('Realtime sync + idempotency HTTP', () => {
 
     const first = await notify(payload)
     const second = await notify(payload)
+
     expect(second.id).toBe(first.id) // same record, not a duplicate
 
     const count = await UserNotification.query()
       .where({ userId: user.id, dedupeKey: 'bid-accepted:abc' })
       .count()
+
     expect(Number(count)).toBe(1)
   })
 
@@ -80,6 +83,7 @@ describe('Realtime sync + idempotency HTTP', () => {
       providerName: 'Sync tailor',
       promisedDays: 10,
     })
+
     orderIds.push(job.id)
 
     // tailor sends a message → client has 1 unread message and a notification
@@ -89,6 +93,7 @@ describe('Realtime sync + idempotency HTTP', () => {
       .send({ body: 'First message.' })
 
     const sync = await apiRequest(app).get('/api/sync').auth(client.token)
+
     expect(sync.status, sync.text).toBe(200)
     expect(sync.body.data.messages.unread).toBe(1)
     expect(sync.body.data.notifications.unread).toBe(1)
@@ -96,6 +101,7 @@ describe('Realtime sync + idempotency HTTP', () => {
 
     // client loads the thread and captures the latest cursor
     const initial = await apiRequest(app).get(`/api/orders/${job.id}/messages`).auth(client.token)
+
     expect(initial.body.data).toHaveLength(1)
     const cursor = initial.body.latestCursor
 
@@ -107,6 +113,7 @@ describe('Realtime sync + idempotency HTTP', () => {
     const polled = await apiRequest(app)
       .get(`/api/orders/${job.id}/messages?after=${encodeURIComponent(cursor)}`)
       .auth(client.token)
+
     expect(polled.body.data).toHaveLength(1)
     expect(polled.body.data[0].body).toBe('Second message.')
   })

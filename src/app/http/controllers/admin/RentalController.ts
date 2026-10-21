@@ -64,6 +64,7 @@ export default class AdminRentalController extends BaseController {
   /** Hide an item from the rental catalog. */
   async unpublish() {
     const item = await RentalItem.query().findOrFail(String(this.params.rental))
+
     await item.fill({ published: false }).save()
     await recordAdminAction(this.ctx, {
       action: 'rental-item.unpublish',
@@ -82,6 +83,7 @@ export default class AdminRentalController extends BaseController {
   /** Restore a hidden item. */
   async publish() {
     const item = await RentalItem.query().findOrFail(String(this.params.rental))
+
     await item.fill({ published: true }).save()
     await recordAdminAction(this.ctx, {
       action: 'rental-item.publish',
@@ -113,6 +115,7 @@ export default class AdminRentalController extends BaseController {
     const rental = await Rental.query()
       .where({ id: String(this.params.rental) })
       .first()
+
     if (!rental) throw new RequestException('Rental not found', 404)
 
     return new RentalResource(rental).additional({

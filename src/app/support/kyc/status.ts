@@ -65,6 +65,7 @@ function normalizeStatusValue(status: unknown): string {
       .find(
         (candidate) => approvedStatuses.includes(candidate) || declinedStatuses.includes(candidate),
       )
+
     if (finalVerdict) return finalVerdict
 
     const candidates = [

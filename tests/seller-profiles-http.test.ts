@@ -22,6 +22,7 @@ async function clientUser() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
   await model.clientProfile().with('user').make().save()
 
@@ -38,6 +39,7 @@ async function sellerUser() {
       role: 'seller',
     })
     .save()
+
   userIds.push(model.id)
   const profile = await new SellerProfile()
     .fill({ userId: model.id, businessName: 'Aso Oke Hub' })
@@ -69,16 +71,19 @@ describe('Seller account type HTTP', () => {
         location: 'Lagos',
         categories: ['Fabrics'],
       })
+
     expect([200, 201], created.text).toContain(created.status)
     expect(created.body.data).toMatchObject({ role: 'seller', businessName: 'Lagos Looms' })
 
     const list = await apiRequest(app).get('/api/me/profiles').auth(token)
+
     expect(list.body.data.map((p: { role: string }) => p.role).sort()).toEqual(['client', 'seller'])
 
     const switched = await apiRequest(app)
       .post('/api/me/profiles/switch')
       .auth(token)
       .send({ role: 'seller' })
+
     expect(switched.body.data.activeRole).toBe('seller')
 
     // Serializing the active seller profile must not 409 (ProfileResource
@@ -87,6 +92,7 @@ describe('Seller account type HTTP', () => {
       .get('/api/me/profile')
       .auth(token)
       .set('X-Itta-Profile', created.body.data.id)
+
     expect(profile.status, profile.text).toBe(200)
     expect(profile.body.data).toMatchObject({ role: 'seller', businessName: 'Lagos Looms' })
   })
@@ -94,6 +100,7 @@ describe('Seller account type HTTP', () => {
   it('requires a business name for a seller profile', async () => {
     const { token } = await clientUser()
     const res = await apiRequest(app).post('/api/me/profiles').auth(token).send({ role: 'seller' })
+
     expect(res.status).toBe(422)
   })
 
@@ -103,10 +110,12 @@ describe('Seller account type HTTP', () => {
     // perPage high enough that the assertion doesn't depend on the new
     // seller landing on the first page of an accumulating index.
     const index = await apiRequest(app).get('/api/sellers?perPage=100')
+
     expect(index.status).toBe(200)
     expect(index.body.data.some((s: { id: string }) => s.id === profile.id)).toBe(true)
 
     const detail = await apiRequest(app).get(`/api/sellers/${profile.id}`)
+
     expect(detail.status).toBe(200)
     expect(detail.body.data).toMatchObject({
       id: profile.id,
@@ -115,10 +124,12 @@ describe('Seller account type HTTP', () => {
     })
 
     const stats = await apiRequest(app).get(`/api/sellers/${profile.id}/stats`)
+
     expect(stats.status).toBe(200)
     expect(stats.body.data).toHaveProperty('ratingBreakdown')
 
     const reviews = await apiRequest(app).get(`/api/sellers/${profile.id}/reviews`)
+
     expect(reviews.status).toBe(200)
     expect(reviews.body.data).toMatchObject({ ratingCount: 0, ratingAverage: 0 })
   })

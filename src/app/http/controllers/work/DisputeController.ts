@@ -31,9 +31,11 @@ export default class DisputeController extends BaseController {
   /** The dispute on an order, if any (participants only). */
   async forOrder() {
     const order = await this.resolveOrder()
+
     await this.assertParticipant(order)
 
     const dispute = await Dispute.query().where({ orderId: order.id }).first()
+
     if (!dispute) return { status: 'success', message: 'OK', code: 200, data: null }
 
     return this.respond(dispute)
@@ -45,6 +47,7 @@ export default class DisputeController extends BaseController {
     const role = await this.assertParticipant(order)
 
     const existing = await Dispute.query().where({ orderId: order.id }).first()
+
     if (existing) throw new RequestException('A dispute already exists for this order', 409)
 
     const data = await this.validate({
@@ -74,6 +77,7 @@ export default class DisputeController extends BaseController {
           body: data.body,
         })
         .save()
+
       messageId = message.id
       await order.fill({ status: 'disputed' }).save()
 
@@ -91,6 +95,7 @@ export default class DisputeController extends BaseController {
     const dispute = await this.resolveDispute()
     const order = await Job.query().findOrFail(dispute.orderId)
     const role = await this.assertParticipant(order)
+
     if (CLOSED_STATUSES.includes(dispute.status))
       throw new RequestException('This dispute is closed', 422)
 
@@ -109,6 +114,7 @@ export default class DisputeController extends BaseController {
         body: data.body,
       })
       .save()
+
     await this.attachPhotos(message.id, data.photos)
 
     return this.respond(dispute, 'Message posted', 201)
@@ -117,6 +123,7 @@ export default class DisputeController extends BaseController {
   /** Resolve a dispute (admin only). */
   async resolve() {
     const dispute = await this.resolveDispute()
+
     if (CLOSED_STATUSES.includes(dispute.status))
       throw new RequestException('This dispute is already resolved', 422)
 
@@ -177,9 +184,11 @@ export default class DisputeController extends BaseController {
   private async assertParticipant(order: Job): Promise<'client' | 'provider'> {
     const userId = this.userId()
     const clientProfile = await ClientProfile.query().where({ userId }).first()
+
     if (clientProfile && order.clientId === clientProfile.id) return 'client'
 
     const tailorProfile = await this.activeTailorProfile()
+
     if (tailorProfile && order.providerId === tailorProfile.id) return 'provider'
 
     throw new RequestException('You are not a participant in this order', 403)
@@ -202,6 +211,7 @@ export default class DisputeController extends BaseController {
     } as never)
     const messages = ((dispute.getAttribute('messages') as { all?: () => unknown[] })?.all?.() ??
       []) as never[]
+
     await hydrateMedia(messages, 'DisputeMessage', 'photos', 'photoUrls')
     const resource = new DisputeResource(dispute).additional({
       status: 'success',

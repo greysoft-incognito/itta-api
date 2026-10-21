@@ -26,6 +26,7 @@ async function makeUser(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -70,6 +71,7 @@ describe('Premium subscriptions HTTP', () => {
 
     expect(res.status).toBe(200)
     const plus = (res.body.data as any[]).find((p) => p.code === 'itta_plus')
+
     expect(plus).toBeTruthy()
     expect(plus.amount).toBe(2500)
     expect(plus.features.map((f: any) => f.key)).toContain('premium_catalogs')
@@ -85,13 +87,16 @@ describe('Premium subscriptions HTTP', () => {
       .post('/api/subscriptions')
       .auth(token)
       .send({ planId: plan.id })
+
     expect(start.status, start.text).toBe(201)
     const reference: string = start.body.data.reference
+
     expect(start.body.data.authorizationUrl).toBe('https://paystack.test/pay/abc')
     // Paystack charged the plan amount in kobo, as a string.
     expect(stub.transaction.initialize.mock.calls[0][0].amount).toBe('250000')
 
     const pending = await Subscription.query().where({ userId: model.id }).firstOrFail()
+
     expect(pending.status).toBe('pending')
 
     // 2. Paystack confirms via signed webhook → subscription active + entitlement.
@@ -101,9 +106,11 @@ describe('Premium subscriptions HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', signature)
       .send(raw)
+
     expect(hook.status).toBe(200)
 
     const active = await Subscription.query().where({ userId: model.id }).firstOrFail()
+
     expect(active.status).toBe('active')
     expect(active.authorizationCode).toBe('AUTH_test123') // stored for hybrid renewal
     expect(active.currentPeriodEnd).toBeTruthy()
@@ -111,6 +118,7 @@ describe('Premium subscriptions HTTP', () => {
     const entitlement = (
       await Entitlement.query().where({ userId: model.id, plan: 'itta_plus' }).get()
     ).all()[0]
+
     expect(entitlement).toBeTruthy()
     expect(entitlement.getAttribute('source')).toBe('billing')
     expect(Boolean(entitlement.getAttribute('active'))).toBe(true)
@@ -121,10 +129,12 @@ describe('Premium subscriptions HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', signature)
       .send(raw)
+
     expect(replay.status).toBe(200)
     const entitlements = (
       await Entitlement.query().where({ userId: model.id, plan: 'itta_plus' }).get()
     ).all()
+
     expect(entitlements.length).toBe(1)
   })
 
@@ -136,6 +146,7 @@ describe('Premium subscriptions HTTP', () => {
       .post('/api/subscriptions')
       .auth(token)
       .send({ planId: proPlan.id })
+
     expect(res.status).toBe(422)
   })
 
@@ -149,6 +160,7 @@ describe('Premium subscriptions HTTP', () => {
       .auth(token)
       .send({ planId: plan.id })
     const { raw, signature } = signedChargeWebhook(start.body.data.reference)
+
     await apiRequest(app)
       .post('/api/webhooks/paystack')
       .set('content-type', 'application/json')
@@ -160,9 +172,11 @@ describe('Premium subscriptions HTTP', () => {
       .post(`/api/subscriptions/${sub.id}/cancel`)
       .auth(token)
       .send({})
+
     expect(res.status).toBe(200)
 
     const cancelled = await Subscription.query().findOrFail(sub.id)
+
     expect(cancelled.autoRenew).toBe(false)
     expect(cancelled.cancelAtPeriodEnd).toBe(true)
     // End-of-period cancel keeps the entitlement live until expiry.

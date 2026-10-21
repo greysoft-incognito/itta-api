@@ -33,6 +33,7 @@ describe('review persists photos and flips the order reviewed flag', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(clientUser.id)
     const clientProfile = await new ClientProfile().fill({ userId: clientUser.id }).save()
     const clientToken = (await auth.create(clientUser)).token
@@ -46,6 +47,7 @@ describe('review persists photos and flips the order reviewed flag', () => {
         role: 'tailor',
       })
       .save()
+
     userIds.push(tailorUser.id)
     const tailorProfile = await new TailorProfile()
       .fill({
@@ -67,10 +69,12 @@ describe('review persists photos and flips the order reviewed flag', () => {
         currentStage: 'review-rating',
       })
       .save()
+
     await order.makeFashionId()
 
     // Before reviewing: the order reports reviewed: false.
     const before = await apiRequest(app).get(`/api/orders/${order.id}`).auth(clientToken)
+
     expect(before.status, before.text).toBe(200)
     expect(before.body.data.reviewed).toBe(false)
 
@@ -83,10 +87,12 @@ describe('review persists photos and flips the order reviewed flag', () => {
         body: 'Beautiful work, fit was perfect.',
         garmentTag: 'Gown',
       })
+
     expect(review.status, review.text).toBe(201)
 
     // After reviewing: the order reports reviewed: true.
     const after = await apiRequest(app).get(`/api/orders/${order.id}`).auth(clientToken)
+
     expect(after.body.data.reviewed).toBe(true)
   })
 })

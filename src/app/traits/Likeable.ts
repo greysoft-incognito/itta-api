@@ -14,6 +14,7 @@ export const Likeable = trait(
           // Per-user like stats only apply within an HTTP request; outside one
           // (seeders, jobs, tests) there is no request context to read.
           const user = typeof request === 'function' ? (request()?.user as User) : undefined
+
           if (!user?.id) return
           query
             .withCount({ likes: (q) => q.where({ userId: user?.id }) })
@@ -26,6 +27,7 @@ export const Likeable = trait(
 
       public scopeWithStats(query: QueryBuilder<User>, user: Partial<User> | string) {
         const userId = typeof user === 'string' ? user : user?.id
+
         if (!userId) return
 
         return query
@@ -46,6 +48,7 @@ export const Likeable = trait(
 
       public async isLikedByUser(user: Partial<User> | string): Promise<boolean> {
         const userId = typeof user === 'string' ? user : user?.id
+
         if (!userId) return false
 
         return this.likes().where({ userId }).exists()
@@ -53,6 +56,7 @@ export const Likeable = trait(
 
       public async like(user: Partial<User> | string): Promise<void> {
         const userId = typeof user === 'string' ? user : user?.id
+
         if (!userId) return
 
         const existingLike = await this.likes().where({ userId }).first()
@@ -64,6 +68,7 @@ export const Likeable = trait(
 
       public async unlike(user: Partial<User> | string): Promise<void> {
         const userId = typeof user === 'string' ? user : user?.id
+
         if (!userId) return
 
         const existingLike = await this.likes().where({ userId }).first()
@@ -75,6 +80,7 @@ export const Likeable = trait(
 
       public async toggleLike(user: Partial<User> | string): Promise<void> {
         const userId = typeof user === 'string' ? user : user?.id
+
         if (!userId) return
 
         const existingLike = await this.likes().where({ userId }).first()

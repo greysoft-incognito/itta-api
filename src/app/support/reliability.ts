@@ -14,12 +14,14 @@ export async function recomputeProviderReliability(tailorProfileId: string): Pro
   const orders = await Job.query().where({ providerId: tailorProfileId, status: 'completed' }).get()
 
   const deltas: number[] = []
+
   for (const order of orders.all()) {
     if (!order.deliveredDate || !order.promisedDate || !order.hardStopDate) continue
 
     const grantedExtensions = Number(
       await OrderExtension.query().where({ orderId: order.id, status: 'approved' }).count(),
     )
+
     deltas.push(
       reliabilityDelta(
         order.promisedDate,
@@ -32,6 +34,7 @@ export async function recomputeProviderReliability(tailorProfileId: string): Pro
 
   const score = reliabilityFromDeltas(deltas)
   const profile = await TailorProfile.query().find(tailorProfileId)
+
   if (profile) await profile.fill({ reliabilityScore: score }).save()
 
   return score
@@ -58,6 +61,7 @@ export async function recomputeProviderRating(
     : 0
 
   const profile = await TailorProfile.query().find(tailorProfileId)
+
   if (profile) await profile.fill({ rating, reviewCount }).save()
 
   return { rating, reviewCount }

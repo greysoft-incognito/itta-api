@@ -120,6 +120,7 @@ export class ArkycKycProvider extends KycProvider {
 
     try {
       const session = await this.client().sessions.retrieve(providerSessionId)
+
       if (!session?.id) {
         throw new KycProviderException('Arkyc did not return a usable verification session', {
           provider: this.name,
@@ -198,6 +199,7 @@ export class ArkycKycProvider extends KycProvider {
 
   verifyWebhookSignature(input: KycWebhookSignatureInput): void {
     const secret = config('kyc.providers.arkyc.webhook_secret', config('kyc.webhook_secret'))
+
     if (!secret) {
       throw new KycProviderException('Arkyc webhook secret is not configured', {
         provider: this.name,
@@ -208,6 +210,7 @@ export class ArkycKycProvider extends KycProvider {
 
     const signature = this.header(input.headers, WebhookSigner.SIGNATURE_HEADER)
     const timestamp = this.header(input.headers, WebhookSigner.TIMESTAMP_HEADER)
+
     // A rejected delivery answers 400, as Arkyc documents: it is the sender's fault,
     // not an outage on our side. https://arkyc.toneflix.net/docs/webhooks
     if (!signature || !timestamp) {
@@ -225,6 +228,7 @@ export class ArkycKycProvider extends KycProvider {
       signature,
       timestamp: Number(timestamp),
     })
+
     if (!verified) {
       throw new KycProviderException('Invalid Arkyc webhook signature', {
         provider: this.name,

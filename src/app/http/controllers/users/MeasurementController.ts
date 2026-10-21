@@ -104,6 +104,7 @@ export default class MeasurementController extends BaseController {
       label: ['nullable', 'string'],
       unitPreference: ['nullable', 'in:cm,in'],
     })
+
     await measurement.fill(data).save()
 
     return this.respond(measurement, 'Measurement profile updated', 202)
@@ -142,6 +143,7 @@ export default class MeasurementController extends BaseController {
     }
     for (const [zone, value] of Object.entries(updates)) {
       const error = zoneRangeError(zone, value)
+
       if (error) throw new RequestException(error, 422)
     }
 
@@ -176,6 +178,7 @@ export default class MeasurementController extends BaseController {
       // Iterate rather than bulk-update: a 0-row update throws, and a client
       // may have no other profiles to demote.
       const others = await this.ownedQuery().whereKeyNot('id', measurement.id).get()
+
       for (const other of others.all()) {
         if (other.isDefault) await other.fill({ isDefault: false }).save()
       }
@@ -200,6 +203,7 @@ export default class MeasurementController extends BaseController {
 
       if (measurement.isDefault) {
         const next = await this.ownedQuery().orderBy({ id: 'asc' }).first()
+
         if (next) await next.fill({ isDefault: true }).save()
       }
     })
@@ -225,6 +229,7 @@ export default class MeasurementController extends BaseController {
     if (Array.isArray(body.measurements)) {
       for (const group of body.measurements) {
         const groupValues = (group as { values?: unknown })?.values
+
         if (groupValues && typeof groupValues === 'object') {
           Object.assign(out, groupValues)
         }

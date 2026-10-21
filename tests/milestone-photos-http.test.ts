@@ -20,6 +20,7 @@ const userIds: string[] = []
 
 async function makeMedia(ownerId: string): Promise<Media> {
   const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
+
   await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
   return new Media()
@@ -59,6 +60,7 @@ describe('milestone progress photos via attachments', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(clientUser.id)
     const clientProfile = await new ClientProfile().fill({ userId: clientUser.id }).save()
 
@@ -71,6 +73,7 @@ describe('milestone progress photos via attachments', () => {
         role: 'tailor',
       })
       .save()
+
     userIds.push(tailorUser.id)
     const tailorProfile = await new TailorProfile()
       .fill({
@@ -93,6 +96,7 @@ describe('milestone progress photos via attachments', () => {
         currentStage: 'request-accepted',
       })
       .save()
+
     await order.makeFashionId()
     await new OrderMilestone()
       .fill({
@@ -113,11 +117,13 @@ describe('milestone progress photos via attachments', () => {
         note: 'Got the ankara',
         photos: [m1.id],
       })
+
     expect(res.status, res.text).toBe(200)
 
     const milestone = (res.body.data.milestones as { stage: string; photos: string[] }[]).find(
       (m) => m.stage === 'fabric-received',
     )
+
     expect(milestone?.photos, 'milestone photos served as resolved URLs').toHaveLength(1)
     expect(String(milestone?.photos[0])).toContain(m1.objectKey)
 

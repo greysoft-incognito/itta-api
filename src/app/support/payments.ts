@@ -29,9 +29,11 @@ export async function applyPaymentSuccess(
   providerData?: Record<string, unknown> | null,
 ): Promise<MarketplaceOrder | null> {
   const transaction = await PaymentTransaction.query().where({ reference }).first()
+
   if (!transaction) return null
 
   const order = await MarketplaceOrder.query().find(transaction.orderId)
+
   if (!order) return null
 
   // Already settled — return the order without re-fulfilling.
@@ -49,9 +51,11 @@ export async function applyPaymentSuccess(
       .save()
 
     const lines = ((await order.lines().get()) as ArkormCollection<OrderLine>).all()
+
     for (const line of lines) {
       if (!line.marketListingId) continue
       const listing = await MarketListing.query().find(line.marketListingId)
+
       if (listing) await recordSale(listing, Number(line.quantity ?? 1))
     }
   })

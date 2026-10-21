@@ -29,6 +29,7 @@ export default class AdminRefundController extends BaseController {
       reason: data.reason ?? null,
       adminId: this.ctx.req.user!.id,
     })
+
     await recordAdminAction(this.ctx, {
       action: 'refund.issue',
       targetType: 'MarketplaceOrder',
@@ -63,6 +64,7 @@ export default class AdminRefundController extends BaseController {
   async show() {
     const refund = await Refund.query().findOrFail(String(this.params.refund))
     const order = await MarketplaceOrder.query().with(['lines']).find(refund.orderId)
+
     if (order) refund.setAttribute('order', order)
 
     return new RefundResource(refund).additional({

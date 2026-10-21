@@ -87,6 +87,7 @@ export default class MarketListingController extends BaseController {
 
     const listing = await MarketListing.transaction(async () => {
       const detail: Listable = new kind.model()
+
       detail.fill({
         name: data.name,
         category: data.category,
@@ -142,6 +143,7 @@ export default class MarketListingController extends BaseController {
 
     await marketListing.load('listable')
     const detail = marketListing.getAttribute('listable') as Listable | undefined
+
     if (!detail) throw new RequestException('Market listing detail not found', 404)
 
     const data = await this.validate({
@@ -211,6 +213,7 @@ export default class MarketListingController extends BaseController {
    */
   private async syncIndex(id: string, data: Record<string, unknown>) {
     const columns: Record<string, unknown> = {}
+
     if ('name' in data) columns.name = data.name
     if ('category' in data) columns.category = data.category
     if ('price' in data) columns.price = data.price

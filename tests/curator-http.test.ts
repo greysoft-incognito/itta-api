@@ -25,6 +25,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -36,6 +37,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
     clearPaystack()
     for (const id of userIds) {
       const profiles = (await TailorProfile.query().where({ userId: id }).get()).all()
+
       for (const profile of profiles) await Job.query().where({ providerId: profile.id }).delete()
       await TailorPayout.query().where({ tailorId: id }).delete()
       await TailorProfile.query().where({ userId: id }).delete()
@@ -54,6 +56,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .post(`/api/admin/users/${u.model.id}/curator`)
       .auth(admin.token)
       .send({})
+
     expect([200, 201], grant.text).toContain(grant.status)
     expect(Boolean((await User.query().find(u.model.id))?.getAttribute('isCurator'))).toBe(true)
     expect(await ClientProfile.query().where({ userId: u.model.id }).first()).toBeTruthy()
@@ -67,15 +70,18 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .post('/api/me/profiles')
       .auth(u.token)
       .send({ role: 'tailor', bio: 'Studio B' })
+
     expect(a.status, a.text).toBe(201)
     expect(b.status, b.text).toBe(201)
     const tailorA = a.body.data.id
     const tailorB = b.body.data.id
+
     expect(tailorA).not.toBe(tailorB)
 
     // The profiles list shows both tailors + the client, and flags the curator.
     const list = await apiRequest(app).get('/api/me/profiles').auth(u.token)
     const tailorCount = list.body.data.filter((p: { role: string }) => p.role === 'tailor').length
+
     expect(tailorCount).toBe(2)
     expect(list.body.isCurator).toBe(true)
   })
@@ -86,11 +92,13 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .post('/api/me/profiles')
       .auth(u.token)
       .send({ role: 'tailor', bio: 'Solo' })
+
     expect(first.status, first.text).toBe(201)
     const second = await apiRequest(app)
       .post('/api/me/profiles')
       .auth(u.token)
       .send({ role: 'tailor', bio: 'Dup' })
+
     expect(second.status).toBe(409)
   })
 
@@ -98,6 +106,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
     stubPaystack()
     const admin = await makeUser('admin')
     const u = await makeUser('client')
+
     await apiRequest(app).post(`/api/admin/users/${u.model.id}/curator`).auth(admin.token).send({})
 
     const a = await apiRequest(app)
@@ -140,9 +149,11 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .auth(u.token)
       .set(H, tailorA)
       .send({ bankCode: '058', accountNumber: '0123456789', accountName: 'Studio A' })
+
     expect([200, 201], setAcct.text).toContain(setAcct.status)
 
     const balA = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token).set(H, tailorA)
+
     expect(balA.body.data.available).toBe(90000)
 
     const payout = await apiRequest(app)
@@ -150,6 +161,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .auth(u.token)
       .set(H, tailorA)
       .send({ amount: 50000 })
+
     expect(payout.status, payout.text).toBe(201)
 
     // Studio A's available drops by the reservation…
@@ -157,10 +169,12 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .get('/api/me/tailor/balance')
       .auth(u.token)
       .set(H, tailorA)
+
     expect(balAafter.body.data.available).toBe(40000)
 
     // …but studio B is untouched — the ledger is keyed per profile, not per user.
     const balB = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token).set(H, tailorB)
+
     expect(balB.body.data.available).toBe(45000)
   })
 })

@@ -34,6 +34,7 @@ export class Entitlement extends Model {
   protected static override boot() {
     this.addGlobalScope('active', (query) => {
       const now = new Date().toISOString()
+
       query.addSelect(
         `status = 'active' AND "revoked_at" IS NULL AND ("expires_at" IS NULL OR "expires_at" > '${now}') as active`,
       )

@@ -42,6 +42,7 @@ export class UserSeeder extends Seeder {
     }
 
     const role = await Role.query().where({ key: 'superadmin' }).first()
+
     if (role) {
       await UserRole.query().firstOrCreate(
         { userId: user.id, roleId: role.id },

@@ -9,6 +9,7 @@ export default class DesignLikeController extends BaseController {
     await design.like(this.ctx.clearRequest.user!)
 
     const count = parseInt(design.getAttribute('likesCount'))
+
     design.setAttribute('liked', !design.getAttribute('liked'))
     design.setAttribute('likesCount', design.getAttribute('liked') ? count + 1 : count - 1)
 

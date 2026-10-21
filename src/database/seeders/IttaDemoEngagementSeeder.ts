@@ -22,11 +22,13 @@ export class IttaDemoEngagementSeeder extends Seeder {
     await Activity.transaction(async () => {
       const clients = (await ClientProfile.query().with('user').get()).all()
       const tailors = (await TailorProfile.query().with('user').get()).all()
+
       if (!clients.length) return
 
       // A default measurement profile per client.
       for (const profile of clients) {
         const user = profile.getAttribute('user') as User
+
         if (await Measurement.query().where({ userId: user.id }).first()) continue
         await Measurement.factory<MeasurementFactory>().create({ userId: user.id } as never)
       }
@@ -34,6 +36,7 @@ export class IttaDemoEngagementSeeder extends Seeder {
       // Flavour events for the demo poster, tied to their actual work.
       const demoProfile = clients[0]
       const demo = demoProfile.getAttribute('user') as User
+
       if (await Activity.query().where({ userId: demo.id }).first()) return
 
       const request = await SewRequest.query().where({ userId: demo.id }).first()
@@ -63,6 +66,7 @@ export class IttaDemoEngagementSeeder extends Seeder {
         const bidderProfileId = bid.getAttribute('providerId')
         const bidder = tailors.find((c) => c.id === bidderProfileId)?.getAttribute('user') as
           User | undefined
+
         if (bidder) {
           events.push(
             this.notification({

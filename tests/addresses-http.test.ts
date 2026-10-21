@@ -20,6 +20,7 @@ async function client() {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   return (await auth.create(user)).token
@@ -50,6 +51,7 @@ describe('Addresses HTTP', () => {
       .post('/api/me/addresses')
       .auth(token)
       .send({ ...sample, label: 'Home' })
+
     expect(first.status, first.text).toBe(201)
     expect(first.body.data.isDefault).toBe(true)
     expect(first.body.data.country).toBe('NG')
@@ -60,16 +62,19 @@ describe('Addresses HTTP', () => {
       .post('/api/me/addresses')
       .auth(token)
       .send({ ...sample, label: 'Office' })
+
     expect(second.body.data.isDefault).toBe(false)
     const secondId = second.body.data.id
 
     // promote the second
     const promote = await apiRequest(app).patch(`/api/me/addresses/${secondId}/default`).auth(token)
+
     expect(promote.status, promote.text).toBe(200)
     const list = await apiRequest(app).get('/api/me/addresses').auth(token)
     const byId = Object.fromEntries(
       list.body.data.map((a: { id: string; isDefault: boolean }) => [a.id, a.isDefault]),
     )
+
     expect(byId[secondId]).toBe(true)
     expect(byId[firstId]).toBe(false)
     expect(list.body.data[0].id).toBe(secondId) // default first
@@ -79,12 +84,15 @@ describe('Addresses HTTP', () => {
       .patch(`/api/me/addresses/${firstId}`)
       .auth(token)
       .send({ city: 'Ibadan' })
+
     expect(updated.body.data.city).toBe('Ibadan')
 
     // delete the default → the other is promoted
     const removed = await apiRequest(app).delete(`/api/me/addresses/${secondId}`).auth(token)
+
     expect(removed.status).toBe(204)
     const after = await apiRequest(app).get('/api/me/addresses').auth(token)
+
     expect(after.body.data).toHaveLength(1)
     expect(after.body.data[0].isDefault).toBe(true)
   })
@@ -98,6 +106,7 @@ describe('Addresses HTTP', () => {
       .patch(`/api/me/addresses/${created.body.data.id}`)
       .auth(intruder)
       .send({ city: 'X' })
+
     expect(forbidden.status).toBe(403)
   })
 })

@@ -77,6 +77,7 @@ export default class SellerRentalController extends BaseController {
   /** PATCH /me/seller/rental-items/:rental — edit a listing. */
   async update() {
     const item = await this.ownedItem()
+
     await item.fill(await this.itemInput(false)).save()
 
     return new RentalItemResource(item).additional({
@@ -94,6 +95,7 @@ export default class SellerRentalController extends BaseController {
       .where({ itemId: item.id })
       .whereIn('status', ['confirmed', 'collected', 'overdue'])
       .count()
+
     if (Number(active) > 0)
       throw new RequestException('Cannot delete — this item has active bookings', 409)
 
@@ -138,6 +140,7 @@ export default class SellerRentalController extends BaseController {
   /** POST /me/seller/rental-bookings/:rental/collect — renter has picked up. */
   async collect() {
     const rental = await this.ownedBooking()
+
     if (rental.status !== 'confirmed')
       throw new RequestException('Only a confirmed booking can be collected', 422)
 
@@ -151,6 +154,7 @@ export default class SellerRentalController extends BaseController {
   /** POST /me/seller/rental-bookings/:rental/return — item is back. */
   async markReturned() {
     const rental = await this.ownedBooking()
+
     if (rental.status !== 'collected' && rental.status !== 'overdue') {
       throw new RequestException('Only a collected booking can be returned', 422)
     }
@@ -165,6 +169,7 @@ export default class SellerRentalController extends BaseController {
   /** POST /me/seller/rental-bookings/:rental/clean-return — refund the deposit, close. */
   async cleanReturn() {
     const rental = await this.ownedBooking()
+
     if (rental.status !== 'returned' && rental.status !== 'inspecting') {
       throw new RequestException('Resolve only a returned booking', 422)
     }
@@ -184,6 +189,7 @@ export default class SellerRentalController extends BaseController {
     })
     const body = this.body as { photoUrls?: unknown; sellerNotes?: unknown }
     const rental = await this.ownedBooking()
+
     if (rental.status !== 'returned' && rental.status !== 'inspecting') {
       throw new RequestException('Resolve only a returned booking', 422)
     }
@@ -219,6 +225,7 @@ export default class SellerRentalController extends BaseController {
     const body = this.body as { images?: unknown }
 
     const out: Record<string, unknown> = {}
+
     for (const [k, v] of Object.entries(data)) if (v != null) out[k] = v
     if (Array.isArray(body.images)) out.images = body.images
 
@@ -228,6 +235,7 @@ export default class SellerRentalController extends BaseController {
   /** The seller's display identity for item snapshots. */
   private async sellerIdentity(): Promise<{ sellerName: string; sellerLocation: string | null }> {
     const profile = await SellerProfile.query().where({ userId: this.userId() }).first()
+
     if (profile) {
       return {
         sellerName: String(profile.businessName ?? 'Seller'),
@@ -246,6 +254,7 @@ export default class SellerRentalController extends BaseController {
     const item = await RentalItem.query()
       .where({ id: String(this.params.rental) })
       .first()
+
     if (!item) throw new RequestException('Rental item not found', 404)
     if (item.sellerId !== this.userId()) throw new RequestException('This is not your item', 403)
 
@@ -256,6 +265,7 @@ export default class SellerRentalController extends BaseController {
     const rental = await Rental.query()
       .where({ id: String(this.params.rental) })
       .first()
+
     if (!rental) throw new RequestException('Rental not found', 404)
     if (rental.sellerId !== this.userId())
       throw new RequestException('This is not a booking on your item', 403)

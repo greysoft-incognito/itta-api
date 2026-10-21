@@ -31,6 +31,7 @@ export default class ReportController extends BaseController {
       .where({ reporterId, targetType: data.targetType, targetId: String(data.targetId) })
       .whereIn('status', ['pending', 'reviewing'])
       .first()
+
     if (existing) {
       return new ReportResource(existing).additional({
         status: 'success',

@@ -18,6 +18,7 @@ export default class RiderController extends BaseController {
   /** GET /me/rider — the rider's own profile. */
   async me() {
     const rider = await this.rider()
+
     await rider.load('user')
 
     return new RiderResource(rider).additional({
@@ -51,6 +52,7 @@ export default class RiderController extends BaseController {
    */
   async offers() {
     const rider = await this.rider()
+
     if (!rider.isAvailable()) {
       return new ShipmentCollection([]).additional({
         status: 'success',
@@ -77,6 +79,7 @@ export default class RiderController extends BaseController {
   /** GET /me/rider/active — the one run they hold, or null. */
   async active() {
     const rider = await this.rider()
+
     if (!rider.activeShipmentId) {
       return { status: 'success', message: 'No active run', code: 200, data: null }
     }

@@ -36,10 +36,12 @@ export default class CheckoutController extends BaseController {
     })
 
     const items = (data.items ?? []) as Array<Record<string, unknown>>
+
     if (!items.length) throw new RequestException('Your cart is empty', 422)
 
     const address = await this.resolveAddress(data.addressId, buyerId)
     const shipToProviderId = await this.resolveShipToProvider(data.shipToProviderId)
+
     if (!address && !shipToProviderId)
       throw new RequestException('A shipping address is required', 422)
 
@@ -51,6 +53,7 @@ export default class CheckoutController extends BaseController {
 
     const orders = await MarketplaceOrder.transaction(async () => {
       const created: MarketplaceOrder[] = []
+
       for (const [sellerId, group] of this.groupBySeller(resolved)) {
         const subtotal = group.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
         const buyerCommission = Math.round((subtotal * buyBps) / 10_000)
@@ -108,11 +111,13 @@ export default class CheckoutController extends BaseController {
 
     for (const item of items) {
       const listing = await MarketListing.query().find(String(item.listingId))
+
       if (!listing) throw new RequestException(`Listing ${item.listingId} is unavailable`, 422)
 
       const quantity = Math.max(1, Math.trunc(Number(item.quantity ?? 1)))
       const listable = await listableFor(listing)
       const stock = stockOf(listable)
+
       if (stock != null && stock < quantity) {
         throw new RequestException(`${listing.name} only has ${stock} left in stock`, 422)
       }
@@ -132,8 +137,10 @@ export default class CheckoutController extends BaseController {
 
   private groupBySeller(items: ResolvedItem[]): Map<string, ResolvedItem[]> {
     const groups = new Map<string, ResolvedItem[]>()
+
     for (const item of items) {
       const seller = item.listing.userId
+
       if (!groups.has(seller)) groups.set(seller, [])
       groups.get(seller)!.push(item)
     }
@@ -147,6 +154,7 @@ export default class CheckoutController extends BaseController {
     const address = await Address.query()
       .where({ id: String(addressId), userId: buyerId })
       .first()
+
     if (!address) throw new RequestException('Address not found', 422)
 
     return address
@@ -156,6 +164,7 @@ export default class CheckoutController extends BaseController {
     if (!providerId) return null
 
     const tailor = await TailorProfile.query().find(String(providerId))
+
     if (!tailor) throw new RequestException('The selected tailor is unavailable', 422)
 
     return tailor.id

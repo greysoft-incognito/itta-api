@@ -28,9 +28,11 @@ async function makeUser(role: 'client' | 'tailor' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   let profileId: string | null = null
+
   if (role === 'tailor')
     profileId = (
       await new TailorProfile()
@@ -93,6 +95,7 @@ describe('Admin content takedown HTTP', () => {
       .post(`/api/admin/content/sew-post/${postId}/takedown`)
       .auth(admin.token)
       .send({ reason: 'Scam post' })
+
     expect([200, 201]).toContain(down.status)
     expect(
       (await apiRequest(app).get('/api/sew-posts')).body.data.some(
@@ -101,12 +104,14 @@ describe('Admin content takedown HTTP', () => {
     ).toBe(false)
     expect((await apiRequest(app).get(`/api/sew-posts/${postId}`)).status).toBe(404)
     const actioned = await Report.query().findOrFail(reportId)
+
     expect(actioned.status).toBe('actioned')
 
     // restored → visible again
     const up = await apiRequest(app)
       .post(`/api/admin/content/sew-post/${postId}/restore`)
       .auth(admin.token)
+
     expect([200, 201]).toContain(up.status)
     expect((await apiRequest(app).get(`/api/sew-posts/${postId}`)).status).toBe(200)
   })
@@ -125,6 +130,7 @@ describe('Admin content takedown HTTP', () => {
       providerName: 'Ct tailor',
       promisedDays: 10,
     })
+
     orderIds.push(order.id)
     const review = await new OrderReview()
       .fill({
@@ -136,6 +142,7 @@ describe('Admin content takedown HTTP', () => {
         clientInitials: 'CC',
       })
       .save()
+
     await recomputeProviderRating(tailor.profileId!)
     expect(Number((await TailorProfile.query().findOrFail(tailor.profileId!)).rating)).toBe(5)
 
@@ -143,10 +150,12 @@ describe('Admin content takedown HTTP', () => {
       .post(`/api/admin/content/review/${review.id}/takedown`)
       .auth(admin.token)
       .send({})
+
     expect([200, 201]).toContain(down.status)
     // the rating drops (only review removed) and it's hidden from the tailor's list
     expect(Number((await TailorProfile.query().findOrFail(tailor.profileId!)).rating)).toBe(0)
     const list = await apiRequest(app).get(`/api/tailors/${tailor.profileId}/reviews`)
+
     expect(list.body.data.some((r: { id: string }) => r.id === review.id)).toBe(false)
   })
 

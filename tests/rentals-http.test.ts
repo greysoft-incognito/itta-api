@@ -23,6 +23,7 @@ async function seller() {
       role: 'seller',
     })
     .save()
+
   userIds.push(model.id)
   await new SellerProfile()
     .fill({
@@ -45,6 +46,7 @@ async function client() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -68,12 +70,14 @@ const itemPayload = {
 /** Initialise + verify a Paystack charge to drive a booking pending → confirmed. */
 async function payAndConfirm(token: string, rentalId: string) {
   const init = await apiRequest(app).post(`/api/me/rentals/${rentalId}/pay`).auth(token)
+
   expect([200, 201], init.text).toContain(init.status)
   expect(String(init.body.data.reference)).toMatch(/^rent_/)
   expect(init.body.data.authorizationUrl).toBeTruthy()
   const verify = await apiRequest(app)
     .get(`/api/payments/${init.body.data.reference}/verify`)
     .auth(token)
+
   expect(verify.status, verify.text).toBe(200)
 
   return verify
@@ -103,8 +107,10 @@ describe('Rentals HTTP', () => {
       .post('/api/me/seller/rental-items')
       .auth(s.token)
       .send(itemPayload)
+
     expect(created.status, created.text).toBe(201)
     const itemId = created.body.data.id
+
     expect(created.body.data).toMatchObject({
       name: 'Pearl Royal Tiara',
       pricePerDay: 8_500,
@@ -113,12 +119,15 @@ describe('Rentals HTTP', () => {
 
     // Public browse + detail.
     const browse = await apiRequest(app).get('/api/rentals')
+
     expect(browse.body.data.some((i: { id: string }) => i.id === itemId)).toBe(true)
     const detail = await apiRequest(app).get(`/api/rentals/${itemId}`)
+
     expect(detail.body.data).toMatchObject({ id: itemId, bookedWindows: [] })
 
     // Terms.
     const terms = await apiRequest(app).get('/api/rentals/terms/current')
+
     expect(terms.body.data.version).toBeTruthy()
     expect(Array.isArray(terms.body.data.required)).toBe(true)
 
@@ -133,6 +142,7 @@ describe('Rentals HTTP', () => {
         termsVersion: terms.body.data.version,
         termsAcceptedAt: new Date().toISOString(),
       })
+
     expect(book.status, book.text).toBe(201)
     expect(book.body.data).toMatchObject({
       status: 'pending_payment',
@@ -147,14 +157,17 @@ describe('Rentals HTTP', () => {
       .post('/api/me/rentals')
       .auth(c.token)
       .send({ itemId, startDate: isoIn(3), endDate: isoIn(5) })
+
     expect(clash.status).toBe(422)
 
     // Detail now reports the booked window.
     const detail2 = await apiRequest(app).get(`/api/rentals/${itemId}`)
+
     expect(detail2.body.data.bookedWindows.length).toBe(1)
 
     // Pay (Paystack init + verify) → confirmed; collect → collected; return → returned.
     const verify = await payAndConfirm(c.token, rentalId)
+
     expect(verify.body.data).toMatchObject({ paid: true, rentalStatus: 'confirmed' })
     expect(
       (await apiRequest(app).post(`/api/me/rentals/${rentalId}/collect`).auth(c.token)).body.data
@@ -174,6 +187,7 @@ describe('Rentals HTTP', () => {
         reason: 'Hem torn at the back seam.',
         photoUrls: ['https://example.test/d1.jpg'],
       })
+
     expect(claim.status, claim.text).toBe(200)
     expect(claim.body.data).toMatchObject({ status: 'damage_claimed' })
     expect(claim.body.data.damageClaim.amount).toBe(45_000)
@@ -183,16 +197,19 @@ describe('Rentals HTTP', () => {
       .post(`/api/me/rentals/${rentalId}/dispute`)
       .auth(c.token)
       .send({ reason: 'The hem was already loose at pickup.' })
+
     expect(dispute.status, dispute.text).toBe(200)
     expect(dispute.body.data).toMatchObject({ status: 'disputed' })
     expect(dispute.body.data.disputeId).toBeTruthy()
 
     // Seller dashboard sees the booking.
     const sellerBookings = await apiRequest(app).get('/api/me/seller/rental-bookings').auth(s.token)
+
     expect(sellerBookings.body.data.some((r: { id: string }) => r.id === rentalId)).toBe(true)
 
     // Renter's "My rentals" sees it too.
     const mine = await apiRequest(app).get('/api/me/rentals').auth(c.token)
+
     expect(mine.body.data.some((r: { id: string }) => r.id === rentalId)).toBe(true)
   })
 
@@ -211,11 +228,13 @@ describe('Rentals HTTP', () => {
       .auth(c.token)
       .send({ itemId, startDate: isoIn(2), endDate: isoIn(3) })
     const rentalId = book.body.data.id
+
     await payAndConfirm(c.token, rentalId) // → confirmed (active)
 
     const blocked = await apiRequest(app)
       .delete(`/api/me/seller/rental-items/${itemId}`)
       .auth(s.token)
+
     expect(blocked.status).toBe(409)
 
     // Cancel isn't allowed once confirmed; take it through to completion instead.
@@ -226,6 +245,7 @@ describe('Rentals HTTP', () => {
       .auth(s.token)
 
     const ok = await apiRequest(app).delete(`/api/me/seller/rental-items/${itemId}`).auth(s.token)
+
     expect(ok.status, ok.text).toBe(200)
   })
 
@@ -249,6 +269,7 @@ describe('Rentals HTTP', () => {
     // While in-flight (confirmed) the fee sits in pending clearance.
     await payAndConfirm(c.token, rentalId)
     const midway = await apiRequest(app).get('/api/me/seller/balance').auth(s.token)
+
     expect(midway.status, midway.text).toBe(200)
     expect(midway.body.data).toMatchObject({ available: 0, pendingClearance: 22950 })
 
@@ -260,6 +281,7 @@ describe('Rentals HTTP', () => {
       .auth(s.token)
 
     const settled = await apiRequest(app).get('/api/me/seller/balance').auth(s.token)
+
     expect(settled.body.data).toMatchObject({
       available: 22950,
       pendingClearance: 0,
@@ -273,6 +295,7 @@ describe('Rentals HTTP', () => {
       .post('/api/me/seller/rental-items')
       .auth(c.token)
       .send(itemPayload)
+
     expect(res.status).toBe(403)
   })
 })

@@ -21,6 +21,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -51,9 +52,11 @@ describe('Admin gamification ledger HTTP', () => {
       .post(`/api/admin/gamification/${member.model.id}/coins`)
       .auth(admin.token)
       .send({ delta: 100, reason: 'Goodwill for a support issue' })
+
     expect(credit.status, credit.text).toBe(201)
     expect(credit.body.data).toMatchObject({ delta: 100, applied: 100 })
     const afterCredit = await coins(member.model.id)
+
     expect(afterCredit).toBe(credit.body.data.balanceAfter)
     expect(afterCredit).toBeGreaterThanOrEqual(100)
 
@@ -62,6 +65,7 @@ describe('Admin gamification ledger HTTP', () => {
       .post(`/api/admin/gamification/${member.model.id}/coins`)
       .auth(admin.token)
       .send({ delta: -999999, reason: 'Reversal' })
+
     expect(debit.status, debit.text).toBe(201)
     expect(debit.body.data.applied).toBe(-afterCredit) // only removed the balance
     expect(debit.body.data.balanceAfter).toBe(0)
@@ -72,12 +76,14 @@ describe('Admin gamification ledger HTTP', () => {
       .post(`/api/admin/gamification/${member.model.id}/coins`)
       .auth(admin.token)
       .send({ delta: 0, reason: 'noop' })
+
     expect(zero.status).toBe(422)
 
     // the audit trail has both real adjustments, newest first
     const audit = await apiRequest(app)
       .get(`/api/admin/gamification/adjustments?userId=${member.model.id}`)
       .auth(admin.token)
+
     expect(audit.status, audit.text).toBe(200)
     expect(audit.body.data).toHaveLength(2)
     expect(audit.body.data[0]).toMatchObject({ adminId: admin.model.id, applied: -afterCredit })
@@ -92,6 +98,7 @@ describe('Admin gamification ledger HTTP', () => {
       .post(`/api/admin/gamification/${randomUUID()}/coins`)
       .auth(admin.token)
       .send({ delta: 50, reason: 'x' })
+
     expect(missing.status).toBe(404)
 
     // a non-admin cannot adjust or read the audit trail

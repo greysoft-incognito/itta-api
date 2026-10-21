@@ -60,6 +60,7 @@ export const Followable = trait(
         if (!userId) return false // no follower, nothing to record
 
         const existing = await this.followers().where({ followerId: userId }).first()
+
         if (existing) return false
 
         await this.followers().create({ followerId: userId })
@@ -71,6 +72,7 @@ export const Followable = trait(
         if (!userId) return // no follower, nothing to remove
 
         const existing = await this.followers().where({ followerId: userId }).first()
+
         if (existing) await existing.delete()
       }
     },

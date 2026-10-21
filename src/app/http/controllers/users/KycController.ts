@@ -76,6 +76,7 @@ export default class KycController extends BaseController {
     const callback = this.callbackUrl(step)
 
     const existing = KycVerification.latestReusable(await this.stepVerifications(user.id, step))
+
     if (existing) {
       // Reuse the open session as-is. We never decide expiry ourselves — only
       // Arkyc does. An explicit `refresh` forces a new session: the widget asks
@@ -129,9 +130,11 @@ export default class KycController extends BaseController {
     const verification = await KycVerification.query()
       .where({ userId: user.id, providerSessionId: String(this.params.session ?? '') })
       .first()
+
     RequestException.assertFound(verification, 'KYC session not found', 404)
 
     let decision
+
     try {
       decision = await KycProviderManager.resolve(
         verification!.provider as KycProviderName,
@@ -212,15 +215,18 @@ export default class KycController extends BaseController {
         Boolean(v.providerSessionId) &&
         this.shouldPoll(v),
     )
+
     if (!pending.length || !config('kyc.reconcile_on_read', true)) return verifications
 
     let changed = false
+
     for (const verification of pending) {
       try {
         const decision = await KycProviderManager.resolve(
           verification.provider as KycProviderName,
         ).getSessionDecision(verification.providerSessionId)
         const payload = KycVerification.decisionUpdatePayload(verification, decision)
+
         await KycVerification.query()
           .where({ id: verification.id })
           .update({
@@ -228,6 +234,7 @@ export default class KycController extends BaseController {
             metadata: { ...payload.metadata, lastReviewPollAt: new Date().toISOString() },
           })
         const updated = await KycVerification.query().where({ id: verification.id }).firstOrFail()
+
         if (updated.status !== verification.status) changed = true
         await applyKycDecision(user, updated, decision.pii)
       } catch {
@@ -257,6 +264,7 @@ export default class KycController extends BaseController {
 
   private assertUnderAttemptCap(verifications: KycVerification[]): void {
     const cap = config('kyc.max_attempts_per_step', 3)
+
     RequestException.abortIf(
       verifications.filter((v) => v.countsAsAttempt()).length >= cap,
       'This verification needs support review before another attempt can be started.',
@@ -270,6 +278,7 @@ export default class KycController extends BaseController {
         const latest = verifications
           .filter((v) => v.step === step)
           .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
+
         acc[step] = latest ? this.sessionView(latest) : null
 
         return acc
@@ -339,9 +348,11 @@ export default class KycController extends BaseController {
    */
   private async personKycView(profile: Profile): Promise<AccountKyc> {
     const own = await profile.kyc().first()
+
     if (own && own.tier >= 1) return this.view(own)
 
     const identity = await personVerifiedIdentity(this.user())
+
     if (!identity) return this.view(own)
 
     return {
@@ -381,6 +392,7 @@ export default class KycController extends BaseController {
 
   private async profile(): Promise<Profile> {
     const profile = (await this.user().profile().first()) as Profile | null
+
     if (!profile)
       throw new RequestException('Set up your profile before verifying your identity.', 422)
 

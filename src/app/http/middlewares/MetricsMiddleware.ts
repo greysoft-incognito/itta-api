@@ -12,8 +12,10 @@ export class MetricsMiddleware {
     if (req.path === '/metrics' || req.path === '/api/metrics') return next()
 
     const start = process.hrtime.bigint()
+
     res.on('finish', () => {
       const seconds = Number(process.hrtime.bigint() - start) / 1e9
+
       recordRequest(req.method, res.statusCode, seconds)
     })
     next()

@@ -21,6 +21,7 @@ async function makeUser(role: 'tailor' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -29,6 +30,7 @@ async function makeUser(role: 'tailor' | 'admin') {
 /** Seed a tailor profile carrying an expired boost and a stale (old-period) daily quest. */
 async function staleProfile(userId: string) {
   const doc = seedProfile(userId, 'tailor')
+
   doc.inventory.activeBoosts = [
     {
       id: 'b1',
@@ -73,9 +75,11 @@ describe('Gamification maintenance sweep HTTP', () => {
   it('expires boosts and resets rolled-over quests, idempotently', async () => {
     const tailor = await makeUser('tailor')
     const admin = await makeUser('admin')
+
     await staleProfile(tailor.model.id)
 
     const res = await apiRequest(app).post('/api/admin/gamification/sweep').auth(admin.token)
+
     expect([200, 201]).toContain(res.status)
     expect(res.body.data.boostsExpired).toBeGreaterThanOrEqual(1)
     expect(res.body.data.questsReset).toBeGreaterThanOrEqual(1)
@@ -87,8 +91,10 @@ describe('Gamification maintenance sweep HTTP', () => {
       questProgress: { questId: string; count: number; completed: boolean; period: string }[]
       claimable: string[]
     }
+
     expect(profile.inventory.activeBoosts).toHaveLength(0)
     const quest = profile.questProgress.find((q) => q.questId === 'fx-d-respond')!
+
     expect(quest.count).toBe(0)
     expect(quest.completed).toBe(false)
     expect(quest.period).not.toBe('2020-01-01')
@@ -96,6 +102,7 @@ describe('Gamification maintenance sweep HTTP', () => {
 
     // a second sweep finds nothing stale (idempotent)
     const again = await apiRequest(app).post('/api/admin/gamification/sweep').auth(admin.token)
+
     expect(again.body.data.boostsExpired).toBe(0)
     expect(again.body.data.questsReset).toBe(0)
   })
@@ -103,6 +110,7 @@ describe('Gamification maintenance sweep HTTP', () => {
   it('gates the sweep to admins', async () => {
     const tailor = await makeUser('tailor')
     const res = await apiRequest(app).post('/api/admin/gamification/sweep').auth(tailor.token)
+
     expect(res.status).toBe(403)
   })
 })

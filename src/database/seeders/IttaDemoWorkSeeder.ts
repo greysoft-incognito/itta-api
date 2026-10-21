@@ -26,14 +26,17 @@ export class IttaDemoWorkSeeder extends Seeder {
     await SewRequest.transaction(async () => {
       const clients = (await ClientProfile.query().with('user').get()).all()
       const tailors = (await TailorProfile.query().with('user').get()).all()
+
       if (!clients.length || !tailors.length) return
 
       for (const clientProfile of clients.slice(0, POSTER_COUNT)) {
         const client = clientProfile.getAttribute('user') as User
+
         // Idempotent: skip a client who already has posts.
         if (await SewRequest.query().where({ userId: client.id }).first()) continue
 
         const postCount = faker.number.int({ min: POSTS_PER_CLIENT[0], max: POSTS_PER_CLIENT[1] })
+
         for (let p = 0; p < postCount; p++) {
           await this.seedPost(client, clientProfile, tailors)
         }
@@ -64,6 +67,7 @@ export class IttaDemoWorkSeeder extends Seeder {
         status: 'open',
       })
       .save()
+
     await post.makeFashionId()
 
     // A handful of tailors bid on the post.
@@ -72,6 +76,7 @@ export class IttaDemoWorkSeeder extends Seeder {
       Math.min(tailors.length, faker.number.int({ min: 1, max: 3 })),
     )
     const bids: Bid[] = []
+
     for (const tailorProfile of bidders) {
       const tailor = tailorProfile.getAttribute('user') as User
       const bid = await new Bid()
@@ -90,6 +95,7 @@ export class IttaDemoWorkSeeder extends Seeder {
           status: 'pending',
         })
         .save()
+
       bids.push(bid)
     }
 
@@ -136,8 +142,10 @@ export class IttaDemoWorkSeeder extends Seeder {
     dueDate: string,
   ): Promise<void> {
     let position = 0
+
     for (const { stage, label } of MILESTONE_STAGES) {
       const reached = position <= reachedThrough
+
       await new OrderMilestone()
         .fill({
           orderId,

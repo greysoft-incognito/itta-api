@@ -20,6 +20,7 @@ async function user() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
 
   return { token: (await auth.create(model)).token, model }
@@ -45,21 +46,25 @@ describe('Two-factor enrollment HTTP', () => {
 
     const setup = await apiRequest(app).post('/api/me/2fa/setup').auth(token).send({})
     const secret = setup.body.data.secret
+
     expect(secret).toBeTruthy()
     expect(setup.body.data.otpauthUrl).toContain('otpauth://')
 
     const code = TwoFactor.getTotp(model, secret).generate()
     const enabled = await apiRequest(app).post('/api/me/2fa/enable').auth(token).send({ code })
+
     expect([200, 201]).toContain(enabled.status)
     expect(enabled.body.data.enabled).toBe(true)
 
     const status = await apiRequest(app).get('/api/me/2fa').auth(token)
+
     expect(status.body.data).toMatchObject({ enabled: true, method: 'authenticator' })
 
     const off = await apiRequest(app)
       .delete('/api/me/2fa')
       .auth(token)
       .send({ password: 'password123' })
+
     expect(off.body.data.enabled).toBe(false)
     expect((await apiRequest(app).get('/api/me/2fa').auth(token)).body.data.enabled).toBe(false)
   })
@@ -72,12 +77,14 @@ describe('Two-factor enrollment HTTP', () => {
       .post('/api/me/2fa/enable')
       .auth(token)
       .send({ code: '000000' })
+
     expect(bad.status).toBe(422)
 
     const off = await apiRequest(app)
       .delete('/api/me/2fa')
       .auth(token)
       .send({ password: 'password123' })
+
     expect(off.status).toBe(422) // not enabled
   })
 })

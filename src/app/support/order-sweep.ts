@@ -16,6 +16,7 @@ export interface SweepSummary {
 export async function sweepOrders(now: number = Date.now()): Promise<SweepSummary> {
   const completed = await Job.query().where({ status: 'completed' }).get()
   const providerIds = new Set<string>()
+
   for (const order of completed.all()) {
     if (order.providerId) providerIds.add(order.providerId)
   }
@@ -23,6 +24,7 @@ export async function sweepOrders(now: number = Date.now()): Promise<SweepSummar
 
   const active = await Job.query().where({ status: 'active' }).get()
   let overdueOrders = 0
+
   for (const order of active.all()) {
     if (order.hardStopDate && deadlineState(order.hardStopDate, null, now) === 'overdue')
       overdueOrders += 1

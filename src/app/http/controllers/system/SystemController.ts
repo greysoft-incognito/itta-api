@@ -31,6 +31,7 @@ export default class SystemController extends BaseController {
   /** Prometheus metrics (text exposition format) for the monitoring stack to scrape. */
   metrics() {
     const res = this.ctx.res
+
     res.status(200).type('text/plain; version=0.0.4; charset=utf-8')
 
     return res.send(renderMetrics())

@@ -30,10 +30,12 @@ export default class AddTailorProfileToTailorPayoutsMigration extends Migration 
         if (direction !== 'up') return
 
         const payouts = (await TailorPayout.query().whereNull('tailorProfileId').get()).all()
+
         for (const payout of payouts) {
             const profile = await TailorProfile.query()
                 .where({ userId: payout.getAttribute('tailorId') as string })
                 .first()
+
             if (profile) await payout.fill({ tailorProfileId: profile.id }).save()
         }
     }

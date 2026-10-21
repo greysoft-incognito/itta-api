@@ -20,6 +20,7 @@ async function client() {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -42,6 +43,7 @@ describe('Measurement profiles HTTP', () => {
       .post('/api/measurements')
       .auth(token)
       .send({ label: 'Current' })
+
     expect(first.status, first.text).toBe(201)
     expect(first.body.data.isDefault).toBe(true)
     expect(first.body.data.clientId).toBeTruthy()
@@ -54,6 +56,7 @@ describe('Measurement profiles HTTP', () => {
       .post('/api/measurements')
       .auth(token)
       .send({ label: 'Formal', unitPreference: 'in' })
+
     expect(second.body.data.isDefault).toBe(false)
     expect(second.body.data.unitPreference).toBe('in')
     const secondId = second.body.data.id
@@ -69,6 +72,7 @@ describe('Measurement profiles HTTP', () => {
           { category: 'arms', values: { sleeve: 61 } },
         ],
       })
+
     expect(zones.status, zones.text).toBe(200)
     expect(zones.body.data.values).toMatchObject({ shoulder: 43, bust: 92, waist: 74, sleeve: 61 })
     expect(zones.body.data.completeness).toBe(15) // 4 of 26 zones
@@ -78,6 +82,7 @@ describe('Measurement profiles HTTP', () => {
       .patch(`/api/measurements/${firstId}/zones`)
       .auth(token)
       .send({ measurements: [{ category: 'legs', values: { inseam: 80 } }] })
+
     expect(merged.body.data.values).toMatchObject({ shoulder: 43, inseam: 80 })
 
     // out-of-range zone is rejected
@@ -85,23 +90,28 @@ describe('Measurement profiles HTTP', () => {
       .patch(`/api/measurements/${firstId}/zones`)
       .auth(token)
       .send({ measurements: [{ category: 'torso', values: { waist: 5 } }] })
+
     expect(bad.status).toBe(422)
 
     // promote the second profile; the first is demoted
     const promote = await apiRequest(app).patch(`/api/measurements/${secondId}/default`).auth(token)
+
     expect(promote.status).toBe(200)
     const list = await apiRequest(app).get('/api/measurements').auth(token)
     const byId = Object.fromEntries(
       list.body.data.map((p: { id: string; isDefault: boolean }) => [p.id, p.isDefault]),
     )
+
     expect(byId[secondId]).toBe(true)
     expect(byId[firstId]).toBe(false)
     expect(list.body.data[0].id).toBe(secondId) // default first
 
     // delete the default; the other is promoted
     const removed = await apiRequest(app).delete(`/api/measurements/${secondId}`).auth(token)
+
     expect(removed.status).toBe(204)
     const after = await apiRequest(app).get('/api/measurements').auth(token)
+
     expect(after.body.data).toHaveLength(1)
     expect(after.body.data[0].id).toBe(firstId)
     expect(after.body.data[0].isDefault).toBe(true)
@@ -118,12 +128,16 @@ describe('Measurement profiles HTTP', () => {
     const id = created.body.data.id
 
     const forbidden = await apiRequest(app).get(`/api/measurements/${id}`).auth(intruder)
+
     expect(forbidden.status).toBe(403)
   })
 
   it('records per-zone provenance and replaces it only where restated (§8.n)', async () => {
     const { token } = await client()
-    const created = await apiRequest(app).post('/api/measurements').auth(token).send({ label: 'Scan' })
+    const created = await apiRequest(app)
+      .post('/api/measurements')
+      .auth(token)
+      .send({ label: 'Scan' })
     const id = created.body.data.id
 
     // The scan flow sends a confidence map alongside the values.
@@ -153,7 +167,10 @@ describe('Measurement profiles HTTP', () => {
 
   it('accepts a bare zone-key list as low confidence, for older clients', async () => {
     const { token } = await client()
-    const created = await apiRequest(app).post('/api/measurements').auth(token).send({ label: 'Old' })
+    const created = await apiRequest(app)
+      .post('/api/measurements')
+      .auth(token)
+      .send({ label: 'Old' })
     const id = created.body.data.id
 
     const res = await apiRequest(app)

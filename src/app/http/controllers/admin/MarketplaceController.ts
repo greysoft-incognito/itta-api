@@ -46,6 +46,7 @@ export default class AdminMarketplaceController extends BaseController {
     const listing = await MarketListing.query()
       .with(['user'])
       .findOrFail(String(this.params.listing))
+
     await hydrateListingSellerAvatars([listing])
 
     // Recent orders that include this listing (via order lines), newest first.
@@ -94,6 +95,7 @@ export default class AdminMarketplaceController extends BaseController {
   /** Hide a listing from the marketplace. */
   async unpublish() {
     const listing = await MarketListing.query().findOrFail(String(this.params.listing))
+
     await listing.fill({ takenDownAt: new Date() }).save()
     await recordAdminAction(this.ctx, {
       action: 'listing.unpublish',
@@ -112,6 +114,7 @@ export default class AdminMarketplaceController extends BaseController {
   /** Restore a hidden listing. */
   async publish() {
     const listing = await MarketListing.query().findOrFail(String(this.params.listing))
+
     await listing.fill({ takenDownAt: null }).save()
     await recordAdminAction(this.ctx, {
       action: 'listing.publish',
@@ -147,6 +150,7 @@ export default class AdminMarketplaceController extends BaseController {
       .where({ orderId: order.id })
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
       .first()
+
     order.setAttribute('refundStatus', refund?.status ?? null)
     order.setAttribute('refundedAmount', refund ? Number(refund.amount ?? 0) : null)
 

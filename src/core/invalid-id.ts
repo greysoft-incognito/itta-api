@@ -26,6 +26,7 @@ const INVALID_TEXT_REPRESENTATION = '22P02'
 /** The pg error carrying the SQLSTATE, wherever the driver wrapped it. */
 function invalidTextError(error: unknown): { statusCode?: number; message?: string } | null {
   let current = error
+
   for (let depth = 0; current && depth < 5; depth += 1) {
     if ((current as { code?: string }).code === INVALID_TEXT_REPRESENTATION) {
       return current as { statusCode?: number; message?: string }
@@ -43,6 +44,7 @@ export function invalidIdToNotFound(
   next: NextFunction,
 ): void {
   const pgError = invalidTextError(err)
+
   if (!pgError) return next(err)
 
   // Tag both the wrapper and the cause: ErrorHandler reads whichever it treats
@@ -51,6 +53,7 @@ export function invalidIdToNotFound(
   pgError.statusCode = 404
   pgError.message = 'Not found'
   const wrapper = err as { statusCode?: number; message?: string }
+
   wrapper.statusCode = 404
   wrapper.message = 'Not found'
 

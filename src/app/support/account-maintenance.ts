@@ -15,6 +15,7 @@ import { UserPreference } from '@app/models/UserPreference'
 import { randomUUID } from 'node:crypto'
 
 const DAY_MS = 86_400_000
+
 /** A generated export stays downloadable for this long, then its file is purged. */
 export const EXPORT_RETENTION_DAYS = 7
 /** Exports live on a private disk; the download is served through an authenticated route. */
@@ -72,6 +73,7 @@ export async function processDataExports(
   for (const request of pending.all()) {
     const key = exportKey(request.userId, request.id)
     const payload = await collectUserData(request.userId)
+
     await Storage.disk(EXPORT_DISK).put(key, JSON.stringify(payload, null, 2))
 
     await request
@@ -145,6 +147,7 @@ export async function purgeUser(userId: string): Promise<void> {
     ])
 
     const user = await User.query().find(userId)
+
     if (user) {
       await user
         .fill({

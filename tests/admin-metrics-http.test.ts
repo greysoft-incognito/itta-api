@@ -19,6 +19,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -35,8 +36,10 @@ describe('Admin metrics overview HTTP', () => {
     const member = await makeUser('client')
 
     const res = await apiRequest(app).get('/api/admin/metrics').auth(admin.token)
+
     expect(res.status, res.text).toBe(200)
     const d = res.body.data
+
     expect(d.users.total).toBeGreaterThanOrEqual(2)
     expect(d).toHaveProperty('revenue.gmv')
     expect(d).toHaveProperty('queues.openReports')

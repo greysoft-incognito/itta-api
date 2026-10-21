@@ -16,11 +16,13 @@ describe('IttaDemoSeeder (faker population, query-by-role)', () => {
 
     const all = (await User.query().get()).all()
     const demoTailor = all.find((u) => u.getAttribute('email') === 'tailor@itta.demo.ng')
+
     expect(demoTailor, 'demo tailor account exists').toBeTruthy()
     expect(all.some((u) => u.getAttribute('email') === 'client@itta.demo.ng')).toBe(true)
 
     // The demo tailor owns a catalog + faker designs (no picsum placeholders).
     const designs = (await Design.query().where({ userId: demoTailor!.id }).get()).all()
+
     expect(designs.length).toBeGreaterThan(0)
     expect(new Set(designs.map((d) => d.getAttribute('title'))).size).toBeGreaterThan(0)
     expect(String(designs[0].getAttribute('imageUrl'))).not.toMatch(/picsum\.photos\/id\//)

@@ -67,6 +67,7 @@ export async function attachedMediaUrlsForMany(
   collection: string,
 ): Promise<Map<string, string[]>> {
   const grouped = new Map<string, string[]>()
+
   if (!attachableIds.length) return grouped
 
   const rows = (
@@ -80,9 +81,11 @@ export async function attachedMediaUrlsForMany(
 
   for (const row of rows) {
     const media = row.getAttribute('media') as Media | null
+
     if (!media) continue
     const key = String(row.getAttribute('attachableId'))
     const list = grouped.get(key) ?? []
+
     list.push(await resolveMediaUrl(media))
     grouped.set(key, list)
   }
@@ -120,6 +123,7 @@ export async function attachedMediaRefsForMany(
   collection: string,
 ): Promise<Map<string, MediaRef[]>> {
   const grouped = new Map<string, MediaRef[]>()
+
   if (!attachableIds.length) return grouped
 
   const rows = (
@@ -133,9 +137,11 @@ export async function attachedMediaRefsForMany(
 
   for (const row of rows) {
     const media = row.getAttribute('media') as Media | null
+
     if (!media) continue
     const key = String(row.getAttribute('attachableId'))
     const list = grouped.get(key) ?? []
+
     list.push({ id: String(media.id), url: await resolveMediaUrl(media) })
     grouped.set(key, list)
   }
@@ -192,6 +198,7 @@ export async function syncMedia(opts: SyncMediaOptions): Promise<void> {
 
     for (const row of existing) {
       const mediaId = String(row.getAttribute('mediaId'))
+
       if (keep.has(mediaId)) {
         existingByMedia.set(mediaId, row)
       } else {
@@ -203,6 +210,7 @@ export async function syncMedia(opts: SyncMediaOptions): Promise<void> {
     for (let position = 0; position < orderedIds.length; position++) {
       const mediaId = orderedIds[position]
       const row = existingByMedia.get(mediaId)
+
       if (row) {
         await row.fill({ position }).save()
       } else {
@@ -226,9 +234,11 @@ export async function syncMedia(opts: SyncMediaOptions): Promise<void> {
 async function collectOrphans(mediaIds: string[]): Promise<void> {
   for (const mediaId of mediaIds) {
     const remaining = Number(await MediaAttachment.query().where({ mediaId }).count())
+
     if (remaining > 0) continue
 
     const media = await Media.query().where({ id: mediaId }).first()
+
     if (media) await media.delete()
   }
 }

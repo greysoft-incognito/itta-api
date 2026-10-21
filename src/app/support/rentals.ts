@@ -24,6 +24,7 @@ export interface DateWindow {
 export function daysBetween(start: string, end: string): number {
   const s = new Date(start).getTime()
   const e = new Date(end).getTime()
+
   if (!Number.isFinite(s) || !Number.isFinite(e) || e < s) return 0
 
   return Math.floor((e - s) / 86_400_000) + 1
@@ -100,9 +101,11 @@ export interface BookInput {
  */
 export async function bookRental(clientId: string, input: BookInput): Promise<Rental> {
   const item = await RentalItem.query().where({ id: input.itemId, published: true }).first()
+
   if (!item) throw new RequestException('Rental item not found', 404)
 
   const days = daysBetween(input.startDate, input.endDate)
+
   if (days <= 0) throw new RequestException('End date must be on or after the start date', 422)
   if (days < item.minDays)
     throw new RequestException(
@@ -116,6 +119,7 @@ export async function bookRental(clientId: string, input: BookInput): Promise<Re
     )
 
   const windows = await bookedWindowsFor(item.id)
+
   if (windowsOverlap(input.startDate, input.endDate, windows)) {
     throw new RequestException('That window overlaps an existing booking', 422)
   }
@@ -155,6 +159,7 @@ export async function bookRental(clientId: string, input: BookInput): Promise<Re
 /** Stamp a status transition, recording the matching timestamp. */
 export async function transition(rental: Rental, status: RentalStatus): Promise<Rental> {
   const patch: Record<string, unknown> = { status }
+
   if (status === 'collected') patch.collectedAt = new Date().toISOString()
   if (status === 'returned') patch.returnedAt = new Date().toISOString()
 
@@ -278,6 +283,7 @@ accept these terms in full for this rental.`,
 /** The current rental terms (stored doc over the built-in default). */
 export async function rentalTerms(): Promise<RentalTerms> {
   const stored = await getSetting(RENTAL_TERMS_KEY)
+
   if (!stored) return DEFAULT_RENTAL_TERMS
   try {
     return { ...DEFAULT_RENTAL_TERMS, ...(JSON.parse(stored) as Partial<RentalTerms>) }

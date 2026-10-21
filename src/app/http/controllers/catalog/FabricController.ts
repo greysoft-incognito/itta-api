@@ -119,6 +119,7 @@ export default class FabricController extends BaseController {
       tags: ['nullable', 'array'],
       description: ['nullable', 'string'],
     })
+
     await fabric.fill(data).save()
     await fabric.load(['fashionId', 'user', 'listing'])
 

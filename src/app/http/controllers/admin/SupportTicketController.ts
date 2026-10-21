@@ -89,6 +89,7 @@ export default class AdminSupportTicketController extends BaseController {
       status: ['nullable', `in:${STATUSES.join(',')}`],
       response: ['nullable', 'string', 'max:5000'],
     })
+
     if (data.status == null && data.response == null) {
       throw new RequestException('Provide a status or a response', 422)
     }

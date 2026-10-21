@@ -42,6 +42,7 @@ export async function grantEntitlement(
   const existing = (await Entitlement.query().where({ userId, plan }).get())
     .all()
     .find((entitlement) => Boolean(entitlement.getAttribute('active')))
+
   if (existing) return existing
 
   return new Entitlement()
@@ -63,6 +64,7 @@ export async function revokeEntitlement(userId: string, plan: EntitlementPlan): 
   const active = (await Entitlement.query().where({ userId, plan }).get())
     .all()
     .filter((entitlement) => Boolean(entitlement.getAttribute('active')))
+
   // `active` is a computed select (global scope), not a writable column — setting
   // status/revokedAt makes the next read resolve `active` to false.
   for (const entitlement of active) {

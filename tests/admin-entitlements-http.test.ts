@@ -22,6 +22,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -47,6 +48,7 @@ describe('Admin entitlement administration HTTP', () => {
       .post(`/api/admin/users/${member.model.id}/entitlements`)
       .auth(admin.token)
       .send({ plan: 'itta_plus' })
+
     expect([200, 201]).toContain(grant.status)
     expect(grant.body.data).toMatchObject({ plan: 'itta_plus', audience: 'client', active: true })
     expect(await hasPlus(member.model.id)).toBe(true)
@@ -61,12 +63,14 @@ describe('Admin entitlement administration HTTP', () => {
     )
       .all()
       .filter((e) => Boolean(e.getAttribute('active')))
+
     expect(active).toHaveLength(1)
 
     // it shows on the admin user detail
     const detail = await apiRequest(app)
       .get(`/api/admin/users/${member.model.id}`)
       .auth(admin.token)
+
     expect(
       detail.body.data.entitlements.some((e: { status: string }) => e.status === 'active'),
     ).toBe(true)
@@ -75,6 +79,7 @@ describe('Admin entitlement administration HTTP', () => {
     const revoke = await apiRequest(app)
       .delete(`/api/admin/users/${member.model.id}/entitlements/itta_plus`)
       .auth(admin.token)
+
     expect([200, 201]).toContain(revoke.status)
     expect(revoke.body.data.revoked).toBe(1)
     expect(await hasPlus(member.model.id)).toBe(false)
@@ -88,12 +93,14 @@ describe('Admin entitlement administration HTTP', () => {
       .post(`/api/admin/users/${member.model.id}/entitlements`)
       .auth(admin.token)
       .send({ plan: 'gold_tier' })
+
     expect(bad.status).toBe(422)
 
     const forbidden = await apiRequest(app)
       .post(`/api/admin/users/${member.model.id}/entitlements`)
       .auth(member.token)
       .send({ plan: 'itta_plus' })
+
     expect(forbidden.status).toBe(403)
   })
 })

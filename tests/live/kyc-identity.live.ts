@@ -64,6 +64,7 @@ function openSession(step: Step = 'identity', refresh = false) {
 /** Open a session for `step` and print its link for you to complete. */
 async function startStep(step: Step, task: string) {
   const open = await openSession(step)
+
   expect([200, 201], open.text).toContain(open.status)
   const { sessionId, sessionToken } = open.body.data as { sessionId: string; sessionToken: string }
 
@@ -91,8 +92,10 @@ async function startStep(step: Step, task: string) {
 async function awaitApproval(step: Step, sessionId: string) {
   let last = ''
   let reviewAnnounced = false
+
   for (;;) {
     const res = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(res.status, res.text).toBe(200)
     const view = res.body.data.steps?.[step] as { status: string; reason?: string | null }
 
@@ -101,6 +104,7 @@ async function awaitApproval(step: Step, sessionId: string) {
       ? `webhook: ${row?.metadata?.webhookEvent ?? 'none yet'}`
       : `arkyc: ${row?.metadata?.providerStatus ?? 'pending'}`
     const label = `${step} ${view.status} (${source})`
+
     if (label !== last) {
       console.log(`  [${new Date().toLocaleTimeString()}] ${label}`)
       last = label
@@ -119,8 +123,10 @@ async function awaitApproval(step: Step, sessionId: string) {
     // delivering webhooks here. Ask Arkyc directly and fail with a diagnosis
     // instead of waiting out the whole test timeout.
     const expiresAt = Date.parse(String(row?.metadata?.expiresAt ?? ''))
+
     if (WEBHOOKS && !row?.metadata?.receivedAt && Date.now() > expiresAt + 60_000) {
       const remote = await arkyc().sessions.retrieve(sessionId)
+
       throw new Error(
         `No webhook was received for session ${sessionId}, and Arkyc reports it as ` +
           `"${remote.status}". If the link was never opened, the session simply expired ` +
@@ -145,6 +151,7 @@ async function awaitApproval(step: Step, sessionId: string) {
   if (WEBHOOKS) {
     // The verdict must have come in over the wire, signed, not from a poll.
     const row = await KycVerification.query().where({ providerSessionId: sessionId }).firstOrFail()
+
     expect(row.metadata?.receivedAt, 'no webhook was received for this session').toBeTruthy()
     expect(row.metadata?.webhookStatus).toBe('approved')
     expect(row.metadata?.decisionPolledAt, 'the session was polled, not webhook-driven').toBeFalsy()
@@ -198,15 +205,18 @@ describe('LIVE Arkyc identity verification', () => {
     'cancels the replaced session at Arkyc when a session is refreshed',
     async () => {
       const first = await openSession()
+
       expect(first.status, first.text).toBe(201)
       expect(first.body.data).toMatchObject({ provider: 'arkyc', step: 'identity' })
       expect(first.body.data.sessionToken).toBeTruthy()
 
       const refreshed = await openSession('identity', true)
+
       expect(refreshed.status, refreshed.text).toBe(201)
       expect(refreshed.body.data.sessionId).not.toBe(first.body.data.sessionId)
 
       const replaced = await arkyc().sessions.retrieve(first.body.data.sessionId)
+
       expect(replaced.status).toBe('cancelled')
     },
   )
@@ -221,9 +231,11 @@ describe('LIVE Arkyc identity verification', () => {
         'identity',
         'complete the ID + liveness capture (on desktop it shows a QR for your phone)',
       )
+
       await awaitApproval('identity', sessionId)
 
       const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
       expect(me.body.data).toMatchObject({ tier: 1, status: 'verified', provider: 'arkyc' })
 
       // PII only arrives when the project holds Arkyc's PII entitlement, so report it
@@ -231,6 +243,7 @@ describe('LIVE Arkyc identity verification', () => {
       const kyc = await KycProfile.query()
         .where({ ownerType: 'ClientProfile', ownerId: profile.id })
         .first()
+
       say(
         '━━ VERIFIED ━━',
         'Tier 1 granted.',
@@ -243,14 +256,17 @@ describe('LIVE Arkyc identity verification', () => {
 
   it.runIf(ADDRESS)('verifies an address on top of identity, and Tier 2', async () => {
     const sessionId = await startStep('address', 'enter an address and complete the address check')
+
     await awaitApproval('address', sessionId)
 
     const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(me.body.data).toMatchObject({ tier: 2, status: 'verified' })
 
     const kyc = await KycProfile.query()
       .where({ ownerType: 'ClientProfile', ownerId: profile.id })
       .firstOrFail()
+
     say(
       '━━ VERIFIED ━━',
       'Tier 2 granted.',

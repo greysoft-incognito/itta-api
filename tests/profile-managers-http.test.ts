@@ -26,6 +26,7 @@ async function makeUser(role: 'client' | 'admin' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -35,6 +36,7 @@ async function makeUser(role: 'client' | 'admin' | 'tailor') {
 async function tailorOwner(price = 100000) {
   const { model, token } = await makeUser('tailor')
   const profile = await new TailorProfile().fill({ userId: model.id }).save()
+
   await new Job()
     .fill({
       title: 'Bespoke',
@@ -55,8 +57,10 @@ async function provisionCurator(adminToken: string) {
     .post(`/api/admin/users/${model.id}/curator`)
     .auth(adminToken)
     .send({})
+
   expect([200, 201], grant.text).toContain(grant.status)
   const curationCode = grant.body.curationCode as string
+
   expect(curationCode).toMatch(/^CUR-/)
 
   return { model, token, curationCode }
@@ -68,6 +72,7 @@ describe('Profile-management grants (Phase 15D)', () => {
     clearPaystack()
     for (const id of userIds) {
       const profiles = (await TailorProfile.query().where({ userId: id }).get()).all()
+
       for (const p of profiles) await Job.query().where({ providerId: p.id }).delete()
       await ProfileManager.query().where({ managerUserId: id }).delete()
       await TailorPayout.query().where({ tailorId: id }).delete()
@@ -92,6 +97,7 @@ describe('Profile-management grants (Phase 15D)', () => {
         profileId: owner.profile.id,
         scope: ['catalog', 'orders', 'payouts'],
       })
+
     expect(assign.status, assign.text).toBe(201)
 
     // Acting as the managed profile, the curator sees the owner's balance…
@@ -99,6 +105,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .get('/api/me/tailor/balance')
       .auth(curator.token)
       .set(H, owner.profile.id)
+
     expect(balance.status, balance.text).toBe(200)
     expect(balance.body.data.available).toBe(90000)
 
@@ -108,6 +115,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(curator.token)
       .set(H, owner.profile.id)
       .send({ bankCode: '058', accountNumber: '0123456789', accountName: 'Owner Studio' })
+
     expect([200, 201], acct.text).toContain(acct.status)
 
     // …and requests a payout. The money belongs to the OWNER, not the curator.
@@ -116,9 +124,11 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(curator.token)
       .set(H, owner.profile.id)
       .send({ amount: 50000 })
+
     expect(payout.status, payout.text).toBe(201)
 
     const record = await TailorPayout.query().find(payout.body.data.id)
+
     expect(record?.getAttribute('tailorId')).toBe(owner.model.id)
     expect(record?.getAttribute('tailorProfileId')).toBe(owner.profile.id)
 
@@ -127,6 +137,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .get('/api/me/tailor/balance')
       .auth(curator.token)
       .set(H, owner.profile.id)
+
     expect(after.body.data.available).toBe(40000)
   })
 
@@ -145,6 +156,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       })
 
     const res = await apiRequest(app).get('/api/me/managed-profiles').auth(curator.token)
+
     expect(res.status, res.text).toBe(200)
     expect(res.body.data).toHaveLength(1)
     expect(res.body.data[0]).toMatchObject({
@@ -160,6 +172,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .get('/api/me/managed-profiles')
       .auth(owner.token)
       .set(H, owner.profile.id)
+
     expect(empty.status, empty.text).toBe(200)
     expect(empty.body.data).toHaveLength(0)
   })
@@ -178,6 +191,7 @@ describe('Profile-management grants (Phase 15D)', () => {
         profileId: owner.profile.id,
         scope: ['catalog', 'orders'],
       })
+
     expect(assign.status, assign.text).toBe(201)
 
     // Management surface (balance) is viewable…
@@ -185,6 +199,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .get('/api/me/tailor/balance')
       .auth(curator.token)
       .set(H, owner.profile.id)
+
     expect(balance.status, balance.text).toBe(200)
 
     // …but payout-class actions are blocked without the payouts scope.
@@ -193,6 +208,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(curator.token)
       .set(H, owner.profile.id)
       .send({ bankCode: '058', accountNumber: '0123456789', accountName: 'X' })
+
     expect(acct.status).toBe(403)
 
     const payout = await apiRequest(app)
@@ -200,6 +216,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(curator.token)
       .set(H, owner.profile.id)
       .send({ amount: 1000 })
+
     expect(payout.status).toBe(403)
   })
 
@@ -214,6 +231,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(owner.token)
       .set(H, owner.profile.id)
       .send({ curationCode: curator.curationCode, scope: ['catalog'] })
+
     expect(delegate.status, delegate.text).toBe(201)
 
     // The curator can now act as the delegated profile.
@@ -221,6 +239,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .get('/api/me/tailor/balance')
       .auth(curator.token)
       .set(H, owner.profile.id)
+
     expect(acting.status, acting.text).toBe(200)
 
     // Owner revokes; the curator loses access (no longer resolves as a tailor → 403).
@@ -228,12 +247,14 @@ describe('Profile-management grants (Phase 15D)', () => {
       .delete(`/api/me/tailor/managers/${curator.model.id}`)
       .auth(owner.token)
       .set(H, owner.profile.id)
+
     expect(revoke.status, revoke.text).toBe(200)
 
     const afterRevoke = await apiRequest(app)
       .get('/api/me/tailor/balance')
       .auth(curator.token)
       .set(H, owner.profile.id)
+
     expect(afterRevoke.status).toBe(403)
   })
 
@@ -248,6 +269,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .post(`/api/admin/users/${plain.model.id}/managed-profiles`)
       .auth(admin.token)
       .send({ profileType: 'TailorProfile', profileId: owner.profile.id, scope: ['catalog'] })
+
     expect(badAssign.status).toBe(422)
 
     // Owner cannot delegate to an unknown code (non-curators have none).
@@ -256,6 +278,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(owner.token)
       .set(H, owner.profile.id)
       .send({ curationCode: 'CUR-NOPE12', scope: ['catalog'] })
+
     expect(badDelegate.status).toBe(404)
 
     // A curator who only MANAGES a profile cannot re-delegate it (owner-only).
@@ -268,6 +291,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(curator.token)
       .set(H, owner.profile.id)
       .send({ curationCode: curator.curationCode, scope: ['catalog'] })
+
     expect(reDelegate.status).toBe(403)
   })
 })

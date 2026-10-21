@@ -27,6 +27,7 @@ async function makeUser(role: 'client' | 'tailor' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -46,8 +47,10 @@ async function paidOrder(buyerId: string, sellerId: string, total = 5000, status
       paidAt: status === 'paid' ? new Date().toISOString() : null,
     })
     .save()
+
   orderIds.push(order.id)
   const reference = `itta_${order.id}_${randomUUID().slice(0, 8)}`
+
   await new PaymentTransaction()
     .fill({
       orderId: order.id,
@@ -64,6 +67,7 @@ async function paidOrder(buyerId: string, sellerId: string, total = 5000, status
 
 function mockRefundCall(status = 'pending'): PaystackStub {
   const stub = stubPaystack()
+
   stub.refund.create.mockResolvedValue({
     status: true,
     data: { status, id: 778899, amount: 500000 },
@@ -110,6 +114,7 @@ describe('Refunds + reconciliation HTTP', () => {
       .post(`/api/admin/marketplace-orders/${order.id}/refund`)
       .auth(admin.token)
       .send({ reason: 'Item out of stock' })
+
     expect(res.status, res.text).toBe(201)
     expect(res.body.data).toMatchObject({ orderId: order.id, status: 'pending', amount: 5000 })
 
@@ -117,11 +122,13 @@ describe('Refunds + reconciliation HTTP', () => {
     expect(stub.refund.create).toHaveBeenCalledTimes(1)
     // the order flips to refunded
     const refreshed = await MarketplaceOrder.query().findOrFail(order.id)
+
     expect(refreshed.status).toBe('refunded')
     // the buyer is notified
     const notes = (
       await UserNotification.query().where({ userId: buyer.model.id, type: 'order-refund' }).get()
     ).all()
+
     expect(notes).toHaveLength(1)
 
     // a second issue is idempotent — no duplicate refund row
@@ -129,8 +136,10 @@ describe('Refunds + reconciliation HTTP', () => {
       .post(`/api/admin/marketplace-orders/${order.id}/refund`)
       .auth(admin.token)
       .send({})
+
     expect([200, 201]).toContain(again.status)
     const count = Number(await Refund.query().where({ orderId: order.id }).count())
+
     expect(count).toBe(1)
   })
 
@@ -144,6 +153,7 @@ describe('Refunds + reconciliation HTTP', () => {
       .post(`/api/admin/marketplace-orders/${order.id}/refund`)
       .auth(admin.token)
       .send({})
+
     expect(res.status).toBe(422)
   })
 
@@ -161,6 +171,7 @@ describe('Refunds + reconciliation HTTP', () => {
 
     // while pending, the order shows up as a reconciliation discrepancy
     const before = await apiRequest(app).get('/api/admin/payments/reconciliation').auth(admin.token)
+
     expect(before.status, before.text).toBe(200)
     expect(
       before.body.data.discrepancies.some((d: { orderId: string }) => d.orderId === order.id),
@@ -173,13 +184,16 @@ describe('Refunds + reconciliation HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', hook.signature)
       .send(hook.raw)
+
     expect(wh.status, wh.text).toBe(200)
 
     const refund = await Refund.query().where({ orderId: order.id }).firstOrFail()
+
     expect(refund.status).toBe('processed')
 
     // no longer a discrepancy
     const after = await apiRequest(app).get('/api/admin/payments/reconciliation').auth(admin.token)
+
     expect(
       after.body.data.discrepancies.some((d: { orderId: string }) => d.orderId === order.id),
     ).toBe(false)

@@ -45,6 +45,7 @@ export default class RentalController extends BaseController {
     const item = await RentalItem.query()
       .where({ id: String(this.params.rental), published: true })
       .first()
+
     if (!item) throw new RequestException('Rental item not found', 404)
 
     item.setAttribute('bookedWindows', await bookedWindowsFor(item.id))

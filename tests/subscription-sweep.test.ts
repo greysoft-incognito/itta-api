@@ -26,6 +26,7 @@ async function member() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
 
   return model
@@ -87,6 +88,7 @@ describe('Subscription renewal/expiry sweep', () => {
 
   it('renews a due auto-renewing subscription off-session and extends the period', async () => {
     const stub = stubPaystack()
+
     stub.transaction.chargeAuthorization.mockResolvedValue({
       status: true,
       data: {
@@ -101,21 +103,25 @@ describe('Subscription renewal/expiry sweep', () => {
     const sub = await activeSubscription(user.id, plan, { endsInDays: -1 })
 
     const summary = await sweepSubscriptions()
+
     expect(summary.renewed).toBeGreaterThanOrEqual(1)
     expect(stub.transaction.chargeAuthorization).toHaveBeenCalled()
 
     const renewed = await Subscription.query().findOrFail(sub.id)
+
     expect(renewed.status).toBe('active')
     expect(new Date(renewed.currentPeriodEnd!).getTime()).toBeGreaterThan(Date.now())
 
     const payments = (
       await SubscriptionPayment.query().where({ subscriptionId: sub.id, purpose: 'renewal' }).get()
     ).all()
+
     expect(payments.some((p) => p.getAttribute('status') === 'success')).toBe(true)
   })
 
   it('marks a subscription past_due when the renewal charge fails', async () => {
     const stub = stubPaystack()
+
     stub.transaction.chargeAuthorization.mockResolvedValue({
       status: true,
       data: { status: 'failed', reference: 'ref', amount: 250000, currency: 'NGN' },
@@ -124,9 +130,11 @@ describe('Subscription renewal/expiry sweep', () => {
     const sub = await activeSubscription(user.id, plan, { endsInDays: -1 })
 
     const summary = await sweepSubscriptions()
+
     expect(summary.pastDue).toBeGreaterThanOrEqual(1)
 
     const after = await Subscription.query().findOrFail(sub.id)
+
     expect(after.status).toBe('past_due')
   })
 
@@ -135,6 +143,7 @@ describe('Subscription renewal/expiry sweep', () => {
     const sub = await activeSubscription(user.id, plan, { endsInDays: -1, autoRenew: false })
 
     const summary = await sweepSubscriptions()
+
     expect(summary.expired).toBeGreaterThanOrEqual(1)
     expect((await Subscription.query().findOrFail(sub.id)).status).toBe('expired')
   })
@@ -149,6 +158,7 @@ describe('Subscription renewal/expiry sweep', () => {
     const reminders = (
       await UserNotification.query().where({ userId: user.id, type: 'subscription-renewal' }).get()
     ).all()
+
     expect(reminders).toHaveLength(1)
     // untouched: still active, future period
     expect((await Subscription.query().findOrFail(sub.id)).status).toBe('active')

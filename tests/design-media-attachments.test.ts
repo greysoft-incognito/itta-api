@@ -17,6 +17,7 @@ const userIds: string[] = []
 
 async function makeMedia(ownerId: string): Promise<Media> {
   const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
+
   await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
   return new Media()
@@ -56,6 +57,7 @@ describe('design images via media attachments', () => {
         role: 'tailor',
       })
       .save()
+
     userIds.push(tailor.id)
     const token = (await auth.create(tailor)).token
 
@@ -70,6 +72,7 @@ describe('design images via media attachments', () => {
         price: 45000,
         images: [m1.id, m2.id],
       })
+
     expect(res.status, res.text).toBe(201)
     expect(res.body.data.images, 'gallery served as resolved URLs').toHaveLength(2)
     expect(String(res.body.data.images[0])).toContain(m1.objectKey)

@@ -85,6 +85,7 @@ export default class ProductReviewController extends BaseController {
     const review = await ProductReview.query()
       .where({ userId: this.ctx.req.user!.id, reviewableType: morphType, reviewableId: id })
       .first()
+
     if (!review) throw new RequestException('Review not found', 404)
 
     await review.delete()
@@ -97,10 +98,12 @@ export default class ProductReviewController extends BaseController {
    */
   private async resolveReviewable() {
     const entry = REVIEWABLES[String(this.params.type)]
+
     if (!entry) throw new RequestException('Unknown product type', 404)
 
     const id = String(this.params.id)
     const exists = await entry.model.query().find(id)
+
     if (!exists) throw new RequestException('Product not found', 404)
 
     return { morphType: entry.morphType, id }

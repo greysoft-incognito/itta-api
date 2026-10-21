@@ -22,9 +22,11 @@ const DAY_MS = 86_400_000
  */
 export async function attributeReferral(referee: User, code: string): Promise<Referral | null> {
   const reservation = await FashionId.getByValue(code)
+
   if (!reservation || morphToResourceType(reservation.resourceType) !== 'user') return null
 
   const referrerId = reservation.resourceId
+
   if (referrerId === referee.id) return null // self-referral
 
   // A referee can only be attributed once.
@@ -37,6 +39,7 @@ export async function attributeReferral(referee: User, code: string): Promise<Re
     .where({ referrerId })
     .whereBetween('createdAt', [since, now])
     .count()
+
   if (Number(recent) >= WEEKLY_REFERRAL_CAP) return null
 
   const referral = await new Referral()
@@ -65,6 +68,7 @@ export async function attributeReferral(referee: User, code: string): Promise<Re
  */
 export async function convertReferral(refereeId: string): Promise<void> {
   const referral = await Referral.query().where({ refereeId, status: 'pending' }).first()
+
   if (!referral) return
 
   await referral
@@ -93,6 +97,7 @@ export async function expirePendingReferrals(now: number = Date.now()): Promise<
     Referral.query().where({ status: 'pending' }).whereBetween('createdAt', [epoch, cutoff])
 
   const count = Number(await stale().count())
+
   if (count > 0) await stale().update({ status: 'expired' })
 
   return count

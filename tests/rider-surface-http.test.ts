@@ -25,6 +25,7 @@ async function rider(attrs: Record<string, unknown> = {}) {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   const record = await new Rider()
@@ -37,6 +38,7 @@ async function rider(attrs: Record<string, unknown> = {}) {
       ...attrs,
     })
     .save()
+
   riderIds.push(record.id)
 
   return { rider: record, token: (await auth.create(user)).token, userId: user.id }
@@ -70,6 +72,7 @@ async function shipment(attrs: Record<string, unknown> = {}) {
       ...attrs,
     })
     .save()
+
   shipmentIds.push(record.id)
 
   return record
@@ -97,6 +100,7 @@ describe('Rider surface HTTP (P18D)', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(plain.id)
     const token = (await auth.create(plain)).token
 
@@ -105,6 +109,7 @@ describe('Rider surface HTTP (P18D)', () => {
 
     // A deactivated rider keeps their history but works no runs.
     const retired = await rider({ active: false })
+
     expect((await apiRequest(app).get('/api/me/rider').auth(retired.token)).status).toBe(403)
   })
 
@@ -112,6 +117,7 @@ describe('Rider surface HTTP (P18D)', () => {
     const { token } = await rider({ online: false })
 
     const me = await apiRequest(app).get('/api/me/rider').auth(token)
+
     expect(me.status, me.text).toBe(200)
     expect(me.body.data.role).toBe('rider')
     expect(me.body.data.online).toBe(false)
@@ -121,18 +127,21 @@ describe('Rider surface HTTP (P18D)', () => {
       .patch('/api/me/rider/availability')
       .auth(token)
       .send({ online: true })
+
     expect(online.status, online.text).toBe(200)
     expect(online.body.data.online).toBe(true)
   })
 
   it('offers only city-matched runs, and only while online and free', async () => {
     const { token, rider: record } = await rider()
+
     await shipment({ city: 'lagos' })
     await shipment({ city: 'abuja' })
     // A run already taken is nobody else's offer.
     await shipment({ city: 'lagos', status: 'assigned' })
 
     const offers = await apiRequest(app).get('/api/me/rider/offers').auth(token)
+
     expect(offers.status, offers.text).toBe(200)
     expect(offers.body.data).toHaveLength(1)
     expect(offers.body.data[0].city ?? 'lagos').toBeTruthy()
@@ -160,6 +169,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/accept`)
       .auth(first.token)
       .send({})
+
     expect([200, 201], won.text).toContain(won.status)
     expect(won.body.data.status).toBe('assigned')
     expect(won.body.data.rider.id).toBe(first.rider.id)
@@ -168,6 +178,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/accept`)
       .auth(second.token)
       .send({})
+
     expect(lost.status, lost.text).toBe(409)
     // A human message the app can show before refreshing the offer list.
     expect(String(lost.body.message)).toMatch(/already taken/i)
@@ -179,12 +190,14 @@ describe('Rider surface HTTP (P18D)', () => {
     const second = await shipment()
 
     const one = await apiRequest(app).post(`/api/shipments/${first.id}/accept`).auth(token).send({})
+
     expect([200, 201], one.text).toContain(one.status)
 
     const two = await apiRequest(app)
       .post(`/api/shipments/${second.id}/accept`)
       .auth(token)
       .send({})
+
     expect(two.status, two.text).toBe(409)
     expect(String(two.body.message)).toMatch(/already carrying/i)
   })
@@ -196,6 +209,7 @@ describe('Rider surface HTTP (P18D)', () => {
     await apiRequest(app).post(`/api/shipments/${run.id}/accept`).auth(token).send({})
 
     const active = await apiRequest(app).get('/api/me/rider/active').auth(token)
+
     expect(active.status, active.text).toBe(200)
     expect(active.body.data.id).toBe(run.id)
 
@@ -203,6 +217,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/pickup`)
       .auth(token)
       .send({ photos: [], note: 'Collected from the shop' })
+
     expect([200, 201], picked.text).toContain(picked.status)
     expect(picked.body.data.status).toBe('picked-up')
     expect(picked.body.data.pickedUpAt).toBeTruthy()
@@ -211,6 +226,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/deliver`)
       .auth(token)
       .send({ photos: [], recipientName: 'Ada' })
+
     expect([200, 201], delivered.text).toContain(delivered.status)
     expect(delivered.body.data.status).toBe('delivered')
     expect(delivered.body.data.deliveredAt).toBeTruthy()
@@ -218,10 +234,12 @@ describe('Rider surface HTTP (P18D)', () => {
 
     // Delivered is EVENT-BACKED, not derived: the trail carries every step.
     const statuses = delivered.body.data.events.map((e: { status: string }) => e.status)
+
     expect(statuses).toEqual(['assigned', 'picked-up', 'delivered'])
 
     // The rider is released and credited.
     const after = await Rider.query().findOrFail(record.id)
+
     expect(after.activeShipmentId).toBeNull()
     expect(Number(after.completedRuns)).toBe(1)
   })
@@ -237,6 +255,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${rental.id}/pickup`)
       .auth(token)
       .send({ photos: [] })
+
     expect(bare.status, bare.text).toBe(422)
     expect(String(bare.body.message)).toMatch(/photo/i)
 
@@ -244,6 +263,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${rental.id}/pickup`)
       .auth(token)
       .send({ photos: [randomUUID()] })
+
     expect([200, 201], withProof.text).toContain(withProof.status)
     expect(withProof.body.data.proofPickup.photos).toHaveLength(1)
   })
@@ -259,6 +279,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/deliver`)
       .auth(token)
       .send({ photos: [] })
+
     expect(skipped.status, skipped.text).toBe(409)
   })
 
@@ -273,6 +294,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/pickup`)
       .auth(stranger.token)
       .send({ photos: [] })
+
     expect(poached.status, poached.text).toBe(403)
   })
 
@@ -287,11 +309,13 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/fail`)
       .auth(token)
       .send({ reason: 'Recipient unreachable after three attempts', photos: [randomUUID()] })
+
     expect([200, 201], failed.text).toContain(failed.status)
     expect(failed.body.data.status).toBe('failed')
     expect(failed.body.data.failureReason).toMatch(/unreachable/)
 
     const after = await Rider.query().findOrFail(record.id)
+
     expect(after.activeShipmentId).toBeNull()
     expect(Number(after.failedRuns)).toBe(1)
     expect(Number(after.completedRuns)).toBe(0)
@@ -306,6 +330,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/decline`)
       .auth(first.token)
       .send({ reason: 'Too far from me' })
+
     expect([200, 201], declined.text).toContain(declined.status)
     // Declining is not a state change — the run stays available.
     expect(declined.body.data.status).toBe('unassigned')
@@ -314,6 +339,7 @@ describe('Rider surface HTTP (P18D)', () => {
       .post(`/api/shipments/${run.id}/accept`)
       .auth(second.token)
       .send({})
+
     expect([200, 201], taken.text).toContain(taken.status)
   })
 
@@ -326,12 +352,14 @@ describe('Rider surface HTTP (P18D)', () => {
     await apiRequest(app).post(`/api/shipments/${run.id}/deliver`).auth(token).send({ photos: [] })
 
     const earnings = await apiRequest(app).get('/api/me/rider/earnings').auth(token)
+
     expect(earnings.status, earnings.text).toBe(200)
     // riderFee 1220, not shippingFee 1464 — the margin is not the rider's business.
     expect(earnings.body.data.totalEarned).toBe(1_220)
     expect(earnings.body.data.completedRuns).toBe(1)
 
     const history = await apiRequest(app).get('/api/me/rider/history').auth(token)
+
     expect(history.body.data).toHaveLength(1)
     expect(history.body.data[0].status).toBe('delivered')
   })

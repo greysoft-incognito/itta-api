@@ -13,6 +13,7 @@ export const requireCurator = (req: Request, _res: Response, next: NextFunction)
   const isCurator = Boolean(
     (req.user as { getAttribute?: (k: string) => unknown }).getAttribute?.('isCurator'),
   )
+
   if (!isCurator) return next(new RequestException('A curator account is required', 403))
 
   next()

@@ -74,6 +74,7 @@ export default class SupportTicketController extends BaseController {
   /** One of the authenticated user's tickets. */
   async show() {
     const ticket = await this.resolve()
+
     assertOwner(ticket.userId, this.userId())
 
     return new SupportTicketResource(ticket).additional({

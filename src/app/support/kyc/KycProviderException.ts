@@ -21,6 +21,7 @@ export class KycProviderException extends RequestException {
   constructor(message = 'KYC provider request failed', ctx: KycProviderExceptionContext = {}) {
     // 401 from a provider is our misconfiguration, not the user's — surface 502.
     const status = ctx.status === 401 ? 502 : (ctx.status ?? 502)
+
     super(message, status)
     this.name = 'KycProviderException'
     this.provider = ctx.provider

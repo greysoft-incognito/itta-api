@@ -20,6 +20,7 @@ async function tailor() {
       role: 'tailor',
     })
     .save()
+
   userIds.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -42,6 +43,7 @@ describe('Design targetGender + archive + views HTTP', () => {
       .post('/api/designs')
       .auth(owner.token)
       .send({ title: 'Tailored blazer', price: 45000, targetGender: 'male' })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.targetGender).toBe('male')
     expect(created.body.data.audience).toBe('men') // legacy field kept coherent
@@ -53,6 +55,7 @@ describe('Design targetGender + archive + views HTTP', () => {
     await apiRequest(app).get(`/api/designs/${id}`).auth(viewer.token).expect(200)
     await apiRequest(app).get(`/api/designs/${id}`).auth(owner.token).expect(200)
     const seen = await apiRequest(app).get(`/api/designs/${id}`).auth(viewer.token)
+
     expect(seen.body.data.viewCount).toBe(2)
   })
 
@@ -67,6 +70,7 @@ describe('Design targetGender + archive + views HTTP', () => {
     const id = created.body.data.id
 
     const archived = await apiRequest(app).post(`/api/designs/${id}/archive`).auth(owner.token)
+
     expect([200, 201], archived.text).toContain(archived.status)
     expect(archived.body.data.archived).toBe(true)
 
@@ -74,21 +78,25 @@ describe('Design targetGender + archive + views HTTP', () => {
     const publicList = await apiRequest(app)
       .get(`/api/designs?providerId=${owner.user.id}&perPage=100`)
       .auth(stranger.token)
+
     expect(publicList.body.data.map((d: { id: string }) => d.id)).not.toContain(id)
 
     // The owner viewing their own listings still sees it.
     const ownList = await apiRequest(app)
       .get(`/api/designs?providerId=${owner.user.id}&perPage=100`)
       .auth(owner.token)
+
     expect(ownList.body.data.map((d: { id: string }) => d.id)).toContain(id)
 
     // A stranger cannot archive someone else's design.
     const forbidden = await apiRequest(app)
       .post(`/api/designs/${id}/unarchive`)
       .auth(stranger.token)
+
     expect(forbidden.status).toBe(403)
 
     const restored = await apiRequest(app).post(`/api/designs/${id}/unarchive`).auth(owner.token)
+
     expect(restored.body.data.archived).toBe(false)
   })
 })

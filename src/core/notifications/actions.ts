@@ -32,6 +32,7 @@ export class QuickActions {
 
   static async initVerify(user: User | AuthUser, type: VerifyObject = 'email') {
     const obj: VerifyObject = type === 'phone' ? 'sms' : type
+
     type = type === 'sms' ? 'phone' : type
 
     if (user[`${type}VerifiedAt`]) {
@@ -54,6 +55,7 @@ export class QuickActions {
 
   static async doVerify(user: User | AuthUser, token: string, type: VerifyObject = 'email') {
     const obj: VerifyObject = type === 'phone' ? 'sms' : type
+
     type = type === 'sms' ? 'phone' : type
 
     const delta = Hash.otp(6, user.email, 60 * 5).validate({ token })
@@ -70,6 +72,7 @@ export class QuickActions {
 
     if (type === 'email') {
       const msgs = useConfig(`messages.verification_complete.${obj}`)
+
       await this.sendMessage(obj, user, msgs.template, msgs.subject, {
         code: token,
         name: user.firstName,

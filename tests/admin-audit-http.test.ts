@@ -21,6 +21,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -50,14 +51,17 @@ describe('Admin audit log HTTP', () => {
       .patch(`/api/admin/support/${ticketId}`)
       .auth(admin.token)
       .send({ status: 'resolved', response: 'Sorted.' })
+
     expect(update.status, update.text).toBe(200)
 
     // the audit trail captured it
     const audit = await apiRequest(app)
       .get('/api/admin/audit?action=support.update')
       .auth(admin.token)
+
     expect(audit.status, audit.text).toBe(200)
     const entry = audit.body.data.find((e: { targetId: string }) => e.targetId === ticketId)
+
     expect(entry).toBeDefined()
     expect(entry).toMatchObject({
       adminId: admin.model.id,
@@ -81,6 +85,7 @@ describe('Admin audit log HTTP', () => {
       .get('/api/admin/audit?action=gamification.adjust')
       .auth(admin.token)
     const entry = audit.body.data.find((e: { targetId: string }) => e.targetId === member.model.id)
+
     expect(entry).toBeDefined()
     expect(entry.permission).toBe('gamification.adjust')
     expect(entry.meta.applied).toBe(25)
@@ -89,6 +94,7 @@ describe('Admin audit log HTTP', () => {
   it('gates the audit trail behind audit.view', async () => {
     const user = await makeUser('client') // no admin roles/permissions
     const res = await apiRequest(app).get('/api/admin/audit').auth(user.token)
+
     expect(res.status).toBe(403)
   })
 })

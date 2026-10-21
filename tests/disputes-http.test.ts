@@ -25,9 +25,11 @@ async function participant(role: 'client' | 'tailor' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   let profileId: string | null = null
+
   if (role === 'tailor')
     profileId = (
       await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()
@@ -61,6 +63,7 @@ describe('Disputes + cancellation HTTP', () => {
       providerName: 'Dami Dis',
       promisedDays: 10,
     })
+
     orderIds.push(created.id)
 
     return created
@@ -78,6 +81,7 @@ describe('Disputes + cancellation HTTP', () => {
       .post(`/api/orders/${job.id}/dispute`)
       .auth(outsider.token)
       .send({ category: 'quality-issue', body: 'Not my order.' })
+
     expect(forbidden.status).toBe(403)
 
     // client opens a dispute → order moves to disputed
@@ -85,11 +89,13 @@ describe('Disputes + cancellation HTTP', () => {
       .post(`/api/orders/${job.id}/dispute`)
       .auth(client.token)
       .send({ category: 'late-delivery', body: 'This is three weeks late now.' })
+
     expect(opened.status, opened.text).toBe(201)
     expect(opened.body.data.status).toBe('open')
     expect(opened.body.data.openedBy).toBe('client')
     expect(opened.body.data.messages).toHaveLength(1)
     const disputeId = opened.body.data.id
+
     expect((await Job.query().find(job.id))?.status).toBe('disputed')
 
     // one dispute per order
@@ -97,6 +103,7 @@ describe('Disputes + cancellation HTTP', () => {
       .post(`/api/orders/${job.id}/dispute`)
       .auth(client.token)
       .send({ category: 'other', body: 'Another one.' })
+
     expect(again.status).toBe(409)
 
     // the tailor posts a reply into the thread
@@ -104,17 +111,20 @@ describe('Disputes + cancellation HTTP', () => {
       .post(`/api/disputes/${disputeId}/messages`)
       .auth(tailor.token)
       .send({ body: 'Fabric supplier failed me; finishing this week.' })
+
     expect(replied.status, replied.text).toBe(201)
     expect(replied.body.data.messages).toHaveLength(2)
     expect(replied.body.data.messages[1].party).toBe('provider')
 
     // participants can read the dispute; a non-admin cannot resolve
     const view = await apiRequest(app).get(`/api/orders/${job.id}/dispute`).auth(tailor.token)
+
     expect(view.body.data.id).toBe(disputeId)
     const nonAdmin = await apiRequest(app)
       .post(`/api/disputes/${disputeId}/resolve`)
       .auth(client.token)
       .send({ outcome: 'refund', notes: 'Refund me.' })
+
     expect(nonAdmin.status).toBe(403)
 
     // admin resolves with a refund
@@ -122,6 +132,7 @@ describe('Disputes + cancellation HTTP', () => {
       .post(`/api/disputes/${disputeId}/resolve`)
       .auth(admin.token)
       .send({ outcome: 'refund', notes: 'Partial refund agreed.', refundAmount: 20000 })
+
     expect(resolved.status, resolved.text).toBe(200)
     expect(resolved.body.data.status).toBe('resolved-refund')
     expect(resolved.body.data.refundAmount).toBe(20000)
@@ -137,6 +148,7 @@ describe('Disputes + cancellation HTTP', () => {
       .post(`/api/disputes/${disputeId}/messages`)
       .auth(client.token)
       .send({ body: 'Thanks.' })
+
     expect(late.status).toBe(422)
   })
 
@@ -146,11 +158,13 @@ describe('Disputes + cancellation HTTP', () => {
     const job = await order(client.profileId!, tailor.profileId!)
 
     const cancelled = await apiRequest(app).patch(`/api/orders/${job.id}/cancel`).auth(client.token)
+
     expect(cancelled.status, cancelled.text).toBe(200)
     expect(cancelled.body.data.status).toBe('cancelled')
 
     // cannot cancel again (no longer active)
     const twice = await apiRequest(app).patch(`/api/orders/${job.id}/cancel`).auth(client.token)
+
     expect(twice.status).toBe(422)
   })
 
@@ -167,6 +181,7 @@ describe('Disputes + cancellation HTTP', () => {
 
     // admin sees it in the queue
     const queue = await apiRequest(app).get('/api/admin/disputes?status=open').auth(admin.token)
+
     expect(queue.status, queue.text).toBe(200)
     expect(queue.body.data.some((d: { id: string }) => d.id === disputeId)).toBe(true)
 

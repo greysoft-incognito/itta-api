@@ -82,6 +82,7 @@ export default class BlockController extends BaseController {
 
   private async block(blockedId: string) {
     const blockerId = this.userId()
+
     if (blockedId === blockerId) throw new RequestException('You cannot block yourself', 422)
 
     await Block.query().firstOrCreate({ blockerId, blockedId }, { blockerId, blockedId })

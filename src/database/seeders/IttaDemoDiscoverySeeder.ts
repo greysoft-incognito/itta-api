@@ -50,26 +50,31 @@ export class IttaDemoDiscoverySeeder extends Seeder {
 
     for (const profile of tailors) {
       const user = profile.getAttribute('user') as User | undefined
+
       if (!user) continue
       // Idempotent: skip a tailor who already has catalogs.
       if (await Catalog.query().where({ userId: user.id }).first()) continue
 
       const catalogCount = faker.number.int({ min: CATALOGS_MIN, max: CATALOGS_MAX })
+
       for (let c = 0; c < catalogCount; c++) {
         const catalog = await Catalog.factory<CatalogFactory>().create({
           userId: user.id,
           name: `${user.getAttribute('name')} — ${faker.commerce.department()}`,
           visibility: faker.helpers.arrayElement(['public', 'public', 'premium']),
         } as never)
+
         await catalog.makeFashionId()
 
         const designCount = faker.number.int({ min: DESIGNS_MIN, max: DESIGNS_MAX })
+
         for (let d = 0; d < designCount; d++) {
           const design = await Design.factory<DesignFactory>().create({
             userId: user.id,
             catalogId: catalog.id,
             designerName: user.getAttribute('name'),
           } as never)
+
           await design.makeFashionId()
         }
       }
@@ -82,6 +87,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
 
     for (const profile of sellers) {
       const user = profile.getAttribute('user') as User | undefined
+
       if (!user) continue
       // Idempotent: skip a seller who already has listings.
       if (await MarketListing.query().where({ userId: user.id }).first()) continue
@@ -100,6 +106,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
           userId: user.id,
           sellerLocation: location,
         } as never)
+
         await fabric.makeFashionId()
         await this.listFor(user.id, 'fabric', fabric)
       }
@@ -112,6 +119,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
         const product = await ReadyMadeProduct.factory<ReadyMadeProductFactory>().create(
           {} as never,
         )
+
         await product.makeFashionId()
         await this.listFor(user.id, 'ready-made', product)
       }
@@ -122,6 +130,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
         i++
       ) {
         const accessory = await Accessory.factory<AccessoryFactory>().create({} as never)
+
         await accessory.makeFashionId()
         await this.listFor(user.id, 'accessory', accessory)
       }
@@ -135,6 +144,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
     listable: Accessory | ReadyMadeProduct | Fabric,
   ): Promise<void> {
     const get = (key: string) => (listable as unknown as Model).getAttribute?.(key)
+
     await (
       listable.listing() as unknown as {
         make: (a: Record<string, unknown>) => { save: () => Promise<unknown> }

@@ -25,6 +25,7 @@ async function participant(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   const profile =
@@ -61,6 +62,7 @@ describe('Order extensions HTTP', () => {
       providerName: 'Ext Party',
       promisedDays: 10,
     })
+
     orderIds.push(created.id)
 
     return created
@@ -77,6 +79,7 @@ describe('Order extensions HTTP', () => {
       .post(`/api/orders/${job.id}/extensions`)
       .auth(tailor.token)
       .send({ toPromisedDate, reason: 'Sourcing delay on the aso-oke.' })
+
     expect([200, 201]).toContain(requested.status)
     expect(requested.body.data.extensions).toHaveLength(1)
     expect(requested.body.data.extensions[0].status).toBe('pending')
@@ -88,6 +91,7 @@ describe('Order extensions HTTP', () => {
         .where({ userId: client.user.id, type: 'EXTENSION_REQUESTED' })
         .get()
     ).all()
+
     expect(reqNotes).toHaveLength(1)
 
     // only one pending extension at a time
@@ -95,6 +99,7 @@ describe('Order extensions HTTP', () => {
       .post(`/api/orders/${job.id}/extensions`)
       .auth(tailor.token)
       .send({ toPromisedDate: inDays(30) })
+
     expect(second.status).toBe(409)
 
     // a tailor cannot approve their own request
@@ -102,6 +107,7 @@ describe('Order extensions HTTP', () => {
       .patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`)
       .auth(tailor.token)
       .send({})
+
     expect(tailorApprove.status).toBe(403)
 
     // client approves, shifting the promised date and hard stop
@@ -109,6 +115,7 @@ describe('Order extensions HTTP', () => {
       .patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`)
       .auth(client.token)
       .send({ newHardStopDate: inDays(32), sewerNote: 'Okay, take the time.' })
+
     expect(approved.status, approved.text).toBe(200)
     expect(approved.body.data.extensions[0].status).toBe('approved')
     expect(approved.body.data.promisedDate).toBe(toPromisedDate) // shifted to the requested date
@@ -121,6 +128,7 @@ describe('Order extensions HTTP', () => {
         .where({ userId: tailor.user.id, type: 'EXTENSION_DECIDED' })
         .get()
     ).all()
+
     expect(decNotes).toHaveLength(1)
     expect(decNotes[0].getAttribute('title')).toBe('Extension approved')
 
@@ -129,6 +137,7 @@ describe('Order extensions HTTP', () => {
       .patch(`/api/orders/${job.id}/extensions/${extensionId}/approve`)
       .auth(client.token)
       .send({})
+
     expect(again.status).toBe(422)
   })
 
@@ -147,6 +156,7 @@ describe('Order extensions HTTP', () => {
       .patch(`/api/orders/${job.id}/extensions/${req1.body.data.extensions[0].id}/deny`)
       .auth(client.token)
       .send({ sewerNote: 'Need it on time.' })
+
     expect(denied.status, denied.text).toBe(200)
     expect(denied.body.data.extensions[0].status).toBe('denied')
     expect(denied.body.data.promisedDate).toBe(originalPromised)
@@ -156,12 +166,14 @@ describe('Order extensions HTTP', () => {
       .post(`/api/orders/${job.id}/extensions`)
       .auth(tailor.token)
       .send({ toPromisedDate: inDays(22) })
+
     expect([200, 201]).toContain(req2.status)
     const withdrawn = await apiRequest(app)
       .patch(
         `/api/orders/${job.id}/extensions/${req2.body.data.extensions.find((e: { status: string }) => e.status === 'pending').id}/withdraw`,
       )
       .auth(tailor.token)
+
     expect(withdrawn.status, withdrawn.text).toBe(200)
     expect(
       withdrawn.body.data.extensions.some((e: { status: string }) => e.status === 'withdrawn'),

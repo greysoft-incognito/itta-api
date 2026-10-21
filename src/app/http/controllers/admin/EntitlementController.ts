@@ -28,6 +28,7 @@ export default class AdminEntitlementController extends BaseController {
     const entitlement = await grantEntitlement(user.id, data.plan as EntitlementPlan, {
       expiresAt: data.expiresAt ?? null,
     })
+
     await recordAdminAction(this.ctx, {
       action: 'entitlement.grant',
       targetType: 'User',
@@ -49,9 +50,11 @@ export default class AdminEntitlementController extends BaseController {
   async revoke() {
     const user = await this.resolveUser()
     const plan = String(this.params.plan)
+
     if (!PLANS.includes(plan)) throw new RequestException('Unknown plan', 422)
 
     const revoked = await revokeEntitlement(user.id, plan as EntitlementPlan)
+
     await recordAdminAction(this.ctx, {
       action: 'entitlement.revoke',
       targetType: 'User',

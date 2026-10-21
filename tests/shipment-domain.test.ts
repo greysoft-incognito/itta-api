@@ -45,6 +45,7 @@ async function shipment(attrs: Record<string, unknown> = {}) {
       ...attrs,
     })
     .save()
+
   shipmentIds.push(record.id)
 
   return record
@@ -64,9 +65,11 @@ describe('Shipment domain (P18A)', () => {
 
   it('mints a canonical ITT-S Fashion ID through the morph trait', async () => {
     const record = await shipment()
+
     await record.load('fashionId')
 
     const minted = record.getAttribute('fashionId') as FashionId
+
     expect(minted, 'shipment should allocate a fashion id on create').toBeTruthy()
     expect(minted.value).toMatch(/^ITT-S-[0-9A-F]+$/)
     // Allocation goes through the shared fashion_ids table, not a denormalised
@@ -86,11 +89,13 @@ describe('Shipment domain (P18A)', () => {
     expect(draft.isTerminal()).toBe(false)
 
     const assigned = await shipment({ status: 'assigned' })
+
     expect(assigned.canTransitionTo('picked-up')).toBe(true)
     // Ops can bounce a run back to the pool when a rider goes dark.
     expect(assigned.canTransitionTo('unassigned')).toBe(true)
 
     const delivered = await shipment({ status: 'delivered' })
+
     expect(delivered.isTerminal()).toBe(true)
     expect(delivered.canTransitionTo('in-transit')).toBe(false)
     expect(delivered.canTransitionTo('failed')).toBe(false)
@@ -144,6 +149,7 @@ describe('Shipment domain (P18A)', () => {
         .orderBy({ createdAt: 'asc' })
         .get()
     ).all()
+
     expect(trail).toHaveLength(3)
     expect(trail.map((e) => e.status)).toEqual(['assigned', 'picked-up', 'delivered'])
     expect(trail[0].byRole).toBe('rider')
@@ -159,6 +165,7 @@ describe('Shipment domain (P18A)', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(user.id)
 
     const rider = await new Rider()
@@ -170,6 +177,7 @@ describe('Shipment domain (P18A)', () => {
         active: true,
       })
       .save()
+
     riderIds.push(rider.id)
 
     expect(rider.isAvailable(), 'offline riders receive no offers').toBe(false)

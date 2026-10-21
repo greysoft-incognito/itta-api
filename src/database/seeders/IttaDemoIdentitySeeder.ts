@@ -43,6 +43,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
       await this.account('client', 'client@itta.demo.ng')
       await this.account('seller', 'seller@itta.demo.ng')
       const demoCurator = await this.account('client', 'curator@itta.demo.ng')
+
       if (!demoCurator.getAttribute('curationCode')) {
         await demoCurator.fill({ curationCode: 'CUR-DEMO1' }).save()
       }
@@ -68,6 +69,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
         role,
         ...(email ? { email } : {}),
       }))
+
     if (!existing) await user.makeFashionId()
 
     const profile = await this.ensureProfile(role, user)
@@ -75,6 +77,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
     // Avatar — profile resources render `avatarMedia.url` directly.
     if (profile && !profile.getAttribute('avatarMediaId')) {
       const media = await seedAvatarMedia(user.id, faker.image.africanFashion({ seed: user.id }))
+
       await profile.fill({ avatarMediaId: media.id }).save()
     }
 

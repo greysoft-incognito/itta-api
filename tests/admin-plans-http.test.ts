@@ -22,6 +22,7 @@ async function admin() {
       role: 'admin',
     })
     .save()
+
   userIds.push(model.id)
 
   return (await auth.create(model)).token
@@ -44,6 +45,7 @@ describe('Admin plan management HTTP', () => {
     expect(res.status, res.text).toBe(200)
     expect(Array.isArray(res.body.data)).toBe(true)
     const keys = (res.body.data as { key: string }[]).map((e) => e.key)
+
     expect(keys).toContain('premium_catalogs')
     expect(res.body.data[0]).toHaveProperty('label')
   })
@@ -64,12 +66,14 @@ describe('Admin plan management HTTP', () => {
         interval: 'monthly',
         features: [{ key: 'premium_catalogs', label: 'Premium catalogs', included: true }],
       })
+
     expect(created.status, created.text).toBe(201)
     planIds.push(created.body.data.id)
     expect(created.body.data.features).toHaveLength(1)
     expect(created.body.data.features[0].key).toBe('premium_catalogs')
 
     const show = await apiRequest(app).get(`/api/admin/plans/${created.body.data.id}`).auth(token)
+
     expect(show.status).toBe(200)
     expect(show.body.data.code).toBe(code)
   })
@@ -87,8 +91,10 @@ describe('Admin plan management HTTP', () => {
     }
 
     const first = await apiRequest(app).post('/api/admin/plans').auth(token).send(body)
+
     planIds.push(first.body.data.id)
     const second = await apiRequest(app).post('/api/admin/plans').auth(token).send(body)
+
     expect(second.status).toBe(422)
   })
 })

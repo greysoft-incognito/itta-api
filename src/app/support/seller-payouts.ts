@@ -59,9 +59,11 @@ async function rentalEarnings(
 
   let lifetime = 0
   let pendingClearance = 0
+
   for (const rental of rentals) {
     const fee = Number(rental.getAttribute('rentalFee') ?? 0)
     const net = Math.round((fee * (10_000 - feeBps)) / 10_000)
+
     if (String(rental.getAttribute('status')) === 'completed') lifetime += net
     else pendingClearance += net
   }
@@ -92,14 +94,17 @@ export async function computeSellerBalance(userId: string): Promise<SellerBalanc
 
   let lifetime = 0
   let pendingClearance = 0
+
   for (const order of orders) {
     const net = await netEarning(order, feeBps)
+
     if (String(order.getAttribute('status')) === 'delivered') lifetime += net
     else pendingClearance += net
   }
 
   // Rental income (fee net of commission) clears alongside marketplace sales.
   const rentals = await rentalEarnings(userId, feeBps)
+
   lifetime += rentals.lifetime
   pendingClearance += rentals.pendingClearance
 
@@ -161,11 +166,13 @@ export async function requestPayout(userId: string, amount: number): Promise<Sel
   if (!(amount > 0)) throw new RequestException('Payout amount must be greater than zero', 422)
 
   const balance = await computeSellerBalance(userId)
+
   if (amount > balance.available) {
     throw new RequestException('Payout amount exceeds your available balance', 422)
   }
 
   const profile = await SellerProfile.query().where({ userId }).firstOrFail()
+
   if (!profile.paystackRecipientCode) {
     throw new RequestException('Add a payout account before requesting a payout', 422)
   }
@@ -194,6 +201,7 @@ export async function requestPayout(userId: string, amount: number): Promise<Sel
       providerReference: transfer.reference ?? `payout_${payout.id}`,
       providerData: transfer.raw,
     }
+
     // Some accounts settle synchronously; otherwise the webhook finalises it.
     if (transfer.status === 'success') {
       patch.status = 'paid'
@@ -222,6 +230,7 @@ export async function applyTransferEvent(
   let payout = reference
     ? await SellerPayout.query().where({ providerReference: reference }).first()
     : null
+
   if (!payout && transferCode)
     payout = await SellerPayout.query().where({ providerTransferCode: transferCode }).first()
   if (!payout) return null

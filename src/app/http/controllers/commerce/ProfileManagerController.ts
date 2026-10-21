@@ -46,6 +46,7 @@ export default class ProfileManagerController extends BaseController {
     const manager = await User.query()
       .where({ curationCode: String(data.curationCode).trim() })
       .first()
+
     if (!manager) throw new RequestException('No curator found for that code', 404)
     if (manager.id === this.userId()) {
       throw new RequestException('You already own this profile', 422)
@@ -73,6 +74,7 @@ export default class ProfileManagerController extends BaseController {
   async destroy() {
     const profile = await this.ownedTailorProfile()
     const revoked = await revokeProfileManagement(String(this.params.manager), profile.id)
+
     if (!revoked) throw new RequestException('That curator does not manage this profile', 404)
 
     return { status: 'success', message: 'Delegation revoked', code: 200 }
@@ -81,6 +83,7 @@ export default class ProfileManagerController extends BaseController {
   /** The caller's active tailor profile, asserting they **own** it (not merely manage it). */
   private async ownedTailorProfile(): Promise<TailorProfile> {
     const profile = await this.activeTailorProfile()
+
     if (!profile) throw new RequestException('A tailor profile is required', 422)
     if (profile.userId !== this.userId()) {
       throw new RequestException('Only the profile owner can manage its delegations', 403)

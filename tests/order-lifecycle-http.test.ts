@@ -28,6 +28,7 @@ async function makeUser(role: 'client' | 'tailor'): Promise<User> {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   return user
@@ -35,6 +36,7 @@ async function makeUser(role: 'client' | 'tailor'): Promise<User> {
 
 async function tailorToken_(): Promise<string> {
   const tailor = await makeUser('tailor')
+
   await new TailorProfile()
     .fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 })
     .save()
@@ -45,11 +47,13 @@ async function tailorToken_(): Promise<string> {
 describe('Order lifecycle HTTP', () => {
   beforeAll(async () => {
     const client = await makeUser('client')
+
     await new ClientProfile().fill({ userId: client.id }).save()
     clientToken = (await auth.create(client)).token
     clientUserId = client.id
 
     const tailor = await makeUser('tailor')
+
     await new TailorProfile()
       .fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 })
       .save()
@@ -82,6 +86,7 @@ describe('Order lifecycle HTTP', () => {
         tags: ['Ankara'],
         budget: { kind: 'fixed', amount: 40000 },
       })
+
     postIds.push(post.body.data.id)
     const bid = await apiRequest(app)
       .post(`/api/sew-posts/${post.body.data.id}/bids`)
@@ -101,6 +106,7 @@ describe('Order lifecycle HTTP', () => {
 
   it('creates an order with milestones and runs the delivery lifecycle', async () => {
     const order = await acceptedOrder()
+
     expect(order.fashionId).toMatch(/^ITT-P-/)
     expect(order.currentStage).toBe('request-accepted')
     expect(order.milestones).toHaveLength(6)
@@ -113,6 +119,7 @@ describe('Order lifecycle HTTP', () => {
 
     // it appears in the tailor's order list
     const list = await apiRequest(app).get('/api/orders').auth(tailorToken)
+
     expect(list.body.data.some((o: { id: string }) => o.id === orderId)).toBe(true)
 
     // out-of-order advance is rejected
@@ -120,6 +127,7 @@ describe('Order lifecycle HTTP', () => {
       .patch(`/api/orders/${orderId}/milestones`)
       .auth(tailorToken)
       .send({ stage: 'delivered' })
+
     expect(skip.status).toBe(422)
 
     // tailor advances in order through delivery
@@ -128,10 +136,12 @@ describe('Order lifecycle HTTP', () => {
         .patch(`/api/orders/${orderId}/milestones`)
         .auth(tailorToken)
         .send({ stage, note: `${stage} done` })
+
       expect(res.status, res.text).toBe(200)
       expect(res.body.data.currentStage).toBe(stage)
     }
     const delivered = await apiRequest(app).get(`/api/orders/${orderId}`).auth(tailorToken)
+
     expect(delivered.body.data.deliveredDate).toBeTruthy()
     expect(delivered.body.data.status).toBe('active') // not complete until client confirms
 
@@ -141,17 +151,20 @@ describe('Order lifecycle HTTP', () => {
         .where({ userId: clientUserId, type: 'MILESTONE_UPDATED' })
         .get()
     ).all()
+
     expect(milestoneNotes.length).toBeGreaterThanOrEqual(1)
 
     // a tailor cannot confirm receipt; the client can
     const tailorConfirm = await apiRequest(app)
       .patch(`/api/orders/${orderId}/received`)
       .auth(tailorToken)
+
     expect(tailorConfirm.status).toBe(403)
 
     const received = await apiRequest(app)
       .patch(`/api/orders/${orderId}/received`)
       .auth(clientToken)
+
     expect(received.status, received.text).toBe(200)
     expect(received.body.data.status).toBe('completed')
     expect(received.body.data.currentStage).toBe('review-rating')
@@ -164,8 +177,10 @@ describe('Order lifecycle HTTP', () => {
         .where({ userId: providerUserId, type: 'ORDER_COMPLETED' })
         .get()
     ).all()
+
     expect(completedNotes).toHaveLength(1)
     const gam = await apiRequest(app).get('/api/me/gamification').auth(tailorToken)
+
     expect(gam.body.data.claimable).toContain('fx-d-milestone')
   })
 
@@ -174,11 +189,13 @@ describe('Order lifecycle HTTP', () => {
 
     // receipt before delivery is rejected
     const early = await apiRequest(app).patch(`/api/orders/${order.id}/received`).auth(clientToken)
+
     expect(early.status).toBe(422)
 
     // an unrelated tailor cannot view the order
     const stranger = await tailorToken_()
     const forbidden = await apiRequest(app).get(`/api/orders/${order.id}`).auth(stranger)
+
     expect(forbidden.status).toBe(403)
   })
 })

@@ -33,6 +33,7 @@ export default class ContentController extends BaseController {
 
     for (const entry of entries.all()) {
       const group = GROUPS[entry.type as string]
+
       if (!group) continue
       config[group].push({
         id: entry.id,

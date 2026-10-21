@@ -62,6 +62,7 @@ export default class TailorInboxResource extends Resource {
     if (!desired) return 0
     const target = new Date(desired as string).getTime()
     const from = createdAt ? new Date(createdAt as string).getTime() : Date.now()
+
     if (Number.isNaN(target) || Number.isNaN(from)) return 0
 
     return Math.max(0, Math.ceil((target - from) / TailorInboxResource.DAY_MS))

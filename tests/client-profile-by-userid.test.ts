@@ -27,6 +27,7 @@ describe('public client profile resolves by user id', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(viewer.id)
     await new ClientProfile().fill({ userId: viewer.id }).save()
     const token = (await auth.create(viewer)).token
@@ -40,17 +41,20 @@ describe('public client profile resolves by user id', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(subject.id)
     await new ClientProfile().fill({ userId: subject.id }).save()
 
     // Content carries the client's USER id; the route must resolve by it.
     const res = await apiRequest(app).get(`/api/clients/${subject.id}`).auth(token)
+
     expect(res.status, res.text).toBe(200)
     expect(res.body.data.id, 'resource id is the user id').toBe(subject.id)
     expect(res.body.data.name).toBe('Sub Ject')
 
     // The follow endpoint resolves by user id too.
     const follow = await apiRequest(app).post(`/api/clients/${subject.id}/follow`).auth(token)
+
     expect(follow.status, follow.text).toBeLessThan(400)
   })
 })

@@ -44,6 +44,7 @@ export default class AdminContentController extends BaseController {
 
   private contentType(): TakedownType {
     const type = String(this.params.type)
+
     if (!TAKEDOWN_TYPES.includes(type as TakedownType)) {
       throw new RequestException(`Unsupported content type: ${type}`, 422)
     }

@@ -26,8 +26,10 @@ async function tailor() {
       role: 'tailor',
     })
     .save()
+
   userIds.push(model.id)
   const profile = await new TailorProfile().fill({ userId: model.id }).save()
+
   profileIds.push(profile.id)
 
   return { model, profile, token: (await auth.create(model)).token }
@@ -50,6 +52,7 @@ async function completedJob(providerProfileId: string, price: number, status = '
  * routes through the tailor webhook path and never collides with seller payouts. */
 function stubTailorTransfer() {
   const stub = stubPaystack()
+
   stub.transfer.initiate.mockResolvedValue({
     status: true,
     data: { transfer_code: 'TRF_tailor', status: 'pending', reference: 'tpayout_ref_test' },
@@ -92,11 +95,13 @@ describe('Tailor payouts HTTP', () => {
   it('accrues balance net of the 10% default fee, runs a payout, and settles it via webhook', async () => {
     stubTailorTransfer()
     const { model, profile, token } = await tailor()
+
     await completedJob(profile.id, 100000) // completed → lifetime/available
     await completedJob(profile.id, 40000, 'active') // active → pending clearance
 
     // Available = 100000 − 10% = 90000; pending = 40000 − 10% = 36000.
     const balance = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
+
     expect(balance.status, balance.text).toBe(200)
     expect(balance.body.data).toMatchObject({
       available: 90000,
@@ -109,6 +114,7 @@ describe('Tailor payouts HTTP', () => {
       .post('/api/me/tailor/payouts')
       .auth(token)
       .send({ amount: 50000 })
+
     expect(tooEarly.status).toBe(422)
 
     // Set the payout account (creates the Paystack recipient).
@@ -116,6 +122,7 @@ describe('Tailor payouts HTTP', () => {
       .post('/api/me/tailor/payout-account')
       .auth(token)
       .send({ bankCode: '058', accountNumber: '0123456789', accountName: 'Tai Lor' })
+
     expect([200, 201], account.text).toContain(account.status)
     expect(account.body.data.recipientSet).toBe(true)
 
@@ -124,6 +131,7 @@ describe('Tailor payouts HTTP', () => {
       .post('/api/me/tailor/payouts')
       .auth(token)
       .send({ amount: 95000 })
+
     expect(tooMuch.status).toBe(422)
 
     // Request a valid payout → pending (transfer stub returns pending).
@@ -131,12 +139,14 @@ describe('Tailor payouts HTTP', () => {
       .post('/api/me/tailor/payouts')
       .auth(token)
       .send({ amount: 50000 })
+
     expect(requested.status, requested.text).toBe(201)
     expect(requested.body.data).toMatchObject({ amount: 50000, status: 'pending' })
     const payoutId = requested.body.data.id
 
     // The pending payout reserves balance: available drops to 40000.
     const after = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
+
     expect(after.body.data.available).toBe(40000)
     // Balance now carries the saved payout account for the UI.
     expect(after.body.data.payoutAccount).toMatchObject({
@@ -151,13 +161,16 @@ describe('Tailor payouts HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', hook.signature)
       .send(hook.raw)
+
     expect(wh.status).toBe(200)
 
     const settled = await TailorPayout.query().find(payoutId)
+
     expect(settled?.getAttribute('status')).toBe('paid')
 
     // It shows in the withdrawal history.
     const history = await apiRequest(app).get('/api/me/tailor/payouts').auth(token)
+
     expect(
       history.body.data.some(
         (p: { id: string; status: string }) => p.id === payoutId && p.status === 'paid',
@@ -170,18 +183,21 @@ describe('Tailor payouts HTTP', () => {
   it('honours an admin-configured platform fee in the balance', async () => {
     stubTailorTransfer()
     const { profile, token } = await tailor()
+
     await completedJob(profile.id, 100000)
 
     // Admin sets the tailor selling commission to 5% (500 bps) → tailor nets 95000.
     await new Setting().fill({ key: 'commission_bps:tailor:sell', value: '500' }).save()
 
     const balance = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
+
     expect(balance.body.data.lifetime).toBe(95000)
   })
 
   it('enforces the payout policy: minimum and processing fee', async () => {
     stubTailorTransfer()
     const { model, profile, token } = await tailor()
+
     await completedJob(profile.id, 100000) // available 90000 (10% sell commission)
     await apiRequest(app)
       .post('/api/me/tailor/payout-account')
@@ -190,6 +206,7 @@ describe('Tailor payouts HTTP', () => {
 
     // Policy ships in the balance payload.
     const bal = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
+
     expect(bal.body.data.policy).toMatchObject({ feeBps: 0, minAmount: 1000, clearingDays: 2 })
 
     // Minimum withdrawal enforced.
@@ -198,6 +215,7 @@ describe('Tailor payouts HTTP', () => {
       .post('/api/me/tailor/payouts')
       .auth(token)
       .send({ amount: 4000 })
+
     expect(tooSmall.status).toBe(422)
 
     // 2% fee above ₦10,000 → on ₦50,000 the fee is ₦1,000 (net ₦49,000).
@@ -207,6 +225,7 @@ describe('Tailor payouts HTTP', () => {
       .post('/api/me/tailor/payouts')
       .auth(token)
       .send({ amount: 50000 })
+
     expect(payout.status, payout.text).toBe(201)
     expect(payout.body.data).toMatchObject({ amount: 50000, processingFee: 1000 })
 
@@ -223,10 +242,12 @@ describe('Tailor payouts HTTP', () => {
         role: 'seller',
       })
       .save()
+
     userIds.push(seller.id)
     const token = (await auth.create(seller)).token
 
     const res = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
+
     expect(res.status).toBe(403)
   })
 })

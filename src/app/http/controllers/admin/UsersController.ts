@@ -69,6 +69,7 @@ export default class AdminUsersController extends BaseController {
   /** Attach each user's profile avatar (client or tailor) for the directory. */
   private async hydrateAvatars(users: User[]): Promise<void> {
     const ids = users.map((u) => u.id)
+
     if (!ids.length) return
 
     const profiles = [
@@ -76,8 +77,10 @@ export default class AdminUsersController extends BaseController {
       ...(await TailorProfile.query().whereIn('userId', ids).with('avatarMedia').get()).all(),
     ]
     const avatarOf = new Map<string, string>()
+
     for (const profile of profiles) {
       const url = avatarUrlOf(profile)
+
       if (url) avatarOf.set(String(profile.getAttribute('userId')), url)
     }
 
@@ -104,6 +107,7 @@ export default class AdminUsersController extends BaseController {
       .first()
 
     const accounts: Array<Record<string, unknown>> = []
+
     if (client) {
       accounts.push({ type: 'client', id: client.id, avatarUrl: avatarUrlOf(client) })
     }
@@ -196,11 +200,13 @@ export default class AdminUsersController extends BaseController {
   async suspend() {
     const user = await this.resolveUser()
     const { reason } = await this.validate({ reason: ['nullable', 'string', 'max:500'] })
+
     if (user.id === this.ctx.req.user!.id)
       throw new RequestException('You cannot suspend your own account', 422)
 
     await user.fill({ suspendedAt: new Date(), suspensionReason: reason ?? null }).save()
     const revoked = await this.revokeSessions(user.id)
+
     await recordAdminAction(this.ctx, {
       action: 'user.suspend',
       targetType: 'User',
@@ -218,6 +224,7 @@ export default class AdminUsersController extends BaseController {
   /** Lift a suspension. */
   async reactivate() {
     const user = await this.resolveUser()
+
     await user.fill({ suspendedAt: null, suspensionReason: null }).save()
     await recordAdminAction(this.ctx, {
       action: 'user.reactivate',
@@ -237,6 +244,7 @@ export default class AdminUsersController extends BaseController {
    *  Ensures a default client profile so they have a base identity. */
   async grantCurator() {
     const user = await this.resolveUser()
+
     if (!user.getAttribute('curationCode')) {
       await user.fill({ curationCode: await generateCurationCode() }).save()
     }
@@ -263,6 +271,7 @@ export default class AdminUsersController extends BaseController {
   /** Revoke curator status (clears the code; existing tailor profiles stay). */
   async revokeCurator() {
     const user = await this.resolveUser()
+
     await user.fill({ curationCode: null }).save()
     await recordAdminAction(this.ctx, {
       action: 'user.curator.revoke',
@@ -293,6 +302,7 @@ export default class AdminUsersController extends BaseController {
    */
   async assignProfile() {
     const curator = await this.resolveUser()
+
     if (!curator.getAttribute('isCurator')) {
       throw new RequestException('Only a curator can be assigned a profile to manage', 422)
     }
@@ -308,6 +318,7 @@ export default class AdminUsersController extends BaseController {
       .query()
       .where({ id: String(data.profileId) })
       .first()
+
     if (!profile) throw new RequestException('Profile not found', 404)
     if (profile.getAttribute('userId') === curator.id) {
       throw new RequestException('The curator already owns this profile', 422)
@@ -322,6 +333,7 @@ export default class AdminUsersController extends BaseController {
       grantedBy: 'admin',
       grantedByUserId: this.ctx.req.user!.id,
     })
+
     await recordAdminAction(this.ctx, {
       action: 'user.curator.assign',
       targetType: 'User',
@@ -342,6 +354,7 @@ export default class AdminUsersController extends BaseController {
     const curator = await this.resolveUser()
     const profileId = String(this.params.profile)
     const revoked = await revokeProfileManagement(curator.id, profileId)
+
     if (!revoked) throw new RequestException('No active assignment for that profile', 404)
 
     await recordAdminAction(this.ctx, {
@@ -376,6 +389,7 @@ export default class AdminUsersController extends BaseController {
   async forceLogout() {
     const user = await this.resolveUser()
     const revoked = await this.revokeSessions(user.id)
+
     await recordAdminAction(this.ctx, {
       action: 'user.logout',
       targetType: 'User',
@@ -394,6 +408,7 @@ export default class AdminUsersController extends BaseController {
   private async revokeSessions(userId: string): Promise<number> {
     const tokens = await PersonalAccessToken.query().where({ userId }).get()
     const count = tokens.all().length
+
     await PersonalAccessToken.query().where({ userId }).delete()
 
     return count

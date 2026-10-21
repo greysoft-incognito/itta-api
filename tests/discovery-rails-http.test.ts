@@ -24,6 +24,7 @@ async function tailor() {
       role: 'tailor',
     })
     .save()
+
   cleanup.push(() => User.query().where({ id: user.id }).delete())
 
   return user
@@ -31,6 +32,7 @@ async function tailor() {
 
 async function design(attrs: Record<string, unknown>) {
   const model = await new Design().fill(attrs).save()
+
   await model.makeFashionId()
   cleanup.push(() => Design.query().where({ id: model.id }).delete())
 
@@ -42,6 +44,7 @@ async function listing(userId: string, kind: 'ready-made' | 'accessory', categor
   const detail = await new Detail()
     .fill({ name: `${kind}-${randomUUID()}`, category, price: 50000 })
     .save()
+
   await detail.makeFashionId()
   const model = await new MarketListing()
     .fill({
@@ -55,6 +58,7 @@ async function listing(userId: string, kind: 'ready-made' | 'accessory', categor
       soldCount: 0,
     })
     .save()
+
   cleanup.push(async () => {
     await MarketListing.query().where({ id: model.id }).delete()
     await Detail.query().where({ id: detail.id }).delete()
@@ -70,6 +74,7 @@ describe('Discovery rails HTTP', () => {
 
   it('returns a bounded, well-formed trending designs rail', async () => {
     const response = await apiRequest(app).get('/api/designs/trending?limit=8')
+
     expect(response.status, response.text).toBe(200)
     expect(Array.isArray(response.body.data)).toBe(true)
     expect(response.body.data.length).toBeLessThanOrEqual(8)
@@ -85,6 +90,7 @@ describe('Discovery rails HTTP', () => {
     const catalog = await new Catalog()
       .fill({ userId: owner.id, name: 'Rail Catalog', visibility: 'public' })
       .save()
+
     await catalog.makeFashionId()
     cleanup.push(() => Catalog.query().where({ id: catalog.id }).delete())
 
@@ -101,12 +107,15 @@ describe('Discovery rails HTTP', () => {
       price: 90000,
     })
     const sameTailor = await design({ userId: owner.id, title: 'Same Tailor', price: 90000 })
+
     await design({ userId: other.id, title: 'Unrelated', price: 90000 })
 
     const response = await apiRequest(app).get(`/api/designs/${subject.id}/related?limit=6`)
+
     expect(response.status, response.text).toBe(200)
 
     const ids = response.body.data.map((d: { id: string }) => d.id)
+
     expect(ids).not.toContain(subject.id)
     // the two affinity matches lead the rail
     expect(ids.slice(0, 2).sort()).toEqual([sibling.id, sameTailor.id].sort())
@@ -133,21 +142,25 @@ describe('Discovery rails HTTP', () => {
         reliabilityScore: 80,
       })
       .save()
+
     cleanup.push(() => TailorProfile.query().where({ id: hi.id }).delete())
     cleanup.push(() => TailorProfile.query().where({ id: lo.id }).delete())
 
     const response = await apiRequest(app).get('/api/tailors?filter=top&perPage=100')
+
     // Regression guard: ordering once referenced the `completedJobsCount`
     // withCount alias, which isn't a real column and 500'd at the SQL layer.
     expect(response.status, response.text).toBe(200)
 
     const data = response.body.data as Array<{ id: string; rating: number }>
+
     // Best-first: ratings are non-increasing across the whole page.
     for (let i = 1; i < data.length; i++) {
       expect(data[i].rating ?? 0).toBeLessThanOrEqual(data[i - 1].rating ?? 0)
     }
     // Our higher-rated tailor outranks our lower-rated one.
     const idx = (id: string) => data.findIndex((c) => c.id === id)
+
     expect(idx(hi.id)).toBeGreaterThanOrEqual(0)
     expect(idx(hi.id)).toBeLessThan(idx(lo.id))
   })
@@ -161,9 +174,11 @@ describe('Discovery rails HTTP', () => {
     const sameKindCategory = await listing(owner.id, 'ready-made', category)
 
     const response = await apiRequest(app).get(`/api/marketplace/${subject.id}/related?limit=6`)
+
     expect(response.status, response.text).toBe(200)
 
     const ids = response.body.data.map((p: { id: string }) => p.id)
+
     expect(ids).not.toContain(subject.id)
     expect(ids[0]).toBe(sameKindCategory.id) // same kind + category wins
   })

@@ -229,6 +229,7 @@ const collect = <T>(value: unknown): T[] => (value as { all?(): T[] } | null)?.a
  */
 export async function featureKeysForUser(userId?: string): Promise<Set<string>> {
   const keys = new Set<string>()
+
   if (!userId) return keys
 
   const activePlans = new Set<EntitlementPlan>(
@@ -237,6 +238,7 @@ export async function featureKeysForUser(userId?: string): Promise<Set<string>> 
       .filter((entitlement) => Boolean(entitlement.getAttribute('active')))
       .map((entitlement) => entitlement.plan),
   )
+
   if (activePlans.size === 0) return keys
 
   const plans = await Plan.query()
@@ -297,6 +299,7 @@ export async function syncPlanCatalog(): Promise<void> {
     )
 
     let order = 0
+
     for (const feature of blueprint.features) {
       await PlanFeature.query().firstOrCreate(
         { planId: plan.id, key: feature.key },

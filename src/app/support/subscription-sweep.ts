@@ -51,6 +51,7 @@ export async function sweepSubscriptions(
 
   for (const subscription of subscriptions) {
     const periodEnd = subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null
+
     if (!periodEnd) continue
 
     if (periodEnd <= at) {
@@ -58,6 +59,7 @@ export async function sweepSubscriptions(
         subscription.autoRenew &&
         !subscription.cancelAtPeriodEnd &&
         !!subscription.authorizationCode
+
       if (canRenew) {
         if (await renewSubscription(subscription)) summary.renewed++
         else summary.pastDue++
@@ -77,6 +79,7 @@ export async function sweepSubscriptions(
 /** Charge the stored authorization for one more period. Returns whether it settled. */
 async function renewSubscription(subscription: Subscription): Promise<boolean> {
   const email = subscription.customerEmail
+
   if (!email || !subscription.authorizationCode) {
     await markPastDue(subscription)
 
@@ -84,6 +87,7 @@ async function renewSubscription(subscription: Subscription): Promise<boolean> {
   }
 
   const reference = `sub_${subscription.id}_${randomUUID().slice(0, 8)}`
+
   await new SubscriptionPayment()
     .fill({
       subscriptionId: subscription.id,

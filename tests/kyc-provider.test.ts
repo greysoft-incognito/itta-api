@@ -26,6 +26,7 @@ async function client() {
     })
     .save()
   const profile = await new ClientProfile().fill({ userId: model.id }).save()
+
   cleanups.push(async () => {
     await KycProfile.query().where({ ownerType: 'ClientProfile', ownerId: profile.id }).delete()
     await KycVerification.query().where({ userId: model.id }).delete()
@@ -80,14 +81,17 @@ describe('KYC provider subsystem', () => {
     const hook = await apiRequest(app)
       .post('/api/webhooks/kyc')
       .send({ session_id: sessionId, status: 'approved' })
+
     expect(hook.status, hook.text).toBe(202)
 
     const verification = await KycVerification.query()
       .where({ providerSessionId: sessionId })
       .firstOrFail()
+
     expect(verification.status).toBe('approved')
 
     const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
     void model
   })
@@ -103,14 +107,17 @@ describe('KYC provider subsystem', () => {
     const hook = await apiRequest(app)
       .post('/api/webhooks/kyc')
       .send({ session_id: sessionId, status: 'declined', decision_reason: 'no match' })
+
     expect(hook.status).toBe(202)
 
     const verification = await KycVerification.query()
       .where({ providerSessionId: sessionId })
       .firstOrFail()
+
     expect(verification.status).toBe('declined')
 
     const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(me.body.data.tier).toBe(0)
   })
 
@@ -118,6 +125,7 @@ describe('KYC provider subsystem', () => {
     const hook = await apiRequest(app)
       .post('/api/webhooks/kyc')
       .send({ session_id: 'nope', status: 'approved' })
+
     expect(hook.status).toBe(202)
     expect(hook.body.message).toContain('unknown')
   })
@@ -135,6 +143,7 @@ describe('KYC provider subsystem', () => {
       .send({ session_id: sessionId, status: 'document_submitted' })
 
     const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(me.body.data.steps.identity.status).toBe('in_progress')
   })
 
@@ -146,20 +155,25 @@ describe('KYC provider subsystem', () => {
       .send({ step: 'identity' })
     const sessionId = open.body.data.sessionId as string
 
-    await apiRequest(app).post('/api/webhooks/kyc').send({ session_id: sessionId, status: 'approved' })
+    await apiRequest(app)
+      .post('/api/webhooks/kyc')
+      .send({ session_id: sessionId, status: 'approved' })
     const late = await apiRequest(app)
       .post('/api/webhooks/kyc')
       .send({ session_id: sessionId, status: 'processing' })
+
     expect(late.status).toBe(202)
     expect(late.body.message).toContain('stale')
 
     const verification = await KycVerification.query()
       .where({ providerSessionId: sessionId })
       .firstOrFail()
+
     expect(verification.status).toBe('approved')
     expect(verification.decidedAt).toBeTruthy()
 
     const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
   })
 })

@@ -174,6 +174,7 @@ export class User extends use(HasFashionId, Model) {
       get: () => [this.firstName, this.lastName].filter(Boolean).join(' '),
       set: (value: string) => {
         const [firstName, ...lastName] = value.split(' ')
+
         this.setAttribute('firstName', firstName)
         this.setAttribute('lastName', lastName.join(' '))
       },

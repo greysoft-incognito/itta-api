@@ -65,6 +65,7 @@ export default class TailorInboxController extends BaseController {
     await DirectSewRequest.transaction(async () => {
       await directSewRequest.fill({ status: 'accepted' }).save()
       const order = await this.createOrderFromRequest(directSewRequest)
+
       if (order) await directSewRequest.fill({ orderId: order.id }).save()
     })
     await directSewRequest.load(['client', 'fashionId'])
@@ -107,6 +108,7 @@ export default class TailorInboxController extends BaseController {
   /** Turn an accepted direct request into a canonical order. */
   private async createOrderFromRequest(request: DirectSewRequest): Promise<Job | null> {
     const tailorProfile = await TailorProfile.query().where({ userId: request.providerId }).first()
+
     if (!tailorProfile) return null
 
     const clientProfile = await ClientProfile.query().where({ userId: request.clientId }).first()
@@ -133,6 +135,7 @@ export default class TailorInboxController extends BaseController {
       const days = Math.ceil(
         (new Date(request.desiredDeliveryDate).getTime() - Date.now()) / DAY_MS,
       )
+
       if (days > 0) return days
     }
 
@@ -145,6 +148,7 @@ export default class TailorInboxController extends BaseController {
   @Bind()
   async decline(directSewRequest: DirectSewRequest) {
     const result = await this.transition(directSewRequest, { status: 'declined' }, 'decline')
+
     await this.emitResponseEvents(directSewRequest, 'declined')
 
     return result

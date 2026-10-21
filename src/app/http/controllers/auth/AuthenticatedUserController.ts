@@ -17,6 +17,7 @@ import { auth } from 'src/core/auth-instance'
 export default class AuthenticatedUserController extends BaseController {
   async show({ req }: HttpContext) {
     const user = req.user!
+
     await user.loadProfile()
 
     return new AuthUserDataResource(user).additional({
@@ -69,6 +70,7 @@ export default class AuthenticatedUserController extends BaseController {
     })
 
     const user = await auth.attempt(data.email, data.password)
+
     if (user.suspendedAt) {
       throw ValidationException.withMessages({ email: ['This account has been suspended.'] })
     }
@@ -126,6 +128,7 @@ export default class AuthenticatedUserController extends BaseController {
     }
 
     const authUser: User = pat.getAttribute('user') as never
+
     await authUser.loadProfile()
 
     return new AuthUserDataResource(authUser)
@@ -198,6 +201,7 @@ export default class AuthenticatedUserController extends BaseController {
     })
 
     const authenticatedUser = pat.getAttribute('user')!
+
     await authenticatedUser.loadProfile()
 
     return new AuthUserDataResource(authenticatedUser)

@@ -18,6 +18,7 @@ const userIds: string[] = []
 /** A persisted (pending) Media row owned by `ownerId`, with its backing object. */
 async function makeMedia(ownerId: string): Promise<Media> {
   const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
+
   await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
   return new Media()
@@ -47,6 +48,7 @@ async function makeTailor() {
       role: 'tailor',
     })
     .save()
+
   userIds.push(user.id)
   await new TailorProfile()
     .fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 })
@@ -68,6 +70,7 @@ describe('media + listing authorization (security)', () => {
 
   it('rejects an unauthenticated upload with 401 (auth runs before validation)', async () => {
     const res = await apiRequest(app).post('/api/me/uploads')
+
     expect(res.status, res.text).toBe(401)
   })
 
@@ -83,6 +86,7 @@ describe('media + listing authorization (security)', () => {
         price: 1000,
         images: [media.id],
       })
+
     expect(res.status, res.text).toBe(201)
     expect(res.body.data.imageMedia).toHaveLength(1)
     expect((await Media.query().where({ id: media.id }).first())?.getAttribute('status')).toBe(
@@ -104,6 +108,7 @@ describe('media + listing authorization (security)', () => {
         price: 1000,
         images: [aMedia.id],
       })
+
     expect(res.status, res.text).toBe(201)
     // Nothing attached — syncMedia owner-scopes by ownerId.
     expect(res.body.data.imageMedia ?? []).toHaveLength(0)
@@ -124,6 +129,7 @@ describe('media + listing authorization (security)', () => {
         price: 1000,
         images: [randomUUID()],
       })
+
     expect(res.status, res.text).toBe(201)
     expect(res.body.data.imageMedia ?? []).toHaveLength(0)
   })
@@ -136,6 +142,7 @@ describe('media + listing authorization (security)', () => {
       .post('/api/designs')
       .auth(a.token)
       .send({ title: 'A design', price: 1000 })
+
     expect(created.status, created.text).toBe(201)
     const id = String(created.body.data.id)
 
@@ -143,13 +150,16 @@ describe('media + listing authorization (security)', () => {
       .put(`/api/designs/${id}`)
       .auth(b.token)
       .send({ title: 'hijacked' })
+
     expect(upd.status, upd.text).toBe(403)
 
     const del = await apiRequest(app).delete(`/api/designs/${id}`).auth(b.token)
+
     expect(del.status, del.text).toBe(403)
 
     // The design is intact and unchanged after the failed hijack.
     const still = await apiRequest(app).get(`/api/designs/${id}`).auth(a.token)
+
     expect(still.status, still.text).toBe(200)
     expect(still.body.data.title).toBe('A design')
   })
@@ -162,6 +172,7 @@ describe('media + listing authorization (security)', () => {
       .post('/api/catalogs')
       .auth(a.token)
       .send({ name: 'A catalog', visibility: 'public' })
+
     expect(created.status, created.text).toBe(201)
     const id = String(created.body.data.id)
 
@@ -169,6 +180,7 @@ describe('media + listing authorization (security)', () => {
       .put(`/api/catalogs/${id}`)
       .auth(b.token)
       .send({ name: 'hijacked' })
+
     expect(upd.status, upd.text).toBe(403)
   })
 })

@@ -1,4 +1,8 @@
-import { RELEASING_STATUSES, measurementsForOrder, summarize } from 'src/app/support/measurement-release'
+import {
+  RELEASING_STATUSES,
+  measurementsForOrder,
+  summarize,
+} from 'src/app/support/measurement-release'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
@@ -35,6 +39,7 @@ export default class MeasurementReleaseController extends BaseController {
   @Bind()
   async forOrder(job: Job) {
     const tailorProfile = await this.activeTailorProfile()
+
     if (!tailorProfile || job.providerId !== tailorProfile.id) {
       throw new RequestException('Only the tailor on this order can read its measurements', 403)
     }
@@ -77,6 +82,7 @@ export default class MeasurementReleaseController extends BaseController {
     const isProvider =
       directSewRequest.providerId === this.ctx.req.user!.id ||
       (tailorProfile && directSewRequest.providerId === tailorProfile.id)
+
     if (!isProvider) {
       throw new RequestException('Only the tailor this request was sent to can read it', 403)
     }
@@ -104,7 +110,10 @@ export default class MeasurementReleaseController extends BaseController {
    * `forOrder` right now, and rows disappear on their own as orders close.
    */
   async holders() {
-    const clientProfile = await ClientProfile.query().where({ userId: this.ctx.req.user!.id }).first()
+    const clientProfile = await ClientProfile.query()
+      .where({ userId: this.ctx.req.user!.id })
+      .first()
+
     if (!clientProfile) return this.ok({ holders: [] })
 
     const orders = await Job.query()

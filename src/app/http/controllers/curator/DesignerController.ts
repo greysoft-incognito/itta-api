@@ -33,6 +33,7 @@ export default class CuratorDesignerController extends BaseController {
     const designer = await FashionDesigner.query()
       .where({ id: String(this.params.designer) })
       .first()
+
     if (!designer) throw new RequestException('Designer not found', 404)
 
     return new FashionDesignerResource(designer).additional({
@@ -54,6 +55,7 @@ export default class CuratorDesignerController extends BaseController {
     const existing = await FashionDesigner.query()
       .whereRaw('lower(name) = lower(?)', [name])
       .first()
+
     if (existing) {
       return new FashionDesignerResource(existing).additional({
         status: 'success',

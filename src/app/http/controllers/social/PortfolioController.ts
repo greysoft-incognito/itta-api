@@ -38,6 +38,7 @@ export default class PortfolioController extends BaseController {
     const item = await new PortfolioItem()
       .fill({ ...data, providerId: profile.id, position })
       .save()
+
     await recordActivity({
       userId: this.userId(),
       type: 'PORTFOLIO_ADDED',
@@ -65,6 +66,7 @@ export default class PortfolioController extends BaseController {
   /** Edit a portfolio piece. */
   async update() {
     const item = await this.ownedItem()
+
     await item.fill(await this.validatePiece()).save()
 
     return new PortfolioResource(item).additional({
@@ -77,6 +79,7 @@ export default class PortfolioController extends BaseController {
   /** Delete a portfolio piece. */
   async destroy() {
     const item = await this.ownedItem()
+
     await item.delete()
 
     return this.ctx.res.status(204).send()
@@ -94,6 +97,7 @@ export default class PortfolioController extends BaseController {
 
     await PortfolioItem.transaction(async () => {
       let position = 0
+
       for (const id of order as unknown[]) {
         if (!owned.has(String(id))) continue
         await PortfolioItem.query()
@@ -126,6 +130,7 @@ export default class PortfolioController extends BaseController {
 
   private async profile(): Promise<TailorProfile> {
     const profile = await this.activeTailorProfile()
+
     if (!profile) throw new RequestException('A tailor profile is required', 403)
 
     return profile
@@ -136,6 +141,7 @@ export default class PortfolioController extends BaseController {
     const item = await PortfolioItem.query()
       .where({ id: String(this.params.portfolioItem), providerId: profile.id })
       .first()
+
     if (!item) throw new RequestException('Portfolio item not found', 404)
 
     return item

@@ -14,6 +14,7 @@ import { toSubunit } from './payments'
 /** Advance a date by a plan interval (calendar months/years, not fixed days). */
 export function addInterval(start: Date, interval: PlanInterval): Date {
   const end = new Date(start)
+
   if (interval === 'yearly') end.setFullYear(end.getFullYear() + 1)
   else if (interval === 'quarterly') end.setMonth(end.getMonth() + 3)
   else end.setMonth(end.getMonth() + 1)
@@ -61,6 +62,7 @@ export async function startSubscription(
   const reference = `sub_${subscription.id}_${randomUUID().slice(0, 8)}`
 
   let init
+
   try {
     init = await initializeTransaction({
       email: user.email,
@@ -135,9 +137,11 @@ export async function activateSubscriptionPayment(
   confirmation: ChargeConfirmation = {},
 ): Promise<Subscription | null> {
   const payment = await SubscriptionPayment.query().where({ reference }).first()
+
   if (!payment) return null
 
   const subscription = await Subscription.query().find(payment.subscriptionId)
+
   if (!subscription) return null
 
   if (payment.status === 'success') return subscription
@@ -163,6 +167,7 @@ export async function activateSubscriptionPayment(
       .save()
 
     let entitlementId = subscription.entitlementId ?? null
+
     if (plan) {
       const entitlement = await grantEntitlement(subscription.userId, plan.entitlementPlan, {
         source: 'billing',
@@ -172,6 +177,7 @@ export async function activateSubscriptionPayment(
       // expiry to the new period end (but never shorten an open-ended grant). Use a
       // query-builder update: the model's computed `active` column can't be saved.
       const currentExpiry = entitlement.expiresAt ? new Date(entitlement.expiresAt) : null
+
       if (currentExpiry && currentExpiry < periodEnd) {
         await Entitlement.query()
           .where({ id: entitlement.id })
@@ -226,6 +232,7 @@ export async function cancelSubscription(
 
   if (immediate && subscription.entitlementId) {
     const entitlement = await Entitlement.query().find(subscription.entitlementId)
+
     if (entitlement) await entitlement.fill({ status: 'revoked', revokedAt: new Date() }).save()
   }
 

@@ -22,11 +22,14 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   let profileId: string | null = null
+
   if (role === 'client') {
     const p = await new ClientProfile().fill({ userId: user.id }).save()
+
     profileId = p.id
     profileIds.push(p.id)
   }
@@ -71,27 +74,33 @@ describe('Admin KYC review queue HTTP', () => {
   it('lists a pending submission, then an admin approves it', async () => {
     const member = await makeUser('client')
     const admin = await makeUser('admin')
+
     await seedPendingKyc(member.profileId!)
 
     const queue = await apiRequest(app).get('/api/admin/kyc?status=pending').auth(admin.token)
+
     expect(queue.status, queue.text).toBe(200)
     const entry = queue.body.data.find((k: { ownerId: string }) => k.ownerId === member.profileId)
+
     expect(entry).toBeDefined()
 
     const approve = await apiRequest(app)
       .post(`/api/admin/kyc/${entry.id}/approve`)
       .auth(admin.token)
       .send({})
+
     expect([200, 201]).toContain(approve.status)
     expect(approve.body.data).toMatchObject({ tier: 1, status: 'verified' })
 
     const me = await apiRequest(app).get('/api/me/kyc').auth(member.token)
+
     expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
   })
 
   it('rejects a submission with a reason', async () => {
     const member = await makeUser('client')
     const admin = await makeUser('admin')
+
     await seedPendingKyc(member.profileId!)
 
     const queue = await apiRequest(app).get('/api/admin/kyc').auth(admin.token)
@@ -101,12 +110,14 @@ describe('Admin KYC review queue HTTP', () => {
       .post(`/api/admin/kyc/${entry.id}/reject`)
       .auth(admin.token)
       .send({})
+
     expect(noReason.status).toBe(422)
 
     const reject = await apiRequest(app)
       .post(`/api/admin/kyc/${entry.id}/reject`)
       .auth(admin.token)
       .send({ reason: 'Selfie does not match ID' })
+
     expect([200, 201]).toContain(reject.status)
     expect(reject.body.data).toMatchObject({
       status: 'rejected',
@@ -116,6 +127,7 @@ describe('Admin KYC review queue HTTP', () => {
 
   it('gates the review queue on kyc.review', async () => {
     const member = await makeUser('client')
+
     expect((await apiRequest(app).get('/api/admin/kyc').auth(member.token)).status).toBe(403)
   })
 })

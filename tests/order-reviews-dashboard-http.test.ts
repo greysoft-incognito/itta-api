@@ -25,6 +25,7 @@ async function participant(role: 'client' | 'tailor', first: string) {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   const profile =
@@ -51,6 +52,7 @@ async function order(
     providerName: 'Tobi Rev',
     promisedDays: 10,
   })
+
   if (status === 'completed') {
     await created
       .fill({
@@ -90,6 +92,7 @@ describe('Order reviews + dashboard HTTP', () => {
       .post(`/api/orders/${active.id}/reviews`)
       .auth(client.token)
       .send({ rating: 5, body: 'Too early to review this one.' })
+
     expect(early.status).toBe(422)
 
     // client reviews the completed order
@@ -97,6 +100,7 @@ describe('Order reviews + dashboard HTTP', () => {
       .post(`/api/orders/${done.id}/reviews`)
       .auth(client.token)
       .send({ rating: 5, body: 'Beautiful finish, fitted perfectly.', garmentTag: 'Agbada' })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.rating).toBe(5)
     expect(created.body.data.clientInitials).toBe('MR')
@@ -108,15 +112,18 @@ describe('Order reviews + dashboard HTTP', () => {
       .post(`/api/orders/${done.id}/reviews`)
       .auth(client.token)
       .send({ rating: 4, body: 'Trying to review again here.' })
+
     expect(duplicate.status).toBe(409)
 
     // aggregates recomputed on the tailor profile
     const profile = await TailorProfile.query().find(tailor.profileId)
+
     expect(Number(profile?.rating)).toBe(5)
     expect(Number(profile?.reviewCount)).toBe(1)
 
     // public tailor reviews list
     const list = await apiRequest(app).get(`/api/tailors/${tailor.profileId}/reviews`)
+
     expect(list.status).toBe(200)
     expect(list.body.data).toHaveLength(1)
 
@@ -126,12 +133,14 @@ describe('Order reviews + dashboard HTTP', () => {
       .patch(`/api/reviews/${reviewId}/reply`)
       .auth(stranger.token)
       .send({ reply: 'Hi' })
+
     expect(wrongReply.status).toBe(403)
 
     const reply = await apiRequest(app)
       .patch(`/api/reviews/${reviewId}/reply`)
       .auth(tailor.token)
       .send({ reply: 'Thank you so much!' })
+
     expect(reply.status, reply.text).toBe(200)
     expect(reply.body.data.providerReply).toBe('Thank you so much!')
   })
@@ -139,16 +148,19 @@ describe('Order reviews + dashboard HTTP', () => {
   it('serves role-appropriate dashboard summaries', async () => {
     const client = await participant('client', 'Maya')
     const tailor = await participant('tailor', 'Tobi')
+
     await order(client.profileId, tailor.profileId, 'completed')
     await order(client.profileId, tailor.profileId, 'active')
 
     const tailorDash = await apiRequest(app).get('/api/dashboard').auth(tailor.token)
+
     expect(tailorDash.status, tailorDash.text).toBe(200)
     expect(tailorDash.body.data.role).toBe('tailor')
     expect(tailorDash.body.data.jobs).toMatchObject({ active: 1, completed: 1, total: 2 })
     expect(tailorDash.body.data.earnings).toBe(50000)
 
     const clientDash = await apiRequest(app).get('/api/dashboard').auth(client.token)
+
     expect(clientDash.body.data.role).toBe('client')
     expect(clientDash.body.data.orders).toMatchObject({ active: 1, completed: 1, total: 2 })
   })

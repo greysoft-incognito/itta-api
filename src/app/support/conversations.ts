@@ -20,6 +20,7 @@ async function findOrCreate(
     .where({ contextType, contextId })
     .scope('withCounts', userId)
     .first()
+
   if (existing) return existing
 
   // A fresh thread has no messages yet; the scope wouldn't run on the insert.

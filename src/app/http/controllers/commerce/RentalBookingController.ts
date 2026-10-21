@@ -93,6 +93,7 @@ export default class RentalBookingController extends BaseController {
   /** POST /me/rentals/:rental/collect — renter has the item. */
   async collect() {
     const rental = await this.ownedRental()
+
     if (rental.status !== 'confirmed')
       throw new RequestException('Only a confirmed booking can be collected', 422)
 
@@ -112,6 +113,7 @@ export default class RentalBookingController extends BaseController {
   /** POST /me/rentals/:rental/return — renter dropped the item back. */
   async markReturned() {
     const rental = await this.ownedRental()
+
     if (rental.status !== 'collected' && rental.status !== 'overdue') {
       throw new RequestException('Only a collected booking can be returned', 422)
     }
@@ -126,6 +128,7 @@ export default class RentalBookingController extends BaseController {
   /** POST /me/rentals/:rental/cancel — release a still-unpaid window. */
   async cancel() {
     const rental = await this.ownedRental()
+
     if (rental.status !== 'pending_payment')
       throw new RequestException('Only an unpaid booking can be cancelled', 422)
 
@@ -139,6 +142,7 @@ export default class RentalBookingController extends BaseController {
   /** POST /me/rentals/:rental/accept-claim — accept the seller's damage claim. */
   async acceptClaim() {
     const rental = await this.ownedRental()
+
     if (rental.status !== 'damage_claimed')
       throw new RequestException('No open damage claim to accept', 422)
 
@@ -153,6 +157,7 @@ export default class RentalBookingController extends BaseController {
   async dispute() {
     const data = await this.validate({ reason: ['required', 'string', 'min:10'] })
     const rental = await this.ownedRental()
+
     if (rental.status !== 'damage_claimed')
       throw new RequestException('No open damage claim to dispute', 422)
 
@@ -169,6 +174,7 @@ export default class RentalBookingController extends BaseController {
     const rental = await Rental.query()
       .where({ id: String(this.params.rental) })
       .first()
+
     if (!rental) throw new RequestException('Rental not found', 404)
     if (rental.clientId !== this.userId())
       throw new RequestException('This is not your booking', 403)
@@ -189,6 +195,7 @@ export default class RentalBookingController extends BaseController {
     if (!addressId) return { addressId: null, snapshot: null, fee: null }
 
     const address = await Address.query().where({ id: addressId, userId: this.userId() }).first()
+
     if (!address) throw new RequestException('Delivery address not found', 422)
 
     const card = await pricingForCity(address.city)

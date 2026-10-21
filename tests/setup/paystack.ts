@@ -54,12 +54,10 @@ export function stubPaystack(): PaystackStub {
     },
     transfer: {
       // `pending` so the payout settles via the transfer webhook, like production.
-      initiate: vi
-        .fn()
-        .mockResolvedValue({
-          status: true,
-          data: { transfer_code: 'TRF_test123', status: 'pending', reference: 'payout_ref_test' },
-        }),
+      initiate: vi.fn().mockResolvedValue({
+        status: true,
+        data: { transfer_code: 'TRF_test123', status: 'pending', reference: 'payout_ref_test' },
+      }),
     },
     misc: {
       banks: vi.fn().mockResolvedValue({
@@ -73,6 +71,7 @@ export function stubPaystack(): PaystackStub {
       }),
     },
   }
+
   ;(globalThis as Record<symbol, unknown>)[OVERRIDE] = stub
 
   return stub

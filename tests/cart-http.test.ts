@@ -23,6 +23,7 @@ async function makeUser() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -43,6 +44,7 @@ async function makeListing(sellerId: string, price: number, stock: number | null
       soldCount: 0,
     })
     .save()
+
   listingIds.push(model.id)
 
   return model.id
@@ -53,6 +55,7 @@ describe('Marketplace cart HTTP', () => {
     for (const id of userIds) await CartItem.query().where({ userId: id }).delete()
     for (const id of listingIds) {
       const l = await MarketListing.query().find(id)
+
       if (!l) continue
       await ReadyMadeProduct.query().where({ id: l.listableId }).delete()
       await l.delete()
@@ -68,6 +71,7 @@ describe('Marketplace cart HTTP', () => {
 
     // empty cart
     const empty = await apiRequest(app).get('/api/me/cart').auth(token)
+
     expect(empty.status).toBe(200)
     expect(empty.body.data).toMatchObject({ items: [], subtotal: 0, count: 0 })
 
@@ -76,6 +80,7 @@ describe('Marketplace cart HTTP', () => {
       .post('/api/me/cart/items')
       .auth(token)
       .send({ listingId, quantity: 2 })
+
     expect(add.status, add.text).toBe(201)
     expect(add.body.data.count).toBe(2)
     expect(add.body.data.subtotal).toBe(10000)
@@ -86,6 +91,7 @@ describe('Marketplace cart HTTP', () => {
       .post('/api/me/cart/items')
       .auth(token)
       .send({ listingId, quantity: 1 })
+
     expect(again.body.data.items).toHaveLength(1)
     expect(again.body.data.count).toBe(3)
 
@@ -94,11 +100,13 @@ describe('Marketplace cart HTTP', () => {
       .patch(`/api/me/cart/items/${itemId}`)
       .auth(token)
       .send({ quantity: 5 })
+
     expect(upd.body.data.count).toBe(5)
     expect(upd.body.data.subtotal).toBe(25000)
 
     // remove
     const rm = await apiRequest(app).delete(`/api/me/cart/items/${itemId}`).auth(token)
+
     expect(rm.status).toBe(200)
     expect(rm.body.data.items).toHaveLength(0)
   })
@@ -116,9 +124,11 @@ describe('Marketplace cart HTTP', () => {
       .post('/api/me/cart/items')
       .auth(token)
       .send({ listingId, variant: { size: 'L' } })
+
     expect(two.body.data.items).toHaveLength(2)
 
     const cleared = await apiRequest(app).delete('/api/me/cart').auth(token)
+
     expect(cleared.status).toBe(200)
     expect(cleared.body.data.items).toHaveLength(0)
   })
@@ -132,6 +142,7 @@ describe('Marketplace cart HTTP', () => {
       .post('/api/me/cart/items')
       .auth(token)
       .send({ listingId, quantity: 3 })
+
     expect(add.body.data.items[0].available).toBe(false)
     expect(add.body.data.subtotal).toBe(0)
     expect(add.body.data.count).toBe(0)
@@ -147,6 +158,7 @@ describe('Marketplace cart HTTP', () => {
     const itemId: string = add.body.data.items[0].id
 
     const cross = await apiRequest(app).delete(`/api/me/cart/items/${itemId}`).auth(b.token)
+
     expect(cross.status).toBe(404)
   })
 })

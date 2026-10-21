@@ -29,6 +29,7 @@ export default class AdminGamificationController extends BaseController {
       reason: ['required', 'string', 'max:500'],
     })
     const delta = Number(data.delta)
+
     if (delta === 0) throw new RequestException('Adjustment must be non-zero', 422)
 
     const userId = String(this.params.user)
@@ -40,6 +41,7 @@ export default class AdminGamificationController extends BaseController {
     // Capture the applied delta + resulting balance inside the lock for the audit.
     await mutateProfile(userId, gamificationRole(user.role), (profile: GamificationProfile) => {
       const result = adjustCoins(profile, delta, reason)
+
       applied = result.applied
       balanceAfter = result.profile.coins
 
@@ -56,6 +58,7 @@ export default class AdminGamificationController extends BaseController {
         reason,
       })
       .save()
+
     await recordAdminAction(this.ctx, {
       action: 'gamification.adjust',
       targetType: 'User',
@@ -79,6 +82,7 @@ export default class AdminGamificationController extends BaseController {
    */
   async sweep() {
     const summary = await sweepGamification()
+
     await recordAdminAction(this.ctx, { action: 'gamification.sweep', meta: { ...summary } })
 
     return { status: 'success', message: 'Gamification sweep complete', code: 200, data: summary }

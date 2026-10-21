@@ -21,6 +21,7 @@ async function clientUser() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
   await model.clientProfile().with('user').make().save()
 
@@ -41,6 +42,7 @@ describe('User profiles (multi-account) HTTP', () => {
     const { token } = await clientUser()
 
     const before = await apiRequest(app).get('/api/me/profiles').auth(token)
+
     expect(before.status).toBe(200)
     expect(before.body.activeRole).toBe('client')
     expect(before.body.data).toHaveLength(1)
@@ -50,10 +52,12 @@ describe('User profiles (multi-account) HTTP', () => {
       .post('/api/me/profiles')
       .auth(token)
       .send({ role: 'tailor', location: 'Lagos', specialisms: ['agbada'], startingPrice: 25000 })
+
     expect([200, 201]).toContain(created.status)
     expect(created.body.data).toMatchObject({ role: 'tailor', specialisms: ['agbada'] })
 
     const both = await apiRequest(app).get('/api/me/profiles').auth(token)
+
     expect(both.body.data.map((p: { role: string }) => p.role).sort()).toEqual(['client', 'tailor'])
 
     // Switch active role; a fresh request sees it (role is read per request).
@@ -61,8 +65,10 @@ describe('User profiles (multi-account) HTTP', () => {
       .post('/api/me/profiles/switch')
       .auth(token)
       .send({ role: 'tailor' })
+
     expect(switched.body.data.activeRole).toBe('tailor')
     const after = await apiRequest(app).get('/api/me/profiles').auth(token)
+
     expect(after.body.activeRole).toBe('tailor')
   })
 
@@ -71,6 +77,7 @@ describe('User profiles (multi-account) HTTP', () => {
 
     // Already a client → 409.
     const dup = await apiRequest(app).post('/api/me/profiles').auth(token).send({ role: 'client' })
+
     expect(dup.status).toBe(409)
 
     // No tailor profile yet → switch 422.
@@ -78,6 +85,7 @@ describe('User profiles (multi-account) HTTP', () => {
       .post('/api/me/profiles/switch')
       .auth(token)
       .send({ role: 'tailor' })
+
     expect(badSwitch.status).toBe(422)
   })
 })

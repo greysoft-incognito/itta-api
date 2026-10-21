@@ -21,6 +21,7 @@ async function applyTakenDownAt(
   value: Date | null,
 ): Promise<boolean> {
   const content = await resolveContent(type, id)
+
   if (!content) return false
 
   await content.fill({ takenDownAt: value }).save()
@@ -43,6 +44,7 @@ export async function takedownContent(type: TakedownType, id: string): Promise<b
       .whereIn('status', ['pending', 'reviewing'])
       .get()
   ).all()
+
   for (const report of openReports) await report.fill({ status: 'actioned' }).save()
 
   return true

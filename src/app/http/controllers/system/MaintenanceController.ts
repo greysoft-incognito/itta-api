@@ -21,6 +21,7 @@ import { sweepSubscriptions } from 'src/app/support/subscription-sweep'
 export default class MaintenanceController extends BaseController {
   async sweepOrders() {
     const summary = await sweepOrders()
+
     await recordAdminAction(this.ctx, { action: 'sweep.orders', meta: { ...summary } })
 
     return {
@@ -38,6 +39,7 @@ export default class MaintenanceController extends BaseController {
     const exportsExpired = await expireOldExports()
     const referralsExpired = await expirePendingReferrals()
     const summary = { exportsGenerated, deletionsExecuted, exportsExpired, referralsExpired }
+
     await recordAdminAction(this.ctx, { action: 'sweep.accounts', meta: summary })
 
     return {
@@ -51,6 +53,7 @@ export default class MaintenanceController extends BaseController {
   /** Renew due subscriptions off-session, expire non-renewing ones, send reminders. */
   async sweepSubscriptions() {
     const summary = await sweepSubscriptions()
+
     await recordAdminAction(this.ctx, { action: 'sweep.subscriptions', meta: { ...summary } })
 
     return {
@@ -64,6 +67,7 @@ export default class MaintenanceController extends BaseController {
   /** GC uploaded media that was never attached to a resource. */
   async sweepMedia() {
     const summary = await sweepMedia()
+
     await recordAdminAction(this.ctx, { action: 'sweep.media', meta: { ...summary } })
 
     return {

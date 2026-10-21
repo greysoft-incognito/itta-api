@@ -42,6 +42,7 @@ export default class MarketplaceOrderController extends BaseController {
       .where({ orderId: order.id })
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
       .first()
+
     order.setAttribute('refundStatus', refund?.status ?? null)
     order.setAttribute('refundedAmount', refund ? Number(refund.amount ?? 0) : null)
 
@@ -75,6 +76,7 @@ export default class MarketplaceOrderController extends BaseController {
   /** GET /me/seller/orders/:order — a single order the seller is fulfilling. */
   async sellerOrderShow() {
     const order = await this.sellerOrder()
+
     await order.load('lines')
 
     return new MarketplaceOrderResource(order).additional({
@@ -105,11 +107,13 @@ export default class MarketplaceOrderController extends BaseController {
       delivered: ['shipped'],
       cancelled: ['paid', 'fulfilling'],
     }
+
     if (!allowedFrom[next].includes(order.status)) {
       throw new RequestException(`Cannot mark "${next}" from "${order.status}"`, 422)
     }
 
     const patch: Record<string, unknown> = { status: next, fulfilmentStatus: next }
+
     if (data.trackingNumber) patch.trackingNumber = data.trackingNumber
     if (next === 'shipped') patch.shippedAt = new Date().toISOString()
     if (next === 'delivered') patch.deliveredAt = new Date().toISOString()
@@ -125,6 +129,7 @@ export default class MarketplaceOrderController extends BaseController {
       delivered: ['order-delivered', 'Order delivered', 'Your order has been delivered.'],
       cancelled: ['order-cancelled', 'Order cancelled', 'The seller cancelled your order.'],
     }
+
     await this.notifyBuyer(order, ...messages[next])
 
     if (next === 'delivered') {
@@ -148,13 +153,16 @@ export default class MarketplaceOrderController extends BaseController {
     const counts: Record<string, number> = {}
     let revenue = 0
     const slaDays: number[] = []
+
     for (const order of orders) {
       const status = String(order.getAttribute('status'))
+
       counts[status] = (counts[status] ?? 0) + 1
       if (status === 'delivered') revenue += Number(order.getAttribute('subtotal') ?? 0)
 
       const paidAt = order.getAttribute('paidAt') as string | null
       const shippedAt = order.getAttribute('shippedAt') as string | null
+
       if (paidAt && shippedAt) {
         slaDays.push((new Date(shippedAt).getTime() - new Date(paidAt).getTime()) / 86_400_000)
       }
@@ -176,6 +184,7 @@ export default class MarketplaceOrderController extends BaseController {
   /** PATCH /me/sales/:order/ship — seller marks a paid order shipped. */
   async ship() {
     const order = await this.sellerOrder()
+
     if (order.status !== 'paid') throw new RequestException('Only a paid order can be shipped', 422)
 
     await order
@@ -189,6 +198,7 @@ export default class MarketplaceOrderController extends BaseController {
   /** PATCH /me/sales/:order/deliver — seller marks a shipped order delivered. */
   async deliver() {
     const order = await this.sellerOrder()
+
     if (order.status !== 'shipped')
       throw new RequestException('Only a shipped order can be delivered', 422)
 
@@ -218,6 +228,7 @@ export default class MarketplaceOrderController extends BaseController {
     const order = await MarketplaceOrder.query()
       .with(['lines'])
       .findOrFail(String(this.params.order))
+
     if (order.buyerId !== this.userId()) throw new RequestException('Order not found', 404)
 
     return order
@@ -225,6 +236,7 @@ export default class MarketplaceOrderController extends BaseController {
 
   private async sellerOrder(): Promise<MarketplaceOrder> {
     const order = await MarketplaceOrder.query().findOrFail(String(this.params.order))
+
     if (order.sellerId !== this.userId()) throw new RequestException('Order not found', 404)
 
     return order

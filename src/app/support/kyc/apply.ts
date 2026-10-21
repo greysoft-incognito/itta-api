@@ -1,7 +1,7 @@
-import { ClientProfile } from '@app/models/ClientProfile'
-import { KycProfile } from '@app/models/KycProfile'
-import { KycProviderManager } from './KycProviderManager'
 import type { KycProviderName, KycSessionPii } from './types'
+
+import { ClientProfile } from '@app/models/ClientProfile'
+import { KycProviderManager } from './KycProviderManager'
 import { KycVerification } from '@app/models/KycVerification'
 import { SellerProfile } from '@app/models/SellerProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
@@ -45,6 +45,7 @@ async function applyIdentity(
     user,
     verification.metadata?.activeProfileId as string | undefined,
   )
+
   if (!profile) return
 
   const kyc = (await profile.kyc().first()) ?? profile.kyc().make()
@@ -88,6 +89,7 @@ export function withoutNationality(
 ): string | null {
   if (!name) return null
   const code = nationality?.trim()
+
   if (!code || !/^[A-Za-z]{2,3}$/.test(code)) return name
 
   return name.replace(new RegExp(`[\\s,]+${code}\\s*$`, 'i'), '').trim() || name
@@ -103,9 +105,11 @@ export function withoutNationality(
  */
 export function formatPersonName(name: string | null | undefined): string | null {
   const words = (name ?? '').replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean)
+
   if (!words.length) return null
 
   const joined = words.join(' ')
+
   if (joined !== joined.toUpperCase()) return joined
 
   return joined
@@ -125,9 +129,11 @@ async function applyAddress(
     user,
     verification.metadata?.activeProfileId as string | undefined,
   )
+
   if (!profile) return
 
   const kyc = (await profile.kyc().first()) ?? profile.kyc().make()
+
   // Address (Tier 2) requires a verified identity first; skip if the person isn't Tier 1.
   if (Number(kyc.tier ?? 0) < 1) return
 
@@ -156,6 +162,7 @@ async function targetProfile(user: User, activeProfileId?: string | null): Promi
   if (activeProfileId) {
     for (const model of [ClientProfile, TailorProfile, SellerProfile]) {
       const owned = await model.query().where({ id: activeProfileId, userId: user.id }).first()
+
       if (owned) return owned as Profile
     }
   }
@@ -181,8 +188,10 @@ export async function sessionPii(verification: KycVerification): Promise<KycSess
 function selfieAsset(verification: KycVerification): string | null {
   const assets = (verification.metadata?.assets ?? {}) as Record<string, string>
   const entries = Object.entries(assets)
+
   for (const fragment of SELFIE_KEYS) {
     const hit = entries.find(([key, url]) => Boolean(url) && key.toLowerCase().includes(fragment))
+
     if (hit) return hit[1]
   }
 

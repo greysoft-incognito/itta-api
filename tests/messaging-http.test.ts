@@ -30,6 +30,7 @@ async function party(role: 'client' | 'tailor', first: string) {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   const profile =
@@ -43,6 +44,7 @@ async function party(role: 'client' | 'tailor', first: string) {
 /** A persisted (pending) Media row owned by `ownerId`, with its backing object. */
 async function makeMedia(ownerId: string): Promise<Media> {
   const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
+
   await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
   return new Media()
@@ -89,10 +91,12 @@ describe('Messaging HTTP', () => {
       providerName: 'Bode Msg',
       promisedDays: 10,
     })
+
     orderIds.push(job.id)
 
     // empty thread
     const empty = await apiRequest(app).get(`/api/orders/${job.id}/messages`).auth(tailor.token)
+
     expect(empty.status, empty.text).toBe(200)
     expect(empty.body.data).toHaveLength(0)
     expect(empty.body.conversation.unreadCount).toBe(0)
@@ -102,6 +106,7 @@ describe('Messaging HTTP', () => {
       .post(`/api/orders/${job.id}/messages`)
       .auth(tailor.token)
       .send({ body: 'Starting on your agbada today.' })
+
     expect(sent.status, sent.text).toBe(201)
     expect(sent.body.data.fromRole).toBe('provider')
 
@@ -109,15 +114,18 @@ describe('Messaging HTTP', () => {
     const clientView = await apiRequest(app)
       .get(`/api/orders/${job.id}/messages`)
       .auth(client.token)
+
     expect(clientView.body.data).toHaveLength(1)
     expect(clientView.body.conversation.unreadCount).toBe(1)
     const badge = await apiRequest(app).get('/api/messages/unread-count').auth(client.token)
+
     expect(badge.body.data.unread).toBe(1)
 
     // client reads, then replies
     const read = await apiRequest(app)
       .post(`/api/orders/${job.id}/messages/read`)
       .auth(client.token)
+
     expect([200, 201]).toContain(read.status)
     expect(
       (await apiRequest(app).get('/api/messages/unread-count').auth(client.token)).body.data.unread,
@@ -131,6 +139,7 @@ describe('Messaging HTTP', () => {
     const tailorView = await apiRequest(app)
       .get(`/api/orders/${job.id}/messages`)
       .auth(tailor.token)
+
     expect(tailorView.body.data).toHaveLength(2)
     expect(tailorView.body.data[0].fromRole).toBe('provider')
     expect(tailorView.body.data[1].fromRole).toBe('client')
@@ -138,6 +147,7 @@ describe('Messaging HTTP', () => {
 
     // conversations list surfaces the thread with its last message
     const threads = await apiRequest(app).get('/api/conversations').auth(tailor.token)
+
     expect(threads.body.data).toHaveLength(1)
     expect(threads.body.data[0].lastMessage.body).toBe('Wonderful, thank you!')
     expect(threads.body.data[0].unreadCount).toBe(1)
@@ -147,6 +157,7 @@ describe('Messaging HTTP', () => {
     const forbidden = await apiRequest(app)
       .get(`/api/orders/${job.id}/messages`)
       .auth(stranger.token)
+
     expect(forbidden.status).toBe(403)
   })
 
@@ -162,6 +173,7 @@ describe('Messaging HTTP', () => {
       providerName: 'Bode Msg',
       promisedDays: 10,
     })
+
     orderIds.push(job.id)
 
     // The tailor uploads media (own), then sends it as a message attachment.
@@ -173,6 +185,7 @@ describe('Messaging HTTP', () => {
       .post(`/api/orders/${job.id}/messages`)
       .auth(tailor.token)
       .send({ body: 'Here is the fabric.', photos: [mine.id, foreign.id] })
+
     expect(sent.status, sent.text).toBe(201)
     // Only the tailor's own media is attached and resolved; the foreign id is dropped.
     expect(sent.body.data.photoUrls).toHaveLength(1)
@@ -188,6 +201,7 @@ describe('Messaging HTTP', () => {
 
     // Re-reading the thread hydrates the same photo URLs.
     const view = await apiRequest(app).get(`/api/orders/${job.id}/messages`).auth(client.token)
+
     expect(view.status, view.text).toBe(200)
     expect(view.body.data).toHaveLength(1)
     expect(view.body.data[0].photoUrls).toHaveLength(1)
@@ -207,6 +221,7 @@ describe('Messaging HTTP', () => {
         status: 'open',
       })
       .save()
+
     postIds.push(post.id)
     const bid = await new Bid()
       .fill({
@@ -226,9 +241,11 @@ describe('Messaging HTTP', () => {
       .post(`/api/bids/${bid.id}/messages`)
       .auth(tailor.token)
       .send({ body: 'Happy to discuss the embroidery options.' })
+
     expect(sent.status, sent.text).toBe(201)
 
     const clientView = await apiRequest(app).get(`/api/bids/${bid.id}/messages`).auth(client.token)
+
     expect(clientView.status).toBe(200)
     expect(clientView.body.data).toHaveLength(1)
     expect(clientView.body.conversation.contextType).toBe('bid')

@@ -14,6 +14,7 @@ let durationCount = 0
 /** Record one finished HTTP request. */
 export function recordRequest(method: string, status: number, durationSeconds: number): void {
   const key = `${method}|${status}`
+
   requestCounts.set(key, (requestCounts.get(key) ?? 0) + 1)
 
   durationCount += 1
@@ -39,6 +40,7 @@ export function renderMetrics(): string {
 
   for (const [key, count] of requestCounts) {
     const [method, status] = key.split('|')
+
     lines.push(`http_requests_total{method="${method}",status="${status}"} ${count}`)
   }
 

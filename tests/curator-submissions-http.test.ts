@@ -23,6 +23,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -30,6 +31,7 @@ async function makeUser(role: 'client' | 'admin') {
 
 async function curator(adminToken: string) {
   const { model, token } = await makeUser('client')
+
   await apiRequest(app).post(`/api/admin/users/${model.id}/curator`).auth(adminToken).send({})
 
   return { model, token }
@@ -51,6 +53,7 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
   it('gates the curator surface to curators', async () => {
     const u = await makeUser('client')
     const res = await apiRequest(app).get('/api/me/curator/stats').auth(u.token)
+
     expect(res.status).toBe(403)
   })
 
@@ -62,6 +65,7 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
       .post('/api/curator/designers')
       .auth(c.token)
       .send({ name: 'Mai Atafo', origin: 'Lagos' })
+
     expect(first.status, first.text).toBe(201)
     designerIds.push(first.body.data.id)
 
@@ -69,10 +73,12 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
       .post('/api/curator/designers')
       .auth(c.token)
       .send({ name: 'mai atafo' })
+
     expect(dup.status).toBe(200)
     expect(dup.body.data.id).toBe(first.body.data.id)
 
     const search = await apiRequest(app).get('/api/curator/designers?search=atafo').auth(c.token)
+
     expect(search.status, search.text).toBe(200)
     expect(search.body.data.some((d: { id: string }) => d.id === first.body.data.id)).toBe(true)
   })
@@ -85,6 +91,7 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
       .post('/api/curator/designers')
       .auth(c.token)
       .send({ name: `D-${randomUUID()}` })
+
     designerIds.push(designer.body.data.id)
 
     // Create — designerName resolves from the referenced designer.
@@ -99,6 +106,7 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
         designerName: 'ignored',
         targetGender: 'male',
       })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data).toMatchObject({
       status: 'pending',
@@ -109,6 +117,7 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
 
     // Stats reflect the pending submission.
     const stats = await apiRequest(app).get('/api/me/curator/stats').auth(c.token)
+
     expect(stats.body.data).toMatchObject({
       pending: 1,
       approved: 0,
@@ -118,10 +127,12 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
 
     // List + show.
     const list = await apiRequest(app).get('/api/me/curator/submissions').auth(c.token)
+
     expect(list.body.data).toHaveLength(1)
     const show = await apiRequest(app)
       .get(`/api/me/curator/submissions/${submissionId}`)
       .auth(c.token)
+
     expect(show.body.data.id).toBe(submissionId)
 
     // Edit while pending.
@@ -129,6 +140,7 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
       .patch(`/api/me/curator/submissions/${submissionId}`)
       .auth(c.token)
       .send({ title: 'Royal agbada v2' })
+
     expect(edited.status, edited.text).toBe(200)
     expect(edited.body.data.title).toBe('Royal agbada v2')
 
@@ -137,14 +149,17 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
     const cross = await apiRequest(app)
       .get(`/api/me/curator/submissions/${submissionId}`)
       .auth(other.token)
+
     expect(cross.status).toBe(404)
 
     // Withdraw.
     const removed = await apiRequest(app)
       .delete(`/api/me/curator/submissions/${submissionId}`)
       .auth(c.token)
+
     expect(removed.status, removed.text).toBe(200)
     const after = await apiRequest(app).get('/api/me/curator/stats').auth(c.token)
+
     expect(after.body.data.totalSubmissions).toBe(0)
   })
 })

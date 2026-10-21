@@ -29,6 +29,7 @@ export const HasFashionId = trait(
         const key = `${this.constructor.name}:${id}`
 
         const pending = inFlight.get(key)
+
         if (pending) return pending
 
         const allocation = this.fashionId().firstOr(() => {

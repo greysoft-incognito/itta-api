@@ -46,6 +46,7 @@ export default class BidController extends BaseController {
 
     if (sewRequest.userId !== user.id) {
       const profile = await this.activeTailorProfile()
+
       query.where({ providerId: profile?.id ?? user.id })
     }
 
@@ -88,15 +89,18 @@ export default class BidController extends BaseController {
    */
   async create() {
     const sewRequest = await this.resolvePost()
+
     if (sewRequest.status !== 'open')
       throw new RequestException('This post is no longer accepting bids', 422)
 
     const user = await User.query().findOrFail(this.ctx.req.user!.id)
+
     // Can't bid on your own post (same person's client + tailor accounts).
     if (sewRequest.userId === user.id) {
       throw new RequestException('You cannot bid on your own post', 422)
     }
     const profile = await this.activeTailorProfile()
+
     if (!profile) throw new RequestException('You need a tailor profile to bid', 422)
     const pro = await hasPro(user.id)
 
@@ -108,12 +112,14 @@ export default class BidController extends BaseController {
       pro,
     }
     const gateFailure = bidGateFailure(sewRequest.bidGates, eligibility, sewRequest.tags ?? [])
+
     if (gateFailure) throw new RequestException(gateFailure, 403)
 
     const existing = await Bid.query()
       .where({ postId: sewRequest.id, providerId: profile.id })
       .whereIn('status', ['pending', 'shortlisted'])
       .first()
+
     if (existing) throw new RequestException('You already have an active bid on this post', 409)
 
     const data = await this.validate({
@@ -158,6 +164,7 @@ export default class BidController extends BaseController {
    */
   async shortlist() {
     const bid = await this.resolveBid()
+
     await this.assertPostOwner(bid)
     if (bid.status === 'pending' || bid.status === 'shortlisted') {
       await bid.fill({ status: 'shortlisted', viewedByClient: true }).save()
@@ -173,6 +180,7 @@ export default class BidController extends BaseController {
    */
   async markViewed() {
     const bid = await this.resolveBid()
+
     await this.assertPostOwner(bid)
     if (!bid.viewedByClient) await bid.fill({ viewedByClient: true }).save()
 
@@ -187,6 +195,7 @@ export default class BidController extends BaseController {
   async withdraw() {
     const bid = await this.resolveBid()
     const profile = await this.activeTailorProfile()
+
     if (!profile || profile.id !== bid.providerId) {
       throw new RequestException('You are not allowed to withdraw this bid', 403)
     }
@@ -215,6 +224,7 @@ export default class BidController extends BaseController {
       // acceptance is where it costs one field to collect.
       deliveryAddressId: ['nullable', 'string'],
     })
+
     await bid.load('fashionId')
 
     // Idempotent: already accepted → return the existing bid + order.
@@ -235,6 +245,7 @@ export default class BidController extends BaseController {
 
     const job = await Bid.transaction(async () => {
       const accepted = await Bid.query().where({ postId: post.id, status: 'accepted' }).first()
+
       if (accepted)
         throw new RequestException('Another bid on this post has already been accepted', 422)
 
@@ -292,6 +303,7 @@ export default class BidController extends BaseController {
 
   private async assertPostOwner(bid: Bid): Promise<SewRequest> {
     const post = await SewRequest.query().findOrFail(bid.postId)
+
     if (post.userId !== this.ctx.req.user!.id) {
       throw new RequestException('You are not allowed to manage bids on this post', 403)
     }
@@ -345,6 +357,7 @@ export default class BidController extends BaseController {
     if (!addressId) return { addressId: null, snapshot: null, fee: null }
 
     const address = await Address.query().where({ id: addressId, userId: post.userId }).first()
+
     if (!address) throw new RequestException('Delivery address not found', 422)
 
     // v1 banding: neither end is geocoded at acceptance (the tailor's
@@ -402,6 +415,7 @@ export default class BidController extends BaseController {
 
   private async acceptResponse(bid: Bid, job: Job | null) {
     let order = null
+
     if (job) {
       await job.load('fashionId')
       await job.load({ milestones: (q) => q.orderBy({ position: 'asc' }) })

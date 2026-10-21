@@ -25,6 +25,7 @@ async function user(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return model
@@ -51,6 +52,7 @@ async function listing(
       soldCount: 0,
     })
     .save()
+
   listingIds.push(model.id)
 
   return { listingId: model.id, detailId: detail.id, Detail }
@@ -60,6 +62,7 @@ describe('Marketplace checkout HTTP', () => {
   afterEach(async () => {
     for (const id of listingIds) {
       const l = await MarketListing.query().find(id)
+
       if (!l) continue
       await ReadyMadeProduct.query().where({ id: l.listableId }).delete()
       await Accessory.query().where({ id: l.listableId }).delete()
@@ -91,6 +94,7 @@ describe('Marketplace checkout HTTP', () => {
       .post('/api/checkout')
       .auth(token)
       .send({ items: [{ listingId: a.listingId, quantity: 2 }] })
+
     expect(noAddr.status).toBe(422)
 
     // over stock → 422
@@ -98,6 +102,7 @@ describe('Marketplace checkout HTTP', () => {
       .post('/api/checkout')
       .auth(token)
       .send({ addressId: address.id, items: [{ listingId: a.listingId, quantity: 9 }] })
+
     expect(overStock.status).toBe(422)
 
     // valid multi-seller cart → two orders
@@ -111,17 +116,21 @@ describe('Marketplace checkout HTTP', () => {
           { listingId: b.listingId, quantity: 1 },
         ],
       })
+
     expect([200, 201]).toContain(checkout.status)
     const orders = checkout.body.data
+
     expect(orders).toHaveLength(2)
 
     const orderA = orders.find((o: { sellerId: string }) => o.sellerId === sellerA.id)
+
     expect(orderA.status).toBe('pending_payment')
     expect(orderA.total).toBe(10000) // 5000 x 2
     expect(orderA.lines).toHaveLength(1)
     expect(orderA.lines[0]).toMatchObject({ quantity: 2, unitPrice: 5000, lineTotal: 10000 })
 
     const orderB = orders.find((o: { sellerId: string }) => o.sellerId === sellerB.id)
+
     expect(orderB.total).toBe(3000)
   })
 
@@ -143,6 +152,7 @@ describe('Marketplace checkout HTTP', () => {
         shipToProviderId: destProfile.id,
         items: [{ listingId: item.listingId, quantity: 1 }],
       })
+
     expect([200, 201]).toContain(checkout.status)
     expect(checkout.body.data[0].shipToProviderId).toBe(destProfile.id)
 

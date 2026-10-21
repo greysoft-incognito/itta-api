@@ -9,6 +9,7 @@ export default class FabricLikeController extends BaseController {
     await fabric.like(this.ctx.clearRequest.user)
 
     const count = parseInt(fabric.getAttribute('likesCount'))
+
     fabric.setAttribute('liked', !fabric.getAttribute('liked'))
     fabric.setAttribute('likesCount', fabric.getAttribute('liked') ? count + 1 : count - 1)
 

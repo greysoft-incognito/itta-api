@@ -72,16 +72,19 @@ export default class AdminPayoutController extends BaseController {
    */
   async setCommissions() {
     const rates = (this.body as { rates?: Record<string, unknown> }).rates
+
     if (!rates || typeof rates !== 'object') {
       throw new RequestException('`rates` must be an object of "role:side" → bps', 422)
     }
 
     for (const [cell, value] of Object.entries(rates)) {
       const [role, side] = cell.split(':') as [string, CommissionSide]
+
       if (!COMMISSION_ROLES.includes(role as never) || !COMMISSION_SIDES.includes(side)) {
         throw new RequestException(`Unknown commission cell "${cell}"`, 422)
       }
       const bps = Number(value)
+
       if (!Number.isInteger(bps) || bps < 0 || bps > 10_000) {
         throw new RequestException(`"${cell}" must be an integer 0–10000 bps`, 422)
       }
@@ -116,6 +119,7 @@ export default class AdminPayoutController extends BaseController {
     })
 
     const patch: Partial<PayoutPolicy> = {}
+
     if (data.feeBps != null) patch.feeBps = Number(data.feeBps)
     if (data.feeThreshold != null) patch.feeThreshold = Number(data.feeThreshold)
     if (data.clearingDays != null) patch.clearingDays = Number(data.clearingDays)

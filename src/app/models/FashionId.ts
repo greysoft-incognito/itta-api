@@ -34,6 +34,7 @@ export class FashionId extends Model {
 
       const resourceType = morphToResourceType(fashionId.resourceType)
       const suffix = randomBytes(5).toString('hex').toUpperCase()
+
       fashionId.value = `ITT-${typeCodes[resourceType]}-${suffix}`
     })
   }

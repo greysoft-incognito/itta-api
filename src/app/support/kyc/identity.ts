@@ -64,6 +64,7 @@ export async function personVerifiedIdentity(user: User): Promise<KycProfile | n
     profiles.map((profile) => profile.kyc().first() as Promise<KycProfile | null>),
   )
   const verified = rows.filter(identityVerified) as KycProfile[]
+
   verified.sort((a, b) => b.tier - a.tier)
 
   return verified[0] ?? null

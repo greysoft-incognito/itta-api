@@ -25,6 +25,7 @@ async function party(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   const profile =
@@ -64,6 +65,7 @@ describe('Tailor stats + review filters HTTP', () => {
       providerName: 'Stat tailor',
       promisedDays: 10,
     })
+
     await order.fill({ status: 'completed', deliveredDate: new Date().toISOString() }).save()
     orderIds.push(order.id)
 
@@ -72,10 +74,12 @@ describe('Tailor stats + review filters HTTP', () => {
       .post(`/api/orders/${order.id}/reviews`)
       .auth(client.token)
       .send({ rating: 5, body: 'Outstanding craftsmanship, very happy.', garmentTag: 'Agbada' })
+
     expect(review.status, review.text).toBe(201)
 
     // stats: rating breakdown 5→1
     const stats = await apiRequest(app).get(`/api/tailors/${tailor.profileId}/stats`)
+
     expect(stats.status, stats.text).toBe(200)
     expect(stats.body.data.rating).toBe(5)
     expect(stats.body.data.reviewCount).toBe(1)
@@ -83,16 +87,20 @@ describe('Tailor stats + review filters HTTP', () => {
 
     // review filters
     const fiveStar = await apiRequest(app).get(`/api/tailors/${tailor.profileId}/reviews?rating=5`)
+
     expect(fiveStar.body.data).toHaveLength(1)
     const fourStar = await apiRequest(app).get(`/api/tailors/${tailor.profileId}/reviews?rating=4`)
+
     expect(fourStar.body.data).toHaveLength(0)
     const byGarment = await apiRequest(app).get(
       `/api/tailors/${tailor.profileId}/reviews?garmentTag=Agbada`,
     )
+
     expect(byGarment.body.data).toHaveLength(1)
     const unreplied = await apiRequest(app).get(
       `/api/tailors/${tailor.profileId}/reviews?replied=false`,
     )
+
     expect(unreplied.body.data).toHaveLength(1)
   })
 })

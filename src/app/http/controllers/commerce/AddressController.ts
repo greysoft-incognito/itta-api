@@ -31,6 +31,7 @@ export default class AddressController extends BaseController {
     const address = await Address.transaction(async () => {
       const isFirst = (await this.owned().count()) === 0
       const created = await new Address().fill({ ...data, userId, isDefault: isFirst }).save()
+
       if (!isFirst && data.isDefault) await this.promote(created)
 
       return created
@@ -53,6 +54,7 @@ export default class AddressController extends BaseController {
 
   async setDefault() {
     const address = await this.ownedAddress()
+
     await Address.transaction(() => this.promote(address))
 
     return this.respond(address, 'Default address updated')
@@ -65,6 +67,7 @@ export default class AddressController extends BaseController {
       await address.delete()
       if (address.isDefault) {
         const next = await this.owned().orderBy({ id: 'asc' }).first()
+
         if (next) await next.fill({ isDefault: true }).save()
       }
     })
@@ -110,6 +113,7 @@ export default class AddressController extends BaseController {
 
   private async ownedAddress(): Promise<Address> {
     const address = await Address.query().findOrFail(String(this.params.address))
+
     assertOwner(address.userId, this.userId())
 
     return address

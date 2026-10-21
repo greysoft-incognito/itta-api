@@ -70,6 +70,7 @@ export async function resolvePermissions(user: AuthedUser): Promise<ResolvedPerm
     .where({ id: user.id })
     .with(['roles.permissions', 'permissionOverrides.permission'])
     .first()
+
   if (!model) return { grants, denies }
 
   const collect = <T>(value: unknown): T[] => (value as { all?(): T[] } | null)?.all?.() ?? []
@@ -84,6 +85,7 @@ export async function resolvePermissions(user: AuthedUser): Promise<ResolvedPerm
     model.getAttribute('permissionOverrides'),
   )) {
     const key = (override.getAttribute('permission') as Permission | null)?.key
+
     if (!key) continue
     if (override.effect === 'deny') denies.add(key)
     else grants.add(key)
@@ -127,8 +129,10 @@ export async function syncRbacCatalog(): Promise<void> {
       { key: def.key },
       { key: def.key, description: def.description },
     )
+
     for (const key of def.permissions) {
       const permission = await Permission.query().where({ key }).first()
+
       if (permission) {
         await RolePermission.query().firstOrCreate(
           { roleId: role.id, permissionId: permission.id },

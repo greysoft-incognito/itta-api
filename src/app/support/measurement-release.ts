@@ -99,8 +99,10 @@ function isPopulated(values: Record<string, unknown>, key: string): boolean {
  */
 export function groupZoneValues(values: Record<string, number>): ReleasedZoneGroup[] {
   const groups: ReleasedZoneGroup[] = []
+
   for (const category of GROUPS) {
     const populated: Record<string, number> = {}
+
     for (const zone of zonesIn(category)) {
       if (isPopulated(values, zone.key)) populated[zone.key] = values[zone.key]
     }
@@ -191,6 +193,7 @@ export async function measurementsForOrder(order: Job): Promise<ReleasedMeasurem
   }
 
   const profile = await defaultProfileForOrder(order)
+
   if (!profile) return null
 
   const values = (profile.values ?? {}) as Record<string, number>
@@ -213,6 +216,7 @@ export async function defaultProfileForOrder(order: Job): Promise<Measurement | 
   if (!order.clientId) return null
   const clientProfile = await ClientProfile.query().find(order.clientId)
   const userId = clientProfile?.userId as string | undefined
+
   if (!userId) return null
 
   return (

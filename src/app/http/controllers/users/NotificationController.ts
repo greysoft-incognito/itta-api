@@ -32,6 +32,7 @@ export default class NotificationController extends BaseController {
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
     const paginator = await query.paginate(perPage(this.query))
+
     // Account-level rows (null role) surface on every profile; stamp the serving
     // role so the frontend's `recipientRole === activeRole` filter keeps them.
     for (const row of paginator.data.all() as UserNotification[]) {
@@ -58,6 +59,7 @@ export default class NotificationController extends BaseController {
   /** Mark one notification read. */
   async markRead() {
     const notification = await UserNotification.query().findOrFail(String(this.params.notification))
+
     assertOwner(notification.userId, this.userId())
     if (!notification.readAt) await notification.fill({ readAt: new Date() }).save()
 
@@ -77,6 +79,7 @@ export default class NotificationController extends BaseController {
         .get()
     ).all()
     const now = new Date()
+
     for (const notification of unread) await notification.fill({ readAt: now }).save()
 
     return {
@@ -97,6 +100,7 @@ export default class NotificationController extends BaseController {
         .get()
     ).all()
     const now = new Date()
+
     for (const notification of unread) await notification.fill({ readAt: now }).save()
 
     return {
@@ -110,6 +114,7 @@ export default class NotificationController extends BaseController {
   /** Dismiss (delete) one of the user's own notifications. */
   async dismiss() {
     const notification = await UserNotification.query().findOrFail(String(this.params.notification))
+
     assertOwner(notification.userId, this.userId())
     await notification.delete()
 
@@ -144,9 +149,11 @@ export default class NotificationController extends BaseController {
   /** Merge supplied booleans over defaults, ignoring unknown categories/channels. */
   private sanitize(input: NotificationPreferences): NotificationPreferences {
     const result = defaultPreferences()
+
     for (const category of PREFERENCE_CATEGORIES) {
       for (const channel of PREFERENCE_CHANNELS) {
         const value = input?.[category]?.[channel]
+
         if (typeof value === 'boolean') result[category][channel] = value
       }
     }

@@ -19,12 +19,15 @@ export class IttaDemoInboxSeeder extends Seeder {
   public async run(): Promise<void> {
     const clients = (await ClientProfile.query().with('user').get()).all()
     const tailors = (await TailorProfile.query().with('user').get()).all()
+
     if (!clients.length || !tailors.length) return
 
     const tailor = tailors[0].getAttribute('user') as User
+
     if (await DirectSewRequest.query().where({ providerId: tailor.id }).first()) return
 
     const requesters = faker.helpers.arrayElements(clients, Math.min(clients.length, 4))
+
     for (const profile of requesters) {
       const client = profile.getAttribute('user') as User
       const measurement =

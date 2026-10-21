@@ -30,6 +30,7 @@ export async function issueRefund(orderId: string, input: IssueRefundInput): Pro
     .where({ orderId })
     .whereIn('status', ['pending', 'processed'])
     .first()
+
   if (existing) return existing
 
   if (!REFUNDABLE.includes(order.status)) {
@@ -37,9 +38,11 @@ export async function issueRefund(orderId: string, input: IssueRefundInput): Pro
   }
 
   const transaction = await PaymentTransaction.query().where({ orderId, status: 'success' }).first()
+
   if (!transaction) throw new RequestException('No settled payment to refund', 422)
 
   const amount = input.amount == null ? Number(order.total) : Math.trunc(Number(input.amount))
+
   if (!(amount > 0) || amount > Number(order.total)) {
     throw new RequestException('Refund amount must be between 1 and the order total', 422)
   }
@@ -62,6 +65,7 @@ export async function issueRefund(orderId: string, input: IssueRefundInput): Pro
         providerData: result.raw,
       })
       .save()
+
     await order.fill({ status: 'refunded' }).save()
 
     return created
@@ -91,9 +95,11 @@ export async function applyRefundEvent(
   data: { transaction_reference?: string; status?: string },
 ): Promise<void> {
   const reference = data.transaction_reference
+
   if (!reference) return
 
   const transaction = await PaymentTransaction.query().where({ reference }).first()
+
   if (!transaction) return
 
   const refund = await Refund.query()
@@ -101,6 +107,7 @@ export async function applyRefundEvent(
     .whereIn('status', ['pending'])
     .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
     .first()
+
   if (!refund) return // nothing pending — already finalised (idempotent)
 
   const failed = event === 'refund.failed' || data.status === 'failed'
@@ -109,6 +116,7 @@ export async function applyRefundEvent(
     await refund.fill({ status: failed ? 'failed' : 'processed' }).save()
     if (failed) {
       const order = await MarketplaceOrder.query().find(refund.orderId)
+
       // Only revert if still marked refunded (don't clobber a later state).
       if (order && order.status === 'refunded') await order.fill({ status: 'paid' }).save()
     }

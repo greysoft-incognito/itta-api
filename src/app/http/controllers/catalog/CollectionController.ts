@@ -32,6 +32,7 @@ export default class CollectionController extends BaseController {
     const collection = await Collection.query()
       .where({ slug: String(this.params.collection), published: true })
       .first()
+
     if (!collection) throw new RequestException('Collection not found', 404)
 
     return new CollectionResource(collection).additional({
@@ -61,6 +62,7 @@ export default class CollectionController extends BaseController {
     const collection = await Collection.query()
       .where({ slug: String(this.params.collection) })
       .first()
+
     if (!collection) throw new RequestException('Collection not found', 404)
 
     await collection.fill(await this.collectionInput(false)).save()
@@ -77,6 +79,7 @@ export default class CollectionController extends BaseController {
     const collection = await Collection.query()
       .where({ slug: String(this.params.collection) })
       .first()
+
     if (!collection) throw new RequestException('Collection not found', 404)
     await collection.delete()
 
@@ -105,6 +108,7 @@ export default class CollectionController extends BaseController {
     })
     const body = this.body as { items?: unknown; relatedSlugs?: unknown }
     const out: Record<string, unknown> = {}
+
     for (const [k, v] of Object.entries(data)) if (v != null) out[k] = v
     if (Array.isArray(body.items)) out.items = body.items
     if (Array.isArray(body.relatedSlugs)) out.relatedSlugs = body.relatedSlugs

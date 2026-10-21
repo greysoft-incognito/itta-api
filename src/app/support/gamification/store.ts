@@ -28,12 +28,14 @@ function rowFrom(profile: GamificationProfile) {
  */
 async function loadOrCreateModel(userId: string, role: GamificationRole): Promise<ProfileModel> {
   const existing = await ProfileModel.query().where({ userId }).first()
+
   if (existing) return existing
 
   try {
     return await ProfileModel.query().create(rowFrom(seedProfile(userId, role)))
   } catch (error) {
     const row = await ProfileModel.query().where({ userId }).first()
+
     if (row) return row
     throw error
   }
@@ -82,6 +84,7 @@ async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T>
     release = resolve
   })
   const chained = previous.then(() => gate)
+
   userLocks.set(userId, chained)
 
   await previous.catch(() => undefined)
@@ -109,6 +112,7 @@ export async function mutateProfile(
 
       const model = await loadOrCreateModel(userId, role)
       const next = mutate(model.getAttribute('profile') as GamificationProfile)
+
       await model.fill(rowFrom(next)).save()
 
       return next

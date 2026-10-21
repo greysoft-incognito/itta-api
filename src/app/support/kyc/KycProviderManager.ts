@@ -32,6 +32,7 @@ export class KycProviderManager {
   static resolve(provider?: KycProviderName) {
     const name = provider ?? this.defaultProvider()
     const factory = this.providers.get(name)
+
     if (!factory) throw KycProviderException.notRegistered(name)
 
     return factory()

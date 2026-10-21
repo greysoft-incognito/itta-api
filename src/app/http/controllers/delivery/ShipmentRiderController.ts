@@ -70,6 +70,7 @@ export default class ShipmentRiderController extends BaseController {
   @Bind()
   async pickup(shipment: Shipment) {
     const data = await this.proofPayload()
+
     this.assertCarrier(shipment)
 
     const proof = assertProof(shipment, proofFrom(data))
@@ -146,6 +147,7 @@ export default class ShipmentRiderController extends BaseController {
   /** Only the rider carrying a run may advance it. */
   private assertCarrier(shipment: Shipment): Rider {
     const rider = this.rider()
+
     if (shipment.riderId !== rider.id) {
       throw new RequestException('You are not carrying this run', 403)
     }

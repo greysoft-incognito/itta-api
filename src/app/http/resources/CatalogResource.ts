@@ -66,8 +66,10 @@ export default class CatalogResource extends Resource {
 
   private previewUrls(): string[] {
     const refs = this.previewRefs()
+
     if (refs.length) return refs.map((ref) => ref.url)
     const urls = this.resource.getAttribute?.('previewUrls') as string[] | undefined
+
     if (urls && urls.length) return urls
 
     return this.previewSwatches ?? []

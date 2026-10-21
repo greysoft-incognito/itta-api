@@ -23,9 +23,11 @@ async function makeUser(role: 'client' | 'tailor' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   let profileId: string | null = null
+
   if (role === 'tailor')
     profileId = (
       await new TailorProfile()
@@ -62,6 +64,7 @@ describe('Reports + blocks HTTP', () => {
       reason: 'scam',
       details: 'Asked for payment off-platform.',
     })
+
     expect(filed.status, filed.text).toBe(201)
     expect(filed.body.data).toMatchObject({
       targetType: 'tailor',
@@ -76,6 +79,7 @@ describe('Reports + blocks HTTP', () => {
       targetId: tailor.profileId,
       reason: 'spam',
     })
+
     expect(again.status).toBe(200)
     expect(again.body.data.id).toBe(reportId)
 
@@ -84,28 +88,35 @@ describe('Reports + blocks HTTP', () => {
       .post('/api/reports')
       .auth(reporter.token)
       .send({ targetType: 'planet', targetId: 'x', reason: 'spam' })
+
     expect(badType.status).toBe(422)
     const badReason = await apiRequest(app)
       .post('/api/reports')
       .auth(reporter.token)
       .send({ targetType: 'review', targetId: 'x', reason: 'nope' })
+
     expect(badReason.status).toBe(422)
 
     // reporter sees only their own reports
     const mine = await apiRequest(app).get('/api/me/reports').auth(reporter.token)
+
     expect(mine.body.data).toHaveLength(1)
     const tailorReports = await apiRequest(app).get('/api/me/reports').auth(tailor.token)
+
     expect(tailorReports.body.data).toHaveLength(0)
 
     // admin queue is gated, then the admin actions the report
     const blocked = await apiRequest(app).get('/api/admin/reports').auth(reporter.token)
+
     expect(blocked.status).toBe(403)
     const queue = await apiRequest(app).get('/api/admin/reports').auth(admin.token)
+
     expect(queue.body.data.some((r: { id: string }) => r.id === reportId)).toBe(true)
     const actioned = await apiRequest(app)
       .patch(`/api/admin/reports/${reportId}`)
       .auth(admin.token)
       .send({ status: 'actioned', resolution: 'Warned the account.' })
+
     expect(actioned.status, actioned.text).toBe(200)
     expect(actioned.body.data).toMatchObject({
       status: 'actioned',
@@ -121,11 +132,13 @@ describe('Reports + blocks HTTP', () => {
     const blocked = await apiRequest(app)
       .post(`/api/tailors/${tailor.profileId}/block`)
       .auth(client.token)
+
     expect([200, 201]).toContain(blocked.status)
     expect(blocked.body.data.blocked).toBe(true)
 
     // it appears in the blocked list with display info
     const list = await apiRequest(app).get('/api/me/blocks').auth(client.token)
+
     expect(list.body.data).toHaveLength(1)
     expect(list.body.data[0]).toMatchObject({
       userId: tailor.user.id,
@@ -142,14 +155,17 @@ describe('Reports + blocks HTTP', () => {
         fabricHandling: 'own-fabric',
         budget: { kind: 'open' },
       })
+
     expect(refused.status).toBe(422)
 
     // unblock → the list empties and requests flow again
     const unblocked = await apiRequest(app)
       .delete(`/api/tailors/${tailor.profileId}/block`)
       .auth(client.token)
+
     expect(unblocked.body.data.blocked).toBe(false)
     const empty = await apiRequest(app).get('/api/me/blocks').auth(client.token)
+
     expect(empty.body.data).toHaveLength(0)
 
     const ok = await apiRequest(app)
@@ -161,6 +177,7 @@ describe('Reports + blocks HTTP', () => {
         fabricHandling: 'own-fabric',
         budget: { kind: 'open' },
       })
+
     expect(ok.status, ok.text).toBe(201)
   })
 
@@ -170,15 +187,18 @@ describe('Reports + blocks HTTP', () => {
     const selfBlock = await apiRequest(app)
       .post(`/api/tailors/${tailor.profileId}/block`)
       .auth(tailor.token)
+
     expect(selfBlock.status, selfBlock.text).toBe(422)
 
     const client = await makeUser('client')
+
     await apiRequest(app).post(`/api/tailors/${tailor.profileId}/block`).auth(client.token)
     // blocking twice doesn't create a duplicate
     await apiRequest(app).post(`/api/tailors/${tailor.profileId}/block`).auth(client.token)
     const count = Number(
       await Block.query().where({ blockerId: client.user.id, blockedId: tailor.user.id }).count(),
     )
+
     expect(count).toBe(1)
   })
 })

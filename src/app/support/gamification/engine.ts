@@ -33,8 +33,10 @@ function addCoins(
   capped: boolean,
 ): number {
   let grant = amount
+
   if (capped) {
     const remaining = COIN_RULES.dailyCap - coinsEarnedToday(p.coinLedger, at)
+
     grant = Math.max(0, Math.min(amount, remaining))
   }
   if (grant <= 0) return 0
@@ -60,9 +62,11 @@ function addXp(p: GamificationProfile, amount: number, reason: string, at: strin
 
 function applyStreak(p: GamificationProfile, at: string): void {
   const today = dayKey(at)
+
   if (p.streak.lastOpenDate === today) return // already counted
   if (p.streak.lastOpenDate) {
     const gap = dayGap(p.streak.lastOpenDate, today)
+
     if (gap === 1) {
       p.streak.current += 1
     } else if (gap > 1) {
@@ -103,6 +107,7 @@ function applyStats(p: GamificationProfile, event: GamificationEvent): void {
 
 function xpForEvent(event: GamificationEvent): number {
   let xp = XP_RULES[event.type] ?? 0
+
   if (event.type === 'order-completed') {
     if (event.meta?.early) xp += 20
     else if (event.meta?.onTime) xp += 10
@@ -118,8 +123,10 @@ function applyDirectCoins(p: GamificationProfile, event: GamificationEvent, at: 
       const already = p.coinLedger.some(
         (e) => e.reason === 'daily-open' && dayKey(e.createdAt) === today,
       )
+
       if (!already) {
         const amt = Math.round(COIN_RULES.dailyOpenBase * streakMultiplier(p.streak.current))
+
         addCoins(p, amt, 'daily-open', at, true)
       }
       break
@@ -162,9 +169,11 @@ function advanceQuests(p: GamificationProfile, event: GamificationEvent, at: str
   const defs = questDefsFor(p.role).filter(
     (q) => q.event === event.type && isQuestActive(q.activeFrom, q.activeTo, at),
   )
+
   for (const def of defs) {
     const period = periodKey(def.cadence, at)
     let pr = p.questProgress.find((x) => x.questId === def.id)
+
     if (!pr) {
       pr = { questId: def.id, count: 0, completed: false, claimed: false, period, updatedAt: at }
       p.questProgress.push(pr)
@@ -188,11 +197,13 @@ function advanceQuests(p: GamificationProfile, event: GamificationEvent, at: str
 
 function recomputeTier(p: GamificationProfile, at: string): void {
   const before = p.tierKey
+
   p.tierKey = computeTier(p.role, TIER_DEFS, p)
   if (p.tierKey === before) return
   const ladder = tierDefsFor(p.role)
   const beforeOrder = ladder.find((d) => d.key === before)?.order ?? 0
   const afterOrder = ladder.find((d) => d.key === p.tierKey)?.order ?? 0
+
   if (afterOrder > beforeOrder) {
     addCoins(p, TIER_UP_COINS[afterOrder] ?? 0, `tier-up:${p.tierKey}`, at, false)
   }
@@ -238,8 +249,10 @@ export function applyEvent(
   event: GamificationEvent,
 ): GamificationProfile {
   const at = event.at ?? new Date().toISOString()
+
   if (event.key && profile.processedEvents.includes(event.key)) return profile
   const p = clone(profile)
+
   if (event.key) {
     p.processedEvents.push(event.key)
     if (p.processedEvents.length > LEDGER_CAP)
@@ -248,6 +261,7 @@ export function applyEvent(
   if (event.type === 'app-open') applyStreak(p, at)
   applyStats(p, event)
   const xp = xpForEvent(event)
+
   if (xp > 0) addXp(p, xp, event.type, at)
   applyDirectCoins(p, event, at)
   advanceQuests(p, event, at)
@@ -261,13 +275,16 @@ export function applyEvent(
 export function claimReward(profile: GamificationProfile, questId: string): GamificationProfile {
   const def = QUEST_DEFS.find((q) => q.id === questId)
   const pr = profile.questProgress.find((x) => x.questId === questId)
+
   if (!def || !pr || !pr.completed || pr.claimed) return profile
   const at = new Date().toISOString()
   const p = clone(profile)
   const prc = p.questProgress.find((x) => x.questId === questId)!
+
   prc.claimed = true
   p.claimable = p.claimable.filter((id) => id !== questId)
   const capped = def.cadence === 'daily' || def.cadence === 'weekly'
+
   addCoins(p, def.coinReward, `quest:${def.id}`, at, capped)
   if (def.xpReward) addXp(p, def.xpReward, `quest:${def.id}`, at)
   recomputeTier(p, at)
@@ -290,6 +307,7 @@ export function spendCoins(
   if (amount <= 0 || profile.coins < amount) return { profile, ok: false }
   const at = new Date().toISOString()
   const p = clone(profile)
+
   p.coins -= amount
   p.coinLedger.push({
     id: uid(),
@@ -317,6 +335,7 @@ export function adjustCoins(
   const at = new Date().toISOString()
   const p = clone(profile)
   const applied = Math.max(delta, -p.coins)
+
   if (applied !== 0) {
     p.coins += applied
     p.coinLedger.push({
@@ -356,6 +375,7 @@ export function maintainProfile(
   const nowMs = new Date(at).getTime()
 
   const beforeBoosts = p.inventory.activeBoosts.length
+
   p.inventory.activeBoosts = p.inventory.activeBoosts.filter(
     (b) => new Date(b.expiresAt).getTime() > nowMs,
   )
@@ -363,10 +383,13 @@ export function maintainProfile(
 
   let questsReset = 0
   const defsById = new Map(questDefsFor(p.role).map((def) => [def.id, def]))
+
   for (const pr of p.questProgress) {
     const def = defsById.get(pr.questId)
+
     if (!def || (def.cadence !== 'daily' && def.cadence !== 'weekly')) continue
     const period = periodKey(def.cadence, at)
+
     if (pr.period !== period) {
       pr.count = 0
       pr.completed = false
@@ -380,6 +403,7 @@ export function maintainProfile(
 
   recomputeTier(p, at)
   const tierChanged = p.tierKey !== beforeTier
+
   if (boostsExpired || questsReset || tierChanged) p.updatedAt = at
 
   return { profile: p, boostsExpired, questsReset, tierChanged }
@@ -395,6 +419,7 @@ export function grantCosmetic(
 ): GamificationProfile {
   const p = clone(profile)
   const inv = p.inventory
+
   if (!inv.ownedCosmetics.includes(cosmeticId)) inv.ownedCosmetics.push(cosmeticId)
   if (equip) {
     if (cosmeticId.startsWith('frame:')) inv.activeFrame = cosmeticId
@@ -414,6 +439,7 @@ export function activateBoost(
 ): GamificationProfile {
   const p = clone(profile)
   const now = Date.now()
+
   p.inventory.activeBoosts.push({
     id: `boost-${uid()}`,
     kind,
@@ -429,6 +455,7 @@ export function activateBoost(
 /** Add `n` streak freezes. */
 export function addStreakFreeze(profile: GamificationProfile, n = 1): GamificationProfile {
   const p = clone(profile)
+
   p.streak.freezes += n
   p.updatedAt = new Date().toISOString()
 
@@ -441,9 +468,11 @@ export function enqueueMoment(
   input: Omit<MomentPrompt, 'id' | 'createdAt'> & { id?: string },
 ): GamificationProfile {
   const id = input.id ?? `mp-${uid()}`
+
   if (profile.prompts.some((m) => m.id === id) || profile.dismissedPromptIds.includes(id))
     return profile
   const p = clone(profile)
+
   p.prompts.push({ ...input, id, createdAt: new Date().toISOString() })
   p.updatedAt = new Date().toISOString()
 
@@ -453,6 +482,7 @@ export function enqueueMoment(
 /** Remove a prompt and add it to the suppression list so it can't immediately re-surface. */
 export function dismissMoment(profile: GamificationProfile, id: string): GamificationProfile {
   const p = clone(profile)
+
   p.prompts = p.prompts.filter((m) => m.id !== id)
   if (!p.dismissedPromptIds.includes(id)) p.dismissedPromptIds.push(id)
   if (p.dismissedPromptIds.length > DISMISSED_CAP)

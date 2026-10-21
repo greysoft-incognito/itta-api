@@ -21,6 +21,7 @@ const userIds: string[] = []
 
 async function makeMedia(ownerId: string): Promise<Media> {
   const objectKey = `uploads/${ownerId}/${randomUUID()}.png`
+
   await Storage.disk('public').put(objectKey, Buffer.from('x'))
 
   return new Media()
@@ -60,6 +61,7 @@ describe('media attachments lifecycle', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(clientUser.id)
     const clientProfile = await new ClientProfile().fill({ userId: clientUser.id }).save()
     const token = (await auth.create(clientUser)).token
@@ -73,6 +75,7 @@ describe('media attachments lifecycle', () => {
         role: 'tailor',
       })
       .save()
+
     userIds.push(tailorUser.id)
     const tailorProfile = await new TailorProfile()
       .fill({
@@ -94,6 +97,7 @@ describe('media attachments lifecycle', () => {
         currentStage: 'review-rating',
       })
       .save()
+
     await order.makeFashionId()
 
     return { clientUser, token, order, tailorProfile }
@@ -112,6 +116,7 @@ describe('media attachments lifecycle', () => {
         body: 'Gorgeous, perfect fit.',
         photos: [m1.id, m2.id],
       })
+
     expect(res.status, res.text).toBe(201)
     expect(res.body.data.photos).toHaveLength(2)
     expect(String(res.body.data.photos[0])).toContain(m1.objectKey)
@@ -121,6 +126,7 @@ describe('media attachments lifecycle', () => {
       'attached',
     )
     const reviewId = String(res.body.data.id)
+
     expect(
       Number(
         await MediaAttachment.query()
@@ -134,6 +140,7 @@ describe('media attachments lifecycle', () => {
     const { clientUser, token, order, tailorProfile } = await reviewableOrder()
     const m1 = await makeMedia(clientUser.id)
     const m2 = await makeMedia(clientUser.id)
+
     await apiRequest(app)
       .post(`/api/orders/${order.id}/reviews`)
       .auth(token)
@@ -148,6 +155,7 @@ describe('media attachments lifecycle', () => {
     expect(Number(await MediaAttachment.query().where({ mediaId: m1.id }).count())).toBe(0)
 
     const list = await apiRequest(app).get(`/api/tailors/${tailorProfile.id}/reviews`)
+
     expect(list.status, list.text).toBe(200)
     expect(list.body.data[0].photos).toHaveLength(1)
   })
@@ -162,6 +170,7 @@ describe('media attachments lifecycle', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(owner.id)
     const media = await makeMedia(owner.id)
     const attachableId = randomUUID()
@@ -201,9 +210,11 @@ describe('media attachments lifecycle', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(owner.id)
     const fresh = await makeMedia(owner.id)
     const stale = await makeMedia(owner.id)
+
     // Backdate the stale upload beyond the TTL (avoids touching concurrent tests'
     // fresh media, which a future-dated sweep would wrongly collect).
     await Media.query()

@@ -31,6 +31,7 @@ async function user(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return model
@@ -40,6 +41,7 @@ async function listing(sellerId: string, stock: number) {
   const detail = await new Accessory()
     .fill({ name: `acc-${randomUUID()}`, price: 5000, stock } as never)
     .save()
+
   detailIds.push(detail.id)
   const model = await new MarketListing()
     .fill({
@@ -52,6 +54,7 @@ async function listing(sellerId: string, stock: number) {
       soldCount: 0,
     })
     .save()
+
   listingIds.push(model.id)
 
   return { listing: model, detail }
@@ -77,6 +80,7 @@ async function pendingOrder(
       fulfilmentStatus: 'unfulfilled',
     })
     .save()
+
   await new OrderLine()
     .fill({
       orderId: order.id,
@@ -90,6 +94,7 @@ async function pendingOrder(
     })
     .save()
   const reference = `itta_${order.id}_${randomUUID().slice(0, 8)}`
+
   await new PaymentTransaction()
     .fill({
       orderId: order.id,
@@ -120,6 +125,7 @@ describe('Paystack payments HTTP', () => {
     vi.restoreAllMocks()
     clearPaystack()
     const { User } = await import('src/app/models/User')
+
     for (const id of userIds) await MarketplaceOrder.query().where({ buyerId: id }).delete()
     for (const id of listingIds) await MarketListing.query().where({ id }).delete()
     for (const id of detailIds) await Accessory.query().where({ id }).delete()
@@ -140,6 +146,7 @@ describe('Paystack payments HTTP', () => {
       .post(`/api/marketplace-orders/${order.id}/pay`)
       .auth(token)
       .send({})
+
     expect([200, 201]).toContain(res.status)
     expect(res.body.data.authorizationUrl).toBe('https://paystack.test/pay/abc')
 
@@ -147,6 +154,7 @@ describe('Paystack payments HTTP', () => {
     expect(paystack.transaction.initialize.mock.calls[0][0].amount).toBe('1000000')
 
     const tx = await PaymentTransaction.query().where({ orderId: order.id }).first()
+
     expect(tx?.status).toBe('pending')
   })
 
@@ -162,14 +170,17 @@ describe('Paystack payments HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', signature)
       .send(raw)
+
     expect(res.status).toBe(200)
 
     const paid = await MarketplaceOrder.query().find(order.id)
+
     expect(paid?.status).toBe('paid')
     expect(paid?.paymentReference).toBe(reference)
     expect(paid?.fulfilmentStatus).toBe('processing')
 
     const afterFirst = await Accessory.query().find(detail.id)
+
     expect(afterFirst?.getAttribute('stock')).toBe(3) // 5 − 2
     expect(afterFirst?.getAttribute('soldCount')).toBe(2)
 
@@ -179,8 +190,10 @@ describe('Paystack payments HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', signature)
       .send(raw)
+
     expect(replay.status).toBe(200)
     const afterReplay = await Accessory.query().find(detail.id)
+
     expect(afterReplay?.getAttribute('stock')).toBe(3)
     expect(afterReplay?.getAttribute('soldCount')).toBe(2)
   })
@@ -197,9 +210,11 @@ describe('Paystack payments HTTP', () => {
       .set('content-type', 'application/json')
       .set('x-paystack-signature', 'deadbeef')
       .send(raw)
+
     expect(res.status).toBe(401)
 
     const still = await MarketplaceOrder.query().find(order.id)
+
     expect(still?.status).toBe('pending_payment')
   })
 })

@@ -29,6 +29,7 @@ export class IttaDemoCommerceSeeder extends Seeder {
 
       const listingsBySeller = await this.listingsBySeller()
       const sellerIds = [...listingsBySeller.keys()]
+
       if (!sellerIds.length || !clients.length) return
 
       for (const client of clients) {
@@ -39,8 +40,10 @@ export class IttaDemoCommerceSeeder extends Seeder {
           min: ORDERS_PER_CLIENT[0],
           max: ORDERS_PER_CLIENT[1],
         })
+
         for (let o = 0; o < orderCount; o++) {
           const sellerId = faker.helpers.arrayElement(sellerIds)
+
           if (sellerId === client.id) continue
 
           const stock = listingsBySeller.get(sellerId)!
@@ -51,6 +54,7 @@ export class IttaDemoCommerceSeeder extends Seeder {
               faker.number.int({ min: LINES_PER_ORDER[0], max: LINES_PER_ORDER[1] }),
             ),
           )
+
           if (picked.length) await this.createOrder(client.id, sellerId, picked)
         }
       }
@@ -60,9 +64,11 @@ export class IttaDemoCommerceSeeder extends Seeder {
   /** Group every marketplace listing by its seller (userId). */
   private async listingsBySeller(): Promise<Map<string, MarketListing[]>> {
     const grouped = new Map<string, MarketListing[]>()
+
     for (const listing of (await MarketListing.query().get()).all()) {
       const sellerId = String(listing.getAttribute('userId'))
       const bucket = grouped.get(sellerId) ?? []
+
       bucket.push(listing)
       grouped.set(sellerId, bucket)
     }

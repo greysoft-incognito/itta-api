@@ -130,6 +130,7 @@ export default class SellerProfileController extends BaseController {
     let ratingSum = 0
     const reviews = rows.map((review) => {
       const rating = Number(review.getAttribute('rating') ?? 0)
+
       if (rating >= 1 && rating <= 5) histogram[rating as 1 | 2 | 3 | 4 | 5] += 1
       ratingSum += rating
       const user = review.getAttribute('user')

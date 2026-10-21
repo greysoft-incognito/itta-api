@@ -24,8 +24,10 @@ export class ContentSeeder extends Seeder {
     ]
 
     const positions: Record<string, number> = {}
+
     for (const seed of seeds) {
       const position = (positions[seed.type] = positions[seed.type] ?? 0)
+
       positions[seed.type] += 1
 
       const attributes = {

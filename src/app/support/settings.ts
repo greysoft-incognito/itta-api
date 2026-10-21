@@ -12,6 +12,7 @@ export async function getSetting(key: string): Promise<string | null> {
 /** Upsert a setting value. */
 export async function setSetting(key: string, value: string): Promise<void> {
   const row = await Setting.query().where({ key }).first()
+
   if (row) await row.fill({ value }).save()
   else await new Setting().fill({ key, value }).save()
 }
@@ -51,10 +52,12 @@ function clampBps(bps: number): number {
  */
 export async function commissionBps(role: string, side: CommissionSide): Promise<number> {
   const stored = await getSetting(commissionKey(role, side))
+
   if (stored != null && stored !== '') return Number(stored)
 
   if (role === 'seller' && side === 'sell') {
     const legacy = await getSetting(PLATFORM_FEE_KEY)
+
     if (legacy != null && legacy !== '') return Number(legacy)
     if (process.env.PLATFORM_FEE_BPS) return Number(process.env.PLATFORM_FEE_BPS)
   }
@@ -69,6 +72,7 @@ export async function setCommissionBps(
   bps: number,
 ): Promise<number> {
   const clamped = clampBps(bps)
+
   await setSetting(commissionKey(role, side), String(clamped))
 
   return clamped
@@ -77,6 +81,7 @@ export async function setCommissionBps(
 /** The full role × side commission matrix (resolved, including defaults). */
 export async function allCommissions(): Promise<Record<string, Record<CommissionSide, number>>> {
   const matrix: Record<string, Record<CommissionSide, number>> = {}
+
   for (const role of COMMISSION_ROLES) {
     matrix[role] = { buy: 0, sell: 0 }
     for (const side of COMMISSION_SIDES) {
@@ -121,8 +126,10 @@ const PAYOUT_POLICY_KEYS: Record<keyof PayoutPolicy, string> = {
 /** The current withdrawal policy (resolved settings over defaults). */
 export async function payoutPolicy(): Promise<PayoutPolicy> {
   const policy = { ...PAYOUT_POLICY_DEFAULTS }
+
   for (const key of Object.keys(PAYOUT_POLICY_KEYS) as Array<keyof PayoutPolicy>) {
     const stored = await getSetting(PAYOUT_POLICY_KEYS[key])
+
     if (stored != null && stored !== '') policy[key] = Number(stored)
   }
 

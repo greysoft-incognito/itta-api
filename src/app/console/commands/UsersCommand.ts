@@ -126,6 +126,7 @@ export class UsersCommand extends Command {
         await syncRbacCatalog()
         await syncPlanCatalog()
         const role = await Role.query().where({ key: 'superadmin' }).first()
+
         if (role) {
           await UserRole.query().firstOrCreate(
             { userId: user.id, roleId: role.id },
@@ -165,6 +166,7 @@ export class UsersCommand extends Command {
         lastName: true,
       })
       .paginate(perPage, page)
+
     if (data.meta.total < 1) {
       Logger.error('No users found.', true)
     }
@@ -317,6 +319,7 @@ export class UsersCommand extends Command {
             .all(),
         )
         const spin = this.spinner('Reseting').start()
+
         await KycProfile.query().where({ id }).delete()
         spin.succeed('Reset Complete')
         process.exit(0)

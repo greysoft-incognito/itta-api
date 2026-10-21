@@ -108,6 +108,7 @@ export async function claim(shipment: Shipment, rider: Rider): Promise<Shipment>
 
   // Re-read inside the claim so a stale offer list cannot win a lost race.
   const fresh = await Shipment.query().findOrFail(shipment.id)
+
   if (fresh.status !== 'unassigned') {
     throw new RequestException('Another rider has already taken this run.', 409)
   }

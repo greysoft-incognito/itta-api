@@ -30,8 +30,10 @@ export async function sweepGamification(
   for (const row of rows) {
     const userId = String(row.getAttribute('userId'))
     const role = gamificationRole(row.getAttribute('role') as string)
+
     await mutateProfile(userId, role, (profile) => {
       const result = maintainProfile(profile, at)
+
       boostsExpired += result.boostsExpired
       questsReset += result.questsReset
       if (result.tierChanged) tiersChanged += 1

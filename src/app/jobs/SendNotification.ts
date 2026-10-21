@@ -53,6 +53,7 @@ export class SendNotification extends Job {
     }
 
     const mail = Notification.email().recipient(recipient)
+
     // Only set a view when the caller specified one — some emails (password
     // reset) render straight from the template without a wrapper view.
     if (view) mail.view(view)
@@ -65,6 +66,7 @@ export class SendNotification extends Job {
    */
   async failed(error: unknown) {
     const message = error instanceof Error ? error.message : String(error)
+
     Logger.error(
       `Notification delivery failed after ${this.tries} attempts ` +
         `(${this.payload.channel} → ${this.payload.recipient}): ${message}`,

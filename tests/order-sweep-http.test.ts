@@ -24,9 +24,11 @@ async function user(role: 'client' | 'tailor' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   let profileId: string | null = null
+
   if (role === 'tailor')
     profileId = (
       await new TailorProfile()
@@ -69,6 +71,7 @@ describe('Order sweep HTTP', () => {
       providerName: 'Cr',
       promisedDays: 10,
     })
+
     await done.fill({ status: 'completed', deliveredDate: new Date().toISOString() }).save()
     orderIds.push(done.id)
 
@@ -82,21 +85,25 @@ describe('Order sweep HTTP', () => {
       providerName: 'Cr',
       promisedDays: 5,
     })
+
     await late.fill({ hardStopDate: daysAgo(3) }).save()
     orderIds.push(late.id)
 
     // non-admin cannot run the sweep
     const forbidden = await apiRequest(app).post('/api/admin/orders/sweep').auth(tailor.token)
+
     expect(forbidden.status).toBe(403)
 
     // admin runs the sweep
     const swept = await apiRequest(app).post('/api/admin/orders/sweep').auth(admin.token)
+
     expect([200, 201]).toContain(swept.status)
     expect(swept.body.data.providersRecomputed).toBeGreaterThanOrEqual(1)
     expect(swept.body.data.overdueOrders).toBeGreaterThanOrEqual(1)
 
     // our tailor's reliability was recomputed from the early delivery
     const profile = await TailorProfile.query().find(tailor.profileId!)
+
     expect(Number(profile?.reliabilityScore)).toBe(100)
   })
 })

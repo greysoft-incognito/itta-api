@@ -39,8 +39,10 @@ describe('Product reviews HTTP', () => {
 
   it('creates, lists, aggregates and de-duplicates product reviews', async () => {
     const tailor = await makeUser('tailor', 'Esther')
+
     created.providerId = tailor.id
     const client = await makeUser('client', 'Tunde')
+
     created.clientId = client.id
     const token = (await auth.create(client)).token
 
@@ -52,6 +54,7 @@ describe('Product reviews HTTP', () => {
         price: 45000,
       })
       .save()
+
     await design.makeFashionId()
     created.designId = design.id
 
@@ -59,12 +62,14 @@ describe('Product reviews HTTP', () => {
 
     // anonymous cannot review
     const anon = await apiRequest(app).post(path).send({ rating: 5, body: 'nice' })
+
     expect(anon.status).toBe(401)
 
     const create = await apiRequest(app)
       .post(path)
       .auth(token)
       .send({ rating: 5, body: 'Flawless agbada.' })
+
     expect(create.status, create.text).toBe(201)
     expect(create.body.data.productId).toBe(design.id)
     expect(create.body.data.rating).toBe(5)
@@ -72,12 +77,14 @@ describe('Product reviews HTTP', () => {
     expect(create.body.data.userInitials).toMatch(/^[A-Z]{1,2}$/)
 
     const list = await apiRequest(app).get(path)
+
     expect(list.status).toBe(200)
     expect(list.body.data).toHaveLength(1)
     expect(list.body.data[0].body).toBe('Flawless agbada.')
 
     // aggregate landed on the design
     const designAfter = await apiRequest(app).get(`/api/designs/${design.id}`)
+
     expect(designAfter.body.data.rating).toBe(5)
     expect(designAfter.body.data.reviewCount).toBe(1)
 
@@ -86,13 +93,16 @@ describe('Product reviews HTTP', () => {
       .post(path)
       .auth(token)
       .send({ rating: 3, body: 'Revised.' })
+
     expect(second.status).toBe(201)
 
     const listAfter = await apiRequest(app).get(path)
+
     expect(listAfter.body.data).toHaveLength(1)
     expect(listAfter.body.data[0].rating).toBe(3)
 
     const designFinal = await apiRequest(app).get(`/api/designs/${design.id}`)
+
     expect(designFinal.body.data.rating).toBe(3)
     expect(designFinal.body.data.reviewCount).toBe(1)
   })

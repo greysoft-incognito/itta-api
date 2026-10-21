@@ -32,6 +32,7 @@ describe('Notifications + activity HTTP', () => {
         role: 'client',
       })
       .save()
+
     userId = user.id
     token = (await auth.create(user)).token
 
@@ -63,9 +64,11 @@ describe('Notifications + activity HTTP', () => {
 
     // mapped to the Notification contract
     const list = await apiRequest(app).get('/api/notifications').auth(token)
+
     expect(list.status, list.text).toBe(200)
     expect(list.body.data).toHaveLength(2)
     const bidNote = list.body.data.find((n: { kind: string }) => n.kind === 'bid')
+
     expect(bidNote).toBeTruthy()
     expect(bidNote.body).toBe('Your bid was accepted')
     expect(bidNote.href).toBe('/orders/ord-1')
@@ -79,6 +82,7 @@ describe('Notifications + activity HTTP', () => {
 
     // mark one read
     const read = await apiRequest(app).patch(`/api/notifications/${bidNote.id}/read`).auth(token)
+
     expect(read.status, read.text).toBe(200)
     expect(read.body.data.read).toBe(true)
     expect(
@@ -87,6 +91,7 @@ describe('Notifications + activity HTTP', () => {
 
     // mark all read
     const all = await apiRequest(app).post('/api/notifications/read-all').auth(token)
+
     expect([200, 201]).toContain(all.status)
     expect(
       (await apiRequest(app).get('/api/notifications/unread-count').auth(token)).body.data.unread,
@@ -94,6 +99,7 @@ describe('Notifications + activity HTTP', () => {
 
     // dismiss one
     const removed = await apiRequest(app).delete(`/api/notifications/${bidNote.id}`).auth(token)
+
     expect(removed.status).toBe(204)
     expect((await apiRequest(app).get('/api/notifications').auth(token)).body.data).toHaveLength(1)
   })
@@ -103,6 +109,7 @@ describe('Notifications + activity HTTP', () => {
 
     // defaults when unset
     const defaults = await apiRequest(app).get('/api/notifications/preferences').auth(token)
+
     expect(defaults.status, defaults.text).toBe(200)
     expect(defaults.body.data.message.in_app).toBe(true)
 
@@ -116,11 +123,13 @@ describe('Notifications + activity HTTP', () => {
           bogusCategory: { in_app: true },
         },
       })
+
     expect([200, 201]).toContain(updated.status)
     expect(updated.body.data.message.in_app).toBe(false)
     expect(updated.body.data).not.toHaveProperty('bogusCategory') // unknown categories ignored
 
     const reread = await apiRequest(app).get('/api/notifications/preferences').auth(token)
+
     expect(reread.body.data.message.in_app).toBe(false)
   })
 
@@ -128,6 +137,7 @@ describe('Notifications + activity HTTP', () => {
     await setup()
 
     const list = await apiRequest(app).get('/api/activities').auth(token)
+
     expect(list.status, list.text).toBe(200)
     expect(list.body.data).toHaveLength(1)
     expect(list.body.data[0].kind).toBe('review-published')
@@ -137,6 +147,7 @@ describe('Notifications + activity HTTP', () => {
     const removed = await apiRequest(app)
       .delete(`/api/activities/${list.body.data[0].id}`)
       .auth(token)
+
     expect(removed.status).toBe(204)
     expect((await apiRequest(app).get('/api/activities').auth(token)).body.data).toHaveLength(0)
   })

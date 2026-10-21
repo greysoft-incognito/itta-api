@@ -31,6 +31,7 @@ export function weekKey(at: string | number | Date = Date.now()): string {
   const d = new Date(at)
   const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
   const dayNum = (target.getUTCDay() + 6) % 7 // Mon=0
+
   target.setUTCDate(target.getUTCDate() - dayNum + 3) // nearest Thursday
   const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4))
   const week =
@@ -75,6 +76,7 @@ export function streakMultiplier(streakDays: number): number {
 
 function gatesMet(def: TierDef, stats: GamificationStats): boolean {
   const g = def.gates
+
   if (!g) return true
   if (g.reliability != null && stats.reliability < g.reliability) return false
   if (g.rating != null && stats.rating < g.rating) return false
@@ -95,6 +97,7 @@ export function computeTier(
 ): TierKey {
   const ladder = defs.filter((d) => d.role === role).sort((a, b) => a.order - b.order)
   let best = ladder[0]
+
   for (const def of ladder) {
     if (profile.xp >= def.xpFloor && gatesMet(def, profile.stats)) best = def
   }

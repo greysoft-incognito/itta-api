@@ -142,6 +142,7 @@ export default class AdminPlanController extends BaseController {
       'sortOrder',
     ] as const
     const patch: Record<string, unknown> = {}
+
     for (const field of fields) {
       if (field in this.body) patch[field] = data[field as keyof typeof data]
     }
@@ -193,11 +194,13 @@ export default class AdminPlanController extends BaseController {
    */
   private async syncFeatures(plan: Plan): Promise<void> {
     const features = (this.body as { features?: unknown }).features
+
     if (!Array.isArray(features)) return
 
     await PlanFeature.query().where({ planId: plan.id }).delete()
 
     let order = 0
+
     for (const raw of features as FeatureInput[]) {
       if (!raw?.key || !raw?.label) continue
       await new PlanFeature()

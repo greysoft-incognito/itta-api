@@ -45,6 +45,7 @@ describe('KYC webhook sync (server:start → tunneled)', () => {
       'kyc.providers.arkyc.webhook_secret': 'whsec_existing',
     }
     const realConfig = config as unknown as (key: string, fallback?: unknown) => unknown
+
     vi.stubGlobal('config', (key: string, fallback?: unknown) =>
       key in overrides ? overrides[key] : realConfig(key, fallback),
     )
@@ -65,6 +66,7 @@ describe('KYC webhook sync (server:start → tunneled)', () => {
     expect(await syncKycWebhook(TUNNEL)).toEqual({ action: 'updated' })
 
     const [url, init] = call(fetchMock)
+
     expect(url).toBe('https://arkyc.test/api/v1/webhooks')
     expect(init.method).toBe('PATCH')
     expect(JSON.parse(String(init.body))).toEqual({
@@ -83,9 +85,11 @@ describe('KYC webhook sync (server:start → tunneled)', () => {
     expect(await syncKycWebhook(TUNNEL)).toEqual({ action: 'created', secret: 'whsec_new' })
 
     const [url, init] = call(fetchMock, 1)
+
     expect(url).toBe('https://arkyc.test/api/v1/webhooks')
     expect(init.method).toBe('POST')
     const body = JSON.parse(String(init.body))
+
     expect(body.url).toBe(`${TUNNEL}/api/webhooks/kyc`)
     expect(body.events).toEqual(
       expect.arrayContaining(['verification.approved', 'verification.rejected']),

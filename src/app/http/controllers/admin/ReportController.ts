@@ -49,6 +49,7 @@ export default class AdminReportController extends BaseController {
       status: ['nullable', `in:${STATUSES.join(',')}`],
       resolution: ['nullable', 'string', 'max:2000'],
     })
+
     if (data.status == null && data.resolution == null) {
       throw new RequestException('Provide a status or a resolution', 422)
     }

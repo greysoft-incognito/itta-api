@@ -57,6 +57,7 @@ export default class ProfilesController extends BaseController {
         .orderBy([{ createdAt: 'asc' }])
         .get()
     ).all()
+
     for (const tailor of tailors) stamp(tailor as Profile, 'tailor')
 
     return new AccountProfileCollection(profiles).additional({
@@ -123,6 +124,7 @@ export default class ProfilesController extends BaseController {
     const isCurator = Boolean(user.getAttribute('isCurator'))
     const allowsMany = isCurator && role === 'tailor'
     const builder = user[PROFILE_RELATION[role]]()
+
     if (!allowsMany && (await builder.first())) {
       throw new RequestException(`You already have a ${role} profile`, 409)
     }
@@ -132,6 +134,7 @@ export default class ProfilesController extends BaseController {
     }
 
     const profile = user[PROFILE_RELATION[role]]().with('user').make() as Profile
+
     profile.fill({
       location: (data.location as string) ?? null,
       ...(role === 'tailor'
@@ -155,6 +158,7 @@ export default class ProfilesController extends BaseController {
     // legal identity on another profile, carry it onto the new one so linking
     // a second role never asks them to re-verify the same NIN/selfie.
     const identity = await personVerifiedIdentity(user)
+
     if (identity) {
       await (profile as Profile)
         .kyc()
@@ -183,6 +187,7 @@ export default class ProfilesController extends BaseController {
     const role = data.role as Role
 
     const builder = user[PROFILE_RELATION[role]]()
+
     if (!(await builder.first()))
       throw new RequestException(`You do not have a ${role} profile`, 422)
 

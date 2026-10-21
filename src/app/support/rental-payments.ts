@@ -25,6 +25,7 @@ export async function initRentalPayment(
   rentalId: string,
 ): Promise<RentalPaymentInit> {
   const rental = await Rental.query().where({ id: rentalId }).first()
+
   if (!rental) throw new RequestException('Rental not found', 404)
   if (rental.clientId !== userId) throw new RequestException('This is not your booking', 403)
   if (rental.status !== 'pending_payment')
@@ -55,6 +56,7 @@ export async function initRentalPayment(
  */
 export async function applyRentalPayment(reference: string): Promise<Rental | null> {
   const rental = await Rental.query().where({ paymentReference: reference }).first()
+
   if (!rental) return null
   if (rental.status !== 'pending_payment') return rental
 
@@ -65,6 +67,7 @@ export async function applyRentalPayment(reference: string): Promise<Rental | nu
   await createRentalOutShipment(rental)
 
   const itemName = (rental.itemSnapshot as { name?: string } | null)?.name ?? 'your rental'
+
   await notify({
     userId: rental.clientId,
     recipientRole: 'client',

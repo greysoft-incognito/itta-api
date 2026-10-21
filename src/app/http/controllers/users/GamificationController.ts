@@ -86,6 +86,7 @@ export default class GamificationController extends BaseController {
     })
 
     const type = data.type as GamificationEventType
+
     if (AUTHORITATIVE_EVENTS.has(type)) {
       throw new RequestException('That event is awarded by the server, not the client', 422)
     }
@@ -119,6 +120,7 @@ export default class GamificationController extends BaseController {
       targetId: ['nullable', 'string'],
     })
     const item = storeItem(String(data.itemId))
+
     if (!item || item.available === false)
       throw new RequestException('That item is unavailable', 422)
 
@@ -126,6 +128,7 @@ export default class GamificationController extends BaseController {
     const { userId, role } = this.identity()
     const next = await mutateProfile(userId, role, (current) => {
       const result = spendCoins(current, item.id, item.price)
+
       if (!result.ok) throw new RequestException('You do not have enough coins', 422)
 
       return this.applyPurchaseEffect(result.profile, item, targetId)
@@ -169,8 +172,10 @@ export default class GamificationController extends BaseController {
     const ladder = tierDefsFor(after.role)
     const beforeOrder = ladder.find((d) => d.key === before.tierKey)?.order ?? 0
     const afterOrder = ladder.find((d) => d.key === after.tierKey)?.order ?? 0
+
     if (afterOrder > beforeOrder) {
       const label = ladder.find((d) => d.key === after.tierKey)?.label ?? after.tierKey
+
       p = enqueueMoment(p, {
         kind: 'tier-up',
         priority: 100,
@@ -195,6 +200,7 @@ export default class GamificationController extends BaseController {
   private safeMeta(meta: unknown): Record<string, string | number | boolean> | undefined {
     if (!meta || typeof meta !== 'object') return undefined
     const out: Record<string, string | number | boolean> = {}
+
     for (const [k, v] of Object.entries(meta as Record<string, unknown>)) {
       if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v
     }

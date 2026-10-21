@@ -30,14 +30,17 @@ describe('gamification ensureProfile concurrency', () => {
         role: 'client',
       })
       .save()
+
     ids.push(user.id)
 
     const results = await Promise.all(
       Array.from({ length: 6 }, () => ensureProfile(user.id, 'client')),
     )
+
     expect(results).toHaveLength(6)
 
     const rows = (await ProfileModel.query().where({ userId: user.id }).get()).all()
+
     expect(rows).toHaveLength(1)
   })
 
@@ -52,6 +55,7 @@ describe('gamification ensureProfile concurrency', () => {
         role: 'client',
       })
       .save()
+
     ids.push(user.id)
 
     const { profile } = await ensureProfile(user.id, 'client')
@@ -73,6 +77,7 @@ describe('gamification ensureProfile concurrency', () => {
     const after = (await ProfileModel.query().where({ userId: user.id }).first())?.getAttribute(
       'coins',
     )
+
     expect(after).toBe(start + rounds * step)
   })
 })

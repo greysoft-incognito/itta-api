@@ -26,6 +26,7 @@ export async function listableFor(listing: MarketListing): Promise<Model | null>
 export function listableImage(listable: Model | null): string | null {
   if (!listable) return null
   const single = listable.getAttribute('imageUrl') as string | null | undefined
+
   if (single) return single
   const images = listable.getAttribute('images') as string[] | null | undefined
 
@@ -45,9 +46,11 @@ export function stockOf(listable: Model | null): number | null {
  */
 export async function recordSale(listing: MarketListing, quantity: number): Promise<void> {
   const listable = await listableFor(listing)
+
   if (listable) {
     const stock = stockOf(listable)
     const sold = Number(listable.getAttribute('soldCount') ?? 0)
+
     await listable
       .fill({
         soldCount: sold + quantity,

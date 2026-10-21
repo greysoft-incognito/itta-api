@@ -41,6 +41,7 @@ export default class CatalogController extends BaseController {
     // Suppress Design's review-stats aggregate scope: it can't be compiled
     // inside a count of the `designs` relation, and the count doesn't need it.
     const paginator = await Design.withoutGlobalScopes(() => query.paginate(perPage(this.query)))
+
     await hydrateMedia(paginator.data.all(), 'Catalog', 'previewSwatches', 'previewUrls')
 
     return new CatalogCollection(paginator).additional({
@@ -67,6 +68,7 @@ export default class CatalogController extends BaseController {
     }
 
     const locked = await this.isLocked(catalog)
+
     catalog.setAttribute('locked', locked)
     await hydrateMediaRefs([catalog], 'Catalog', 'previewSwatches', 'previewMedia')
 
@@ -116,6 +118,7 @@ export default class CatalogController extends BaseController {
     if (catalog.visibility !== 'premium') return false
 
     const viewerId = this.ctx.req.user?.id
+
     if (viewerId && viewerId === catalog.userId) return false
 
     return !(await hasFeature(viewerId, FEATURE_KEYS.PREMIUM_CATALOGS))
@@ -219,6 +222,7 @@ export default class CatalogController extends BaseController {
       previewSwatches: ['nullable', 'array'],
     })
     const { previewSwatches, ...attrs } = data
+
     await catalog.fill(attrs).save()
     if (Array.isArray(previewSwatches)) {
       await syncMedia({

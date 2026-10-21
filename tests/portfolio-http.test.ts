@@ -24,6 +24,7 @@ async function make(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   return user
@@ -32,6 +33,7 @@ async function make(role: 'client' | 'tailor') {
 describe('Tailor portfolio HTTP', () => {
   beforeAll(async () => {
     const tailor = await make('tailor')
+
     tailorProfileId = (
       await new TailorProfile().fill({ userId: tailor.id, specialisms: [], rating: 0 }).save()
     ).id
@@ -53,15 +55,18 @@ describe('Tailor portfolio HTTP', () => {
       .post('/api/me/portfolio')
       .auth(clientToken)
       .send({ caption: 'nope' })
+
     expect(forbidden.status).toBe(403)
 
     // create three pieces — they append in order
     const ids: string[] = []
+
     for (const tag of ['Agbada', 'Kaftan', 'Gown']) {
       const res = await apiRequest(app)
         .post('/api/me/portfolio')
         .auth(tailorToken)
         .send({ swatch: 'linear-gradient(#000,#fff)', garmentTag: tag, caption: `${tag} piece` })
+
       expect(res.status, res.text).toBe(201)
       expect(res.body.data.providerId).toBe(tailorProfileId)
       ids.push(res.body.data.id)
@@ -69,6 +74,7 @@ describe('Tailor portfolio HTTP', () => {
 
     // public list in display order
     const list = await apiRequest(app).get(`/api/tailors/${tailorProfileId}/portfolio`)
+
     expect(list.status, list.text).toBe(200)
     expect(list.body.data.map((p: { garmentTag: string }) => p.garmentTag)).toEqual([
       'Agbada',
@@ -81,6 +87,7 @@ describe('Tailor portfolio HTTP', () => {
       .patch('/api/me/portfolio/reorder')
       .auth(tailorToken)
       .send({ order: [ids[2], ids[1], ids[0]] })
+
     expect(reorder.status, reorder.text).toBe(200)
     expect(reorder.body.data.map((p: { garmentTag: string }) => p.garmentTag)).toEqual([
       'Gown',
@@ -93,13 +100,16 @@ describe('Tailor portfolio HTTP', () => {
       .patch(`/api/me/portfolio/${ids[0]}`)
       .auth(tailorToken)
       .send({ caption: 'Updated caption' })
+
     expect(updated.status, updated.text).toBe(200)
     expect(updated.body.data.caption).toBe('Updated caption')
 
     // delete one → two remain
     const removed = await apiRequest(app).delete(`/api/me/portfolio/${ids[0]}`).auth(tailorToken)
+
     expect(removed.status).toBe(204)
     const after = await apiRequest(app).get(`/api/tailors/${tailorProfileId}/portfolio`)
+
     expect(after.body.data).toHaveLength(2)
   })
 
@@ -112,6 +122,7 @@ describe('Tailor portfolio HTTP', () => {
       .send({ swatch: 'linear-gradient(#111,#eee)', garmentTag: 'Buba', caption: 'Buba piece' })
 
     const gam = await apiRequest(app).get('/api/me/gamification').auth(tailorToken)
+
     expect(gam.status, gam.text).toBe(200)
     expect(gam.body.data.claimable).toContain('fx-m-portfolio')
   })

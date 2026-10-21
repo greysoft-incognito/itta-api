@@ -41,6 +41,7 @@ export default class CartController extends BaseController {
     const quantity = Math.max(1, Math.trunc(Number(data.quantity ?? 1)))
 
     const listing = await MarketListing.query().find(String(data.listingId))
+
     if (!listing || listing.takenDownAt)
       throw new RequestException('This product is unavailable', 422)
 
@@ -84,6 +85,7 @@ export default class CartController extends BaseController {
   /** DELETE /me/cart/items/:item — remove a line. */
   async removeItem() {
     const item = await this.ownedItem()
+
     await item.delete()
 
     return this.cartResponse('Removed from cart')
@@ -102,6 +104,7 @@ export default class CartController extends BaseController {
     const item = await CartItem.query()
       .where({ id: String(this.params.item), userId })
       .first()
+
     if (!item) throw new RequestException('Cart item not found', 404)
 
     return item
@@ -117,6 +120,7 @@ export default class CartController extends BaseController {
     const lines = []
     let subtotal = 0
     let count = 0
+
     for (const item of items) {
       const listing = item.getAttribute('listing') as MarketListing | null
       const stock = listing ? stockOf(await listableFor(listing)) : null

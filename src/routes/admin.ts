@@ -34,6 +34,7 @@ Router.group(
 
     // Support triage: list/inspect tickets, post a follow-up message, move status / respond.
     const support = [requirePermission('support.manage')]
+
     Router.get('/support', [AdminSupportTicketController, 'index'], support)
     Router.get('/support/:supportTicket', [AdminSupportTicketController, 'show'], support)
     Router.post(
@@ -45,22 +46,26 @@ Router.group(
 
     // Moderation queue: list/inspect reports, move status / leave a resolution.
     const reports = [requirePermission('reports.moderate')]
+
     Router.get('/reports', [AdminReportController, 'index'], reports)
     Router.get('/reports/:report', [AdminReportController, 'show'], reports)
     Router.patch('/reports/:report', [AdminReportController, 'update'], reports)
 
     // Content takedown/restore (sew-posts, reviews) — hides content + actions reports.
     const takedown = [requirePermission('content.takedown')]
+
     Router.post('/content/:type/:id/takedown', [AdminContentController, 'takedown'], takedown)
     Router.post('/content/:type/:id/restore', [AdminContentController, 'restore'], takedown)
 
     // Dispute queue (read-only list + detail; resolution stays on POST /disputes/:dispute/resolve).
     const disputes = [requirePermission('disputes.resolve')]
+
     Router.get('/disputes', [AdminDisputeController, 'index'], disputes)
     Router.get('/disputes/:dispute', [AdminDisputeController, 'show'], disputes)
 
     // Refunds: issue against a paid order, list/inspect, and reconcile payments vs refunds.
     const refunds = [requirePermission('refunds.manage')]
+
     Router.get('/payments/reconciliation', [AdminRefundController, 'reconciliation'], refunds)
     Router.get('/refunds', [AdminRefundController, 'index'], refunds)
     Router.get('/refunds/:refund', [AdminRefundController, 'show'], refunds)
@@ -100,6 +105,7 @@ Router.group(
 
     // Curated collection management (spotlights / flash sales / feeds).
     const collections = [requirePermission('marketplace.manage')]
+
     Router.post('/collections', [AdminCollectionController, 'store'], collections)
     Router.patch('/collections/:collection', [AdminCollectionController, 'update'], collections)
     Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
@@ -109,6 +115,7 @@ Router.group(
 
     // Marketplace oversight: listings (view/unpublish/publish) + order inspection.
     const marketplace = [requirePermission('marketplace.manage')]
+
     Router.get('/listings', [AdminMarketplaceController, 'listings'], marketplace)
     Router.get('/listings/:listing', [AdminMarketplaceController, 'listing'], marketplace)
     Router.post(
@@ -145,6 +152,7 @@ Router.group(
 
     // User management: directory, detail, suspend/reactivate, force-logout.
     const users = [requirePermission('users.manage')]
+
     Router.get('/users', [AdminUsersController, 'index'], users)
     Router.get('/users/:user', [AdminUsersController, 'show'], users)
     Router.get('/users/:user/listings', [AdminUsersController, 'listings'], users)
@@ -166,6 +174,7 @@ Router.group(
 
     // KYC review queue: list submissions, inspect, approve/reject.
     const kyc = [requirePermission('kyc.review')]
+
     Router.get('/kyc', [AdminKycController, 'index'], kyc)
     Router.get('/kyc/:kyc', [AdminKycController, 'show'], kyc)
     Router.post('/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
@@ -173,6 +182,7 @@ Router.group(
 
     // Entitlement administration: grant/revoke Itta Plus / Tailor Pro.
     const entitlements = [requirePermission('entitlements.manage')]
+
     Router.post('/users/:user/entitlements', [AdminEntitlementController, 'grant'], entitlements)
     Router.delete(
       '/users/:user/entitlements/:plan',
@@ -183,6 +193,7 @@ Router.group(
     // Subscription plan management: plan CRUD (+ features) and subscription oversight.
     // Static `/subscriptions` segments precede the `:subscription` param.
     const plans = [requirePermission('plans.manage')]
+
     Router.get('/plans', [AdminPlanController, 'index'], plans)
     // Static segment must precede the `:plan` param route below.
     Router.get('/plans/feature-catalog', [AdminPlanController, 'featureCatalog'], plans)
@@ -200,6 +211,7 @@ Router.group(
 
     // RBAC administration: permission catalog, role bundles, per-user access.
     const access = [requirePermission('admin.manage')]
+
     Router.get('/permissions', [AdminAccessController, 'permissions'], access)
     Router.get('/roles', [AdminAccessController, 'roles'], access)
     Router.post('/roles', [AdminAccessController, 'createRole'], access)

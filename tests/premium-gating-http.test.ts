@@ -24,6 +24,7 @@ async function makeUser(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   ids.users.push(user.id)
 
   return user
@@ -52,6 +53,7 @@ describe('Premium gating HTTP', () => {
         visibility: 'premium',
       })
       .save()
+
     await catalog.makeFashionId()
     ids.catalogId = catalog.id
 
@@ -63,6 +65,7 @@ describe('Premium gating HTTP', () => {
         price: 90000,
       })
       .save()
+
     await design.makeFashionId()
     ids.designId = design.id
 
@@ -76,21 +79,25 @@ describe('Premium gating HTTP', () => {
         description: 'Hand-beaded.',
       })
       .save()
+
     await premium.makeFashionId()
     ids.premiumDesignId = premium.id
 
     // anonymous viewer: catalog locked, designs withheld
     const anonCatalog = await apiRequest(app).get(`/api/catalogs/${catalog.id}`)
+
     expect(anonCatalog.status, anonCatalog.text).toBe(200)
     expect(anonCatalog.body.data.locked).toBe(true)
     expect(anonCatalog.body.data.designs).toBeUndefined()
     expect(anonCatalog.body.data.designCount).toBe(1)
 
     const anonDesigns = await apiRequest(app).get(`/api/catalogs/${catalog.id}/designs`)
+
     expect(anonDesigns.status).toBe(403)
 
     // anonymous viewer: premium design teaser only
     const anonPremium = await apiRequest(app).get(`/api/designs/${premium.id}`)
+
     expect(anonPremium.status).toBe(200)
     expect(anonPremium.body.data.locked).toBe(true)
     expect(anonPremium.body.data.images).toEqual([])
@@ -100,11 +107,13 @@ describe('Premium gating HTTP', () => {
     // owner sees everything
     const ownerToken = (await auth.create(tailor)).token
     const ownerCatalog = await apiRequest(app).get(`/api/catalogs/${catalog.id}`).auth(ownerToken)
+
     expect(ownerCatalog.body.data.locked).toBe(false)
     expect(ownerCatalog.body.data.designs).toHaveLength(1)
 
     // Itta Plus subscriber sees everything
     const client = await makeUser('client')
+
     await new Entitlement()
       .fill({
         userId: client.id,
@@ -118,6 +127,7 @@ describe('Premium gating HTTP', () => {
     const plusToken = (await auth.create(client)).token
 
     const plusPremium = await apiRequest(app).get(`/api/designs/${premium.id}`).auth(plusToken)
+
     expect(plusPremium.body.data.locked).toBe(false)
     expect(plusPremium.body.data.images).toEqual(['a.jpg', 'b.jpg'])
     expect(plusPremium.body.data.description).toBe('Hand-beaded.')

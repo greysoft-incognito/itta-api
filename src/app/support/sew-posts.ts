@@ -22,6 +22,7 @@ export const POST_HAS_VISUALS_SQL =
 export async function hydratePostAuthorAvatars(posts: SewRequest[]): Promise<void> {
   const ids = [...new Set(posts.map((post) => String(post.userId)).filter(Boolean))]
   const avatars = await avatarUrlsForUsers(ids)
+
   for (const post of posts) {
     post.setAttribute('clientAvatarUrl', avatars.get(String(post.userId)) ?? null)
   }
@@ -49,6 +50,7 @@ export interface PostVisual {
 /** A stable avatar gradient derived from a seed (e.g. a tailor id). */
 export function avatarSwatchFor(seed: string): string {
   let hash = 0
+
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   const [from, to] = PALETTES[hash % PALETTES.length]
 
@@ -72,10 +74,12 @@ export async function resolvePostVisuals(
 
   for (const value of taggedStyleIds ?? []) {
     const fashionId = await FashionId.getByValue(String(value))
+
     if (!fashionId) continue
 
     await fashionId.load('resource')
     const resource = fashionId.getAttribute('resource')
+
     if (!resource) continue
 
     const isDesign = String(fashionId.resourceType).toLowerCase().includes('design')
@@ -130,6 +134,7 @@ export function bidGateFailure(
     const overlaps = tags.some((tag) =>
       specialisms.some((spec) => spec.includes(tag) || tag.includes(spec)),
     )
+
     if (!overlaps) return 'This post requires a matching specialism'
   }
 

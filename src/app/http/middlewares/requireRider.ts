@@ -19,6 +19,7 @@ export const requireRider = async (req: Request, _res: Response, next: NextFunct
   if (!req.user) return next(new RequestException('Unauthenticated', 401))
 
   const rider = await Rider.query().where({ userId: req.user.id }).first()
+
   if (!rider) return next(new RequestException('A rider account is required', 403))
 
   // A deactivated rider keeps their history but works no runs.

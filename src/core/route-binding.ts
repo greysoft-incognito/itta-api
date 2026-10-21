@@ -56,6 +56,7 @@ function mirror(read: (host: ResolverHost) => Set<unknown> | undefined): number 
  */
 export function mirrorRouteBinding(): void {
   const args = mirror((host) => host.getPluginArgumentResolvers?.())
+
   mirror((host) => host.getPluginHttpCtxResolvers?.())
 
   if (args === 0) {

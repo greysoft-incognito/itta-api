@@ -164,6 +164,7 @@ export default class DesignController extends BaseController {
     await design.load(['fashionId', 'user.tailorProfile'])
 
     const viewerId = this.ctx.req.user?.id
+
     // Count a view when someone other than the owner opens the detail.
     if (viewerId !== design.userId) {
       await design.recordView(viewerId ?? null)
@@ -173,6 +174,7 @@ export default class DesignController extends BaseController {
       Boolean(design.isPremium) &&
       viewerId !== design.userId &&
       !(await hasFeature(viewerId, FEATURE_KEYS.PREMIUM_CATALOGS))
+
     design.setAttribute('locked', locked)
     await hydrateMediaRefs([design], 'Design', 'images', 'imageMedia')
 
@@ -211,6 +213,7 @@ export default class DesignController extends BaseController {
     const user = req.user!
     // `images` are uploaded-media ids, attached separately (not a column).
     const { images, ...attrs } = data
+
     this.reconcileGender(attrs)
 
     await this.assertCatalogOwnership(data.catalogId, user.id)
@@ -269,6 +272,7 @@ export default class DesignController extends BaseController {
     })
 
     const { images, ...attrs } = data
+
     this.reconcileGender(attrs)
 
     await this.assertCatalogOwnership(data.catalogId, req.user!.id)

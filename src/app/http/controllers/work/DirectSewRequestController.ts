@@ -73,6 +73,7 @@ export default class DirectSewRequestController extends BaseController {
     // request is stored against — and the inbox queries by — the tailor's
     // user id, so resolve it here.
     const providerUserId = await this.resolveProviderUserId(data.providerId)
+
     // Can't request from your own tailor account (same person's two profiles).
     if (providerUserId === clientId) {
       throw new RequestException('You cannot send a request to your own tailor account', 422)
@@ -84,6 +85,7 @@ export default class DirectSewRequestController extends BaseController {
     const designReference = this.parseDesignReference(
       data.designReference as Record<string, unknown>,
     )
+
     await this.assertDesignVisible(designReference)
     const budget = this.parseBudget(data.budget as Record<string, unknown>)
     const profile = await this.loadOwnedProfile(data.measurementProfileId, clientId)
@@ -159,6 +161,7 @@ export default class DirectSewRequestController extends BaseController {
   /** Resolve a tailor-profile id to the owning user id (the stored providerId). */
   private async resolveProviderUserId(tailorProfileId: string): Promise<string> {
     const profile = await TailorProfile.query().where({ id: tailorProfileId }).first()
+
     if (!profile) throw new RequestException('The selected tailor is unavailable', 422)
 
     return String(profile.getAttribute('userId'))
@@ -167,6 +170,7 @@ export default class DirectSewRequestController extends BaseController {
   /** Validate the design reference shape and keep only its allowed fields. */
   private parseDesignReference(input: Record<string, unknown>): DesignReference {
     const kind = String(input.kind ?? '')
+
     if (!DESIGN_REFERENCE_KINDS.includes(kind)) {
       throw new RequestException(
         `designReference.kind must be one of: ${DESIGN_REFERENCE_KINDS.join(', ')}`,
@@ -187,11 +191,13 @@ export default class DirectSewRequestController extends BaseController {
     if (!reference.designId) return
 
     const design = await Design.query().where({ id: reference.designId }).first()
+
     if (!design) throw new RequestException('The referenced design no longer exists', 422)
   }
 
   private parseBudget(input: Record<string, unknown>): { kind: string; amount: number | null } {
     const kind = String(input.kind ?? '')
+
     if (kind !== 'fixed' && kind !== 'open') {
       throw new RequestException('budget.kind must be "fixed" or "open"', 422)
     }
@@ -211,6 +217,7 @@ export default class DirectSewRequestController extends BaseController {
     const profile = await Measurement.query()
       .where({ id: String(profileId), userId: clientId })
       .first()
+
     if (!profile) throw new RequestException('Measurement profile not found', 422)
 
     return profile

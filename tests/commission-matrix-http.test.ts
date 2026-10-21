@@ -25,6 +25,7 @@ async function makeUser(role: 'client' | 'admin' | 'seller') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -45,6 +46,7 @@ async function listing(sellerId: string, price: number) {
       soldCount: 0,
     })
     .save()
+
   listingIds.push(model.id)
 
   return { listingId: model.id, detailId: detail.id }
@@ -56,6 +58,7 @@ describe('Commission matrix HTTP', () => {
     await Setting.query().where({ key: 'platform_fee_bps' }).delete()
     for (const id of listingIds) {
       const l = await MarketListing.query().find(id)
+
       if (!l) continue
       await Accessory.query().where({ id: l.listableId }).delete()
       await l.delete()
@@ -72,8 +75,10 @@ describe('Commission matrix HTTP', () => {
     const admin = await makeUser('admin')
 
     const res = await apiRequest(app).get('/api/admin/settings/commissions').auth(admin.token)
+
     expect(res.status, res.text).toBe(200)
     const m = res.body.data.commissions
+
     // Selling defaults to 10% for the two seller-side roles.
     expect(m.seller.sell).toBe(1000)
     expect(m.tailor.sell).toBe(1000)
@@ -94,12 +99,14 @@ describe('Commission matrix HTTP', () => {
       .put('/api/admin/settings/commissions')
       .auth(admin.token)
       .send({ rates: { 'client:buy': 250, 'seller:sell': 800 } })
+
     expect(put.status, put.text).toBe(200)
     expect(put.body.data.commissions.client.buy).toBe(250)
     expect(put.body.data.commissions.seller.sell).toBe(800)
 
     // Persisted: a fresh GET reflects it.
     const get = await apiRequest(app).get('/api/admin/settings/commissions').auth(admin.token)
+
     expect(get.body.data.commissions.client.buy).toBe(250)
 
     // Unknown cell → 422.
@@ -107,6 +114,7 @@ describe('Commission matrix HTTP', () => {
       .put('/api/admin/settings/commissions')
       .auth(admin.token)
       .send({ rates: { 'client:gift': 100 } })
+
     expect(bad.status).toBe(422)
 
     // Out-of-range → 422.
@@ -114,6 +122,7 @@ describe('Commission matrix HTTP', () => {
       .put('/api/admin/settings/commissions')
       .auth(admin.token)
       .send({ rates: { 'client:buy': 99999 } })
+
     expect(oor.status).toBe(422)
 
     // Non-admin is gated.
@@ -141,6 +150,7 @@ describe('Commission matrix HTTP', () => {
       .post('/api/checkout')
       .auth(buyer.token)
       .send({ addressId: address.id, items: [{ listingId: a.listingId, quantity: 2 }] })
+
     expect([200, 201]).toContain(free.status)
     expect(free.body.data[0]).toMatchObject({ subtotal: 10000, buyerCommission: 0, total: 10000 })
 
@@ -151,6 +161,7 @@ describe('Commission matrix HTTP', () => {
       .post('/api/checkout')
       .auth(buyer.token)
       .send({ addressId: address.id, items: [{ listingId: a.listingId, quantity: 2 }] })
+
     expect([200, 201]).toContain(charged.status)
     // 10000 subtotal + 2.5% = 250 commission → 10250 total.
     expect(charged.body.data[0]).toMatchObject({

@@ -6,9 +6,11 @@ import { app } from 'src/core/bootstrap'
 describe('Content config HTTP', () => {
   it('serves grouped, ordered landing-page content', async () => {
     const response = await apiRequest(app).get('/api/content')
+
     expect(response.status, response.text).toBe(200)
 
     const { heroSlides, categories, faqs, trustMetrics } = response.body.data
+
     expect(Array.isArray(heroSlides)).toBe(true)
     expect(heroSlides.length).toBeGreaterThan(0)
     expect(heroSlides[0]).toMatchObject({

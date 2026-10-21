@@ -60,6 +60,7 @@ export default class ReviewController extends BaseController {
     const clientProfile = await ClientProfile.query()
       .where({ userId: this.ctx.req.user!.id })
       .first()
+
     if (!clientProfile || order.clientId !== clientProfile.id) {
       throw new RequestException('Only the client can review this order', 403)
     }
@@ -67,6 +68,7 @@ export default class ReviewController extends BaseController {
       throw new RequestException('You can review an order once it is completed', 422)
 
     const existing = await OrderReview.query().where({ orderId: order.id }).first()
+
     if (existing) throw new RequestException('This order has already been reviewed', 409)
 
     const data = await this.validate({
@@ -111,6 +113,7 @@ export default class ReviewController extends BaseController {
 
       if (Number(data.rating) === 5) {
         const tailorProfile = await TailorProfile.query().find(order.providerId)
+
         if (tailorProfile?.userId) {
           await awardGamification(tailorProfile.userId, {
             type: 'five-star-received',
@@ -143,11 +146,13 @@ export default class ReviewController extends BaseController {
   async reply() {
     const review = await OrderReview.query().findOrFail(String(this.params.orderReview))
     const tailorProfile = await this.activeTailorProfile()
+
     if (!tailorProfile || review.providerId !== tailorProfile.id) {
       throw new RequestException('Only the reviewed tailor can reply', 403)
     }
 
     const data = await this.validate({ reply: ['required', 'string'] })
+
     await review.fill({ providerReply: data.reply }).save()
     await this.notifyClientOfReply(review)
     await this.hydratePhotos([review])
@@ -187,6 +192,7 @@ export default class ReviewController extends BaseController {
   private async notifyClientOfReply(review: OrderReview): Promise<void> {
     const order = await Job.query().find(review.orderId)
     const clientProfile = order?.clientId ? await ClientProfile.query().find(order.clientId) : null
+
     if (!clientProfile?.userId) return
 
     await notify({

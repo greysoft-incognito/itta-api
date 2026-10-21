@@ -119,6 +119,7 @@ export default class PaymentController extends BaseController {
       event?: string
       data?: { reference?: string; transaction_reference?: string; status?: string }
     }
+
     if (event.event === 'charge.success' && event.data?.reference) {
       // One charge.success stream funds order, rental and subscription
       // payments. The `rent_` reference routes rental bookings; everything
@@ -130,6 +131,7 @@ export default class PaymentController extends BaseController {
           event.data.reference,
           event.data as Record<string, unknown>,
         )
+
         if (!order)
           await activateSubscriptionPayment(event.data.reference, {
             providerData: event.data as Record<string, unknown>,
@@ -142,10 +144,12 @@ export default class PaymentController extends BaseController {
       // `tpayout_` reference routes tailor payouts; everything else tries the
       // seller path first and falls through to tailor on a miss.
       const ref = String((event.data as { reference?: string }).reference ?? '')
+
       if (ref.startsWith('tpayout_')) {
         await applyTailorTransferEvent(event.event, event.data as Record<string, unknown>)
       } else {
         const handled = await applyTransferEvent(event.event, event.data as Record<string, unknown>)
+
         if (!handled)
           await applyTailorTransferEvent(event.event, event.data as Record<string, unknown>)
       }

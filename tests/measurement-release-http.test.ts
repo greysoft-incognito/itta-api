@@ -34,6 +34,7 @@ async function makeUser(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -68,6 +69,7 @@ async function scenario(status: 'active' | 'completed' = 'active') {
       estimatedZones: { waist: 'low' },
     })
     .save()
+
   measurementIds.push(measurement.id)
 
   const order = await new Job()
@@ -79,6 +81,7 @@ async function scenario(status: 'active' | 'completed' = 'active') {
       providerType: 'TailorProfile',
     })
     .save()
+
   jobIds.push(order.id)
 
   return { client, tailor, order, measurement }
@@ -88,17 +91,17 @@ describe('§8.aa measurement release', () => {
   it('gives the assigned tailor the values, with gaps and estimates marked', async () => {
     const { tailor, order } = await scenario()
 
-    const res = await apiRequest(app)
-      .get(`/api/orders/${order.id}/measurements`)
-      .auth(tailor.token)
+    const res = await apiRequest(app).get(`/api/orders/${order.id}/measurements`).auth(tailor.token)
 
     expect(res.status).toBe(200)
     const body = res.body.data
+
     expect(body.source).toBe('live')
     expect(body.unit).toBe('cm')
 
     // Values arrive grouped the way the client wrote them.
     const torso = body.zones.find((group: { category: string }) => group.category === 'torso')
+
     expect(torso.values.neck).toBe(38)
     expect(torso.values.waist).toBe(82)
 
@@ -131,11 +134,10 @@ describe('§8.aa measurement release', () => {
         orderId: order.id,
       })
       .save()
+
     requestIds.push(request.id)
 
-    const res = await apiRequest(app)
-      .get(`/api/orders/${order.id}/measurements`)
-      .auth(tailor.token)
+    const res = await apiRequest(app).get(`/api/orders/${order.id}/measurements`).auth(tailor.token)
 
     expect(res.status).toBe(200)
     expect(res.body.data.source).toBe('snapshot')
@@ -143,6 +145,7 @@ describe('§8.aa measurement release', () => {
     const torso = res.body.data.zones.find(
       (group: { category: string }) => group.category === 'torso',
     )
+
     // The agreed numbers, not whatever the live profile says now.
     expect(torso.values.neck).toBe(39)
   })
@@ -150,6 +153,7 @@ describe('§8.aa measurement release', () => {
   it('refuses a tailor who is not on the order', async () => {
     const { order } = await scenario()
     const stranger = await makeUser('tailor')
+
     await new TailorProfile().fill({ userId: stranger.model.id, username: 'someone-else' }).save()
 
     const res = await apiRequest(app)
@@ -162,9 +166,7 @@ describe('§8.aa measurement release', () => {
   it('refuses the client their own order read — this is a tailor-facing release', async () => {
     const { client, order } = await scenario()
 
-    const res = await apiRequest(app)
-      .get(`/api/orders/${order.id}/measurements`)
-      .auth(client.token)
+    const res = await apiRequest(app).get(`/api/orders/${order.id}/measurements`).auth(client.token)
 
     expect(res.status).toBe(403)
   })
@@ -172,9 +174,7 @@ describe('§8.aa measurement release', () => {
   it('expires the read when the order is no longer in progress', async () => {
     const { tailor, order } = await scenario('completed')
 
-    const res = await apiRequest(app)
-      .get(`/api/orders/${order.id}/measurements`)
-      .auth(tailor.token)
+    const res = await apiRequest(app).get(`/api/orders/${order.id}/measurements`).auth(tailor.token)
 
     expect(res.status).toBe(403)
     expect(String(res.body.message)).toMatch(/in progress/i)
@@ -183,12 +183,11 @@ describe('§8.aa measurement release', () => {
   it('shows the client who currently holds their measurements', async () => {
     const { client, order } = await scenario()
 
-    const res = await apiRequest(app)
-      .get('/api/me/measurements/access')
-      .auth(client.token)
+    const res = await apiRequest(app).get('/api/me/measurements/access').auth(client.token)
 
     expect(res.status).toBe(200)
     const holders = res.body.data.holders
+
     expect(holders).toHaveLength(1)
     expect(holders[0].orderId).toBe(order.id)
     expect(holders[0].tailorName).toBe('release-tailoring')
@@ -196,11 +195,10 @@ describe('§8.aa measurement release', () => {
 
   it('drops a holder once the order closes, with no revoke call needed', async () => {
     const { client, order } = await scenario()
+
     await Job.query().where({ id: order.id }).update({ status: 'completed' })
 
-    const res = await apiRequest(app)
-      .get('/api/me/measurements/access')
-      .auth(client.token)
+    const res = await apiRequest(app).get('/api/me/measurements/access').auth(client.token)
 
     expect(res.status).toBe(200)
     expect(res.body.data.holders).toHaveLength(0)
@@ -224,6 +222,7 @@ describe('§8.aa measurement release', () => {
         orderId: order.id,
       })
       .save()
+
     requestIds.push(request.id)
 
     const res = await apiRequest(app)
@@ -235,6 +234,7 @@ describe('§8.aa measurement release', () => {
 
     // Coverage per region is enough to judge feasibility...
     const torso = body.coverage.find((row: { category: string }) => row.category === 'torso')
+
     expect(torso.populated).toBe(2)
     expect(torso.total).toBe(10)
     expect(body.complete).toBe(false)
@@ -264,6 +264,7 @@ describe('§8.aa measurement release', () => {
         orderId: order.id,
       })
       .save()
+
     requestIds.push(request.id)
 
     const res = await apiRequest(app)

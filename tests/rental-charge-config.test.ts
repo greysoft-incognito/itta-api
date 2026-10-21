@@ -44,6 +44,7 @@ async function seller() {
       role: 'seller',
     })
     .save()
+
   userIds.push(user.id)
 
   return user
@@ -66,6 +67,7 @@ async function item(sellerId: string) {
       swatch: 'linear-gradient(135deg,#b45309,#f59e0b)',
     })
     .save()
+
   itemIds.push(record.id)
 
   return record
@@ -78,6 +80,7 @@ async function book(clientId: string, itemId: string, deliveryFee: number | null
     endDate: '2027-01-12',
     deliveryFee,
   })
+
   rentalIds.push(rental.id)
 
   return rental

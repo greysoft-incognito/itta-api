@@ -25,6 +25,7 @@ async function freshClient() {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -40,6 +41,7 @@ async function freshTailor() {
       role: 'tailor',
     })
     .save()
+
   userIds.push(user.id)
   const profile = await new TailorProfile()
     .fill({
@@ -65,6 +67,7 @@ async function postWithBid() {
       body: 'Aso-oke bridal set with gold accents.',
       budget: { kind: 'fixed', amount: 65000 },
     })
+
   expect(post.status, post.text).toBe(201)
   postIds.push(post.body.data.id)
 
@@ -76,6 +79,7 @@ async function postWithBid() {
       estimatedDays: 14,
       message: 'Happy to take this on.',
     })
+
   expect(bid.status, bid.text).toBe(201)
 
   return { client, tailor, postId: post.body.data.id as string, bidId: bid.body.data.id as string }
@@ -88,6 +92,7 @@ async function address(token: string, city = 'Lagos') {
     state: 'Lagos',
     country: 'NG',
   })
+
   expect(res.status, res.text).toBe(201)
 
   return res.body.data.id as string
@@ -112,9 +117,11 @@ describe('Order delivery + awarded links (P18C)', () => {
       .post(`/api/bids/${bidId}/accept`)
       .auth(client.token)
       .send({ hardStopDate: '2026-12-01', deliveryAddressId: addressId })
+
     expect([200, 201], accepted.text).toContain(accepted.status)
 
     const order = accepted.body.data.order
+
     expect(order, 'acceptance must create the order synchronously').toBeTruthy()
     expect(order.deliveryAddressId).toBe(addressId)
     expect(order.deliveryFee).toBeGreaterThan(0)
@@ -137,9 +144,11 @@ describe('Order delivery + awarded links (P18C)', () => {
       .post(`/api/bids/${bidId}/accept`)
       .auth(client.token)
       .send({ hardStopDate: '2026-12-01' })
+
     expect([200, 201], accepted.text).toContain(accepted.status)
 
     const order = accepted.body.data.order
+
     expect(order).toBeTruthy()
     expect(order.deliveryFee).toBeNull()
     expect(order.deliveryAddressId).toBeNull()
@@ -167,12 +176,14 @@ describe('Order delivery + awarded links (P18C)', () => {
       .post(`/api/bids/${bidId}/accept`)
       .auth(client.token)
       .send({})
+
     expect([200, 201], accepted.text).toContain(accepted.status)
     const orderId = accepted.body.data.order.id
 
     expect(accepted.body.data.bid.orderId, 'the accepted bid names its order').toBe(orderId)
 
     const post = await apiRequest(app).get(`/api/sew-posts/${postId}`).auth(client.token)
+
     expect(post.status, post.text).toBe(200)
     expect(post.body.data.state).toBe('awarded')
     expect(post.body.data.orderId, 'the awarded post links straight to its order').toBe(orderId)
@@ -185,12 +196,14 @@ describe('Order delivery + awarded links (P18C)', () => {
       .post(`/api/bids/${bidId}/accept`)
       .auth(client.token)
       .send({})
+
     expect([200, 201], first.text).toContain(first.status)
 
     const second = await apiRequest(app)
       .post(`/api/bids/${bidId}/accept`)
       .auth(client.token)
       .send({})
+
     expect([200, 201], second.text).toContain(second.status)
     expect(second.body.data.order.id).toBe(first.body.data.order.id)
   })

@@ -196,15 +196,18 @@ export class IttaDemoRentalSeeder extends Seeder {
         .limit(5)
         .get()
     ).all()
+
     if (!sellers.length) return
 
     const created: RentalItem[] = []
+
     for (let i = 0; i < ITEMS.length; i++) {
       const seed = ITEMS[i]!
       const seller = sellers[i % sellers.length]!
       const sellerId = String(seller.getAttribute('userId'))
 
       const existing = await RentalItem.query().where({ name: seed.name, sellerId }).first()
+
       if (existing) {
         created.push(existing)
         continue
@@ -230,6 +233,7 @@ export class IttaDemoRentalSeeder extends Seeder {
           published: true,
         })
         .save()
+
       created.push(item)
     }
 
@@ -240,6 +244,7 @@ export class IttaDemoRentalSeeder extends Seeder {
    *  demo client's "My rentals" both have content. Idempotent per item. */
   private async seedBookings(items: RentalItem[]): Promise<void> {
     const client = await User.query().where({ email: 'client@itta.demo.ng' }).first()
+
     if (!client || !items.length) return
 
     const samples: {
@@ -258,6 +263,7 @@ export class IttaDemoRentalSeeder extends Seeder {
       const existing = await Rental.query()
         .where({ itemId: s.item.id, clientId: client.id, startDate })
         .first()
+
       if (existing) continue
 
       const endDate = isoIn(s.offset + s.length - 1)

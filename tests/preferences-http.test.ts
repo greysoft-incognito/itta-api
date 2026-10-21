@@ -20,6 +20,7 @@ async function user() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
 
   return model
@@ -38,6 +39,7 @@ describe('User preferences HTTP', () => {
     const token = (await auth.create(await user())).token
 
     const defaults = await apiRequest(app).get('/api/me/preferences').auth(token)
+
     expect(defaults.status).toBe(200)
     expect(defaults.body.data).toMatchObject({
       region: { country: 'Nigeria', currency: 'NGN', language: 'English' },
@@ -48,6 +50,7 @@ describe('User preferences HTTP', () => {
       .put('/api/me/preferences')
       .auth(token)
       .send({ language: 'Yorùbá', visibility: 'followers', showMeasurements: true })
+
     expect(updated.status).toBe(202)
     expect(updated.body.data.region.language).toBe('Yorùbá')
     expect(updated.body.data.region.currency).toBe('NGN') // untouched
@@ -59,6 +62,7 @@ describe('User preferences HTTP', () => {
 
     // Persisted across requests.
     const reread = await apiRequest(app).get('/api/me/preferences').auth(token)
+
     expect(reread.body.data.region.language).toBe('Yorùbá')
     expect(reread.body.data.privacy.visibility).toBe('followers')
   })
@@ -70,6 +74,7 @@ describe('User preferences HTTP', () => {
       .put('/api/me/preferences')
       .auth(token)
       .send({ visibility: 'everyone' })
+
     expect(res.status).toBe(202)
     expect(res.body.data.privacy.visibility).toBe('public') // unchanged default
   })

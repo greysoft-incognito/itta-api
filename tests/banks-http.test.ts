@@ -20,6 +20,7 @@ async function authed() {
       role: 'tailor',
     })
     .save()
+
   userIds.push(model.id)
 
   return (await auth.create(model)).token
@@ -41,6 +42,7 @@ describe('Banks HTTP', () => {
     const token = await authed()
 
     const res = await apiRequest(app).get('/api/banks').auth(token)
+
     expect(res.status, res.text).toBe(200)
     expect(res.body.data).toEqual([
       { name: 'Access Bank', code: '044' },
@@ -51,6 +53,7 @@ describe('Banks HTTP', () => {
 
   it('requires authentication', async () => {
     const res = await apiRequest(app).get('/api/banks')
+
     expect(res.status).toBe(401)
   })
 })

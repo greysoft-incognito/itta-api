@@ -45,6 +45,7 @@ export async function generateCurationCode(): Promise<string> {
       () => CURATION_ALPHABET[randomInt(CURATION_ALPHABET.length)],
     ).join('')
     const code = `CUR-${body}`
+
     if (!(await User.query().where({ curationCode: code }).first())) return code
   }
 
@@ -146,6 +147,7 @@ export async function revokeProfileManagement(
   const grant = await ProfileManager.query()
     .where({ managerUserId, profileId, status: 'active' })
     .first()
+
   if (!grant) return false
 
   await grant.fill({ status: 'revoked' }).save()

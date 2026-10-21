@@ -48,6 +48,7 @@ export default class OrderController extends BaseController {
       : this.activeRole() === 'client'
         ? clientProfile
         : null
+
     if (!scoped) {
       return new OrderCollection([]).additional({
         status: 'success',
@@ -63,6 +64,7 @@ export default class OrderController extends BaseController {
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
     const paginator = await query.paginate(perPage(this.query))
+
     await this.hydrateTailorAvatars(paginator.data.all())
 
     return new OrderCollection(paginator).additional({
@@ -77,6 +79,7 @@ export default class OrderController extends BaseController {
     const providerIds = [
       ...new Set(orders.map((order) => order.providerId).filter(Boolean) as string[]),
     ]
+
     if (!providerIds.length) return
 
     const profiles = (
@@ -99,6 +102,7 @@ export default class OrderController extends BaseController {
 
   async show() {
     const order = await this.resolveOrder()
+
     await this.assertParticipant(order)
 
     return this.respond(await this.loadOrder(order))
@@ -108,6 +112,7 @@ export default class OrderController extends BaseController {
   async advance() {
     const order = await this.resolveOrder()
     const { tailorProfile } = await this.profiles()
+
     if (!tailorProfile || order.providerId !== tailorProfile.id) {
       throw new RequestException('Only the assigned tailor can update this order', 403)
     }
@@ -128,9 +133,11 @@ export default class OrderController extends BaseController {
       }
 
       const now = new Date().toISOString()
+
       await Job.transaction(async () => {
         await milestone.fill({ reachedAt: now, note: data.note ?? null }).save()
         const changes: Record<string, unknown> = { currentStage: data.stage }
+
         if (data.stage === DELIVERED_STAGE) changes.deliveredDate = now
         await order.fill(changes).save()
       })
@@ -157,6 +164,7 @@ export default class OrderController extends BaseController {
   /** Tailor advanced a milestone: credit the tailor, notify the client. */
   private async emitMilestoneEvents(order: Job, stage: string, milestoneId: string): Promise<void> {
     const label = milestoneLabel(stage)
+
     await recordActivity({
       userId: this.ctx.req.user!.id,
       type: 'MILESTONE_UPDATED',
@@ -172,6 +180,7 @@ export default class OrderController extends BaseController {
     })
 
     const { clientUserId } = await orderParticipantUserIds(order)
+
     if (clientUserId) {
       await notify({
         userId: clientUserId,
@@ -189,6 +198,7 @@ export default class OrderController extends BaseController {
   async markReceived() {
     const order = await this.resolveOrder()
     const { clientProfile } = await this.profiles()
+
     if (!clientProfile || order.clientId !== clientProfile.id) {
       throw new RequestException('Only the client can confirm receipt', 403)
     }
@@ -198,6 +208,7 @@ export default class OrderController extends BaseController {
 
     if (order.status !== 'completed') {
       const now = new Date().toISOString()
+
       await Job.transaction(async () => {
         await OrderMilestone.query()
           .where({ orderId: order.id, stage: REVIEW_STAGE })
@@ -225,6 +236,7 @@ export default class OrderController extends BaseController {
     })
 
     const { providerUserId } = await orderParticipantUserIds(order)
+
     if (providerUserId) {
       await awardGamification(providerUserId, {
         type: 'order-completed',
@@ -247,6 +259,7 @@ export default class OrderController extends BaseController {
   async cancel() {
     const order = await this.resolveOrder()
     const { clientProfile, tailorProfile } = await this.profiles()
+
     if (order.clientId !== clientProfile?.id && order.providerId !== tailorProfile?.id) {
       throw new RequestException('You are not a participant in this order', 403)
     }
@@ -264,9 +277,11 @@ export default class OrderController extends BaseController {
     const actor = this.ctx.req.user!.id
     const { clientUserId, providerUserId } = await orderParticipantUserIds(order)
     const recipientId = actor === clientUserId ? providerUserId : clientUserId
+
     if (!recipientId) return
 
     const side = recipientId === providerUserId ? 'provider' : 'client'
+
     await notify({
       userId: recipientId,
       recipientRole: side === 'provider' ? 'tailor' : 'client',
@@ -302,6 +317,7 @@ export default class OrderController extends BaseController {
 
     const milestones = ((order.getAttribute('milestones') as { all?: () => unknown[] })?.all?.() ??
       []) as never[]
+
     await hydrateMedia(milestones, 'OrderMilestone', 'photos', 'photoUrls')
     await this.hydrateTailorAvatars([order])
 
@@ -319,6 +335,7 @@ export default class OrderController extends BaseController {
 
   private async assertParticipant(order: Job) {
     const { clientProfile, tailorProfile } = await this.profiles()
+
     if (order.clientId === clientProfile?.id || order.providerId === tailorProfile?.id) return
 
     throw new RequestException('You are not a participant in this order', 403)

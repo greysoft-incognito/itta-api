@@ -62,11 +62,13 @@ export class MaintenanceRunCommand extends Command {
             .filter(Boolean)
 
     const unknown = requested.filter((name) => !(name in SWEEPS))
+
     if (unknown.length) this.warn(`Ignoring unknown sweep(s): ${unknown.join(', ')}`)
 
     const selected = (requested.length ? requested : Object.keys(SWEEPS)).filter(
       (name) => name in SWEEPS,
     )
+
     if (!selected.length) {
       this.fail('No valid sweeps selected. Choose from: ' + Object.keys(SWEEPS).join(', '))
 
@@ -77,8 +79,10 @@ export class MaintenanceRunCommand extends Command {
     this.newLine()
 
     let failed = false
+
     for (const name of selected) {
       const { label, run } = SWEEPS[name]
+
       try {
         Logger.split(label, this.pretty(await run()), 'success')
       } catch (error) {

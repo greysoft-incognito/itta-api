@@ -49,6 +49,7 @@ describe('Phase 1 identity contracts', () => {
 
     for (const userId of createdUserIds) {
       const user = await User.query().find(userId)
+
       await user?.delete()
     }
 

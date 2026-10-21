@@ -65,6 +65,7 @@ export class ClientProfile extends use(Followable, Model) {
       get: () => user.getAttribute('name'),
       set: (value: string) => {
         const [firstName, ...lastName] = value.split(' ')
+
         user.setAttribute('firstName', firstName)
         user.setAttribute('lastName', lastName.join(' '))
       },

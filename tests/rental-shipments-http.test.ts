@@ -29,6 +29,7 @@ async function person(role: 'client' | 'seller') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -50,6 +51,7 @@ async function listing(sellerId: string) {
       published: true,
     })
     .save()
+
   itemIds.push(item.id)
 
   return item
@@ -67,6 +69,7 @@ async function confirmedRental() {
     state: 'Lagos',
     country: 'NG',
   })
+
   expect(address.status, address.text).toBe(201)
 
   const booked = await apiRequest(app).post('/api/me/rentals').auth(renter.token).send({
@@ -75,11 +78,13 @@ async function confirmedRental() {
     endDate: '2027-03-12',
     deliveryAddressId: address.body.data.id,
   })
+
   expect(booked.status, booked.text).toBe(201)
   rentalIds.push(booked.body.data.id)
 
   const rental = await Rental.query().findOrFail(booked.body.data.id)
   const reference = `rent-${randomUUID()}`
+
   await rental.fill({ paymentReference: reference }).save()
   await applyRentalPayment(reference)
 
@@ -121,10 +126,12 @@ describe('Rental delivery legs (P18E)', () => {
     const runs = await apiRequest(app)
       .get(`/api/me/rentals/${rental.id}/shipments`)
       .auth(renter.token)
+
     expect(runs.status, runs.text).toBe(200)
     expect(runs.body.data).toHaveLength(1)
 
     const out = runs.body.data[0]
+
     expect(out.leg).toBe('rental-out')
     expect(out.status).toBe('draft')
     // Owner hands over, renter receives.
@@ -142,9 +149,11 @@ describe('Rental delivery legs (P18E)', () => {
     const runs = await apiRequest(app)
       .get(`/api/me/rentals/${rental.id}/shipments`)
       .auth(renter.token)
+
     expect(runs.body.data).toHaveLength(2)
 
     const back = runs.body.data.find((r: { leg: string }) => r.leg === 'rental-return')
+
     expect(back).toBeTruthy()
     expect(back.status).toBe('draft')
     // The return is the same journey in reverse.
@@ -165,6 +174,7 @@ describe('Rental delivery legs (P18E)', () => {
         active: true,
       })
       .save()
+
     riderIds.push(rider.id)
 
     const runs = await apiRequest(app)
@@ -182,12 +192,14 @@ describe('Rental delivery legs (P18E)', () => {
       .post(`/api/shipments/${outId}/pickup`)
       .auth(riderUser.token)
       .send({ photos: [] })
+
     expect(bare.status, bare.text).toBe(422)
 
     const withProof = await apiRequest(app)
       .post(`/api/shipments/${outId}/pickup`)
       .auth(riderUser.token)
       .send({ photos: [randomUUID()] })
+
     expect([200, 201], withProof.text).toContain(withProof.status)
 
     // And again at the far end.
@@ -195,6 +207,7 @@ describe('Rental delivery legs (P18E)', () => {
       .post(`/api/shipments/${outId}/deliver`)
       .auth(riderUser.token)
       .send({ photos: [] })
+
     expect(bareDrop.status, bareDrop.text).toBe(422)
   })
 
@@ -208,10 +221,12 @@ describe('Rental delivery legs (P18E)', () => {
       startDate: '2027-04-10',
       endDate: '2027-04-12',
     })
+
     expect(booked.status, booked.text).toBe(201)
     rentalIds.push(booked.body.data.id)
 
     const rental = await Rental.query().findOrFail(booked.body.data.id)
+
     expect(rental.deliveryFee).toBeNull()
     expect(rental.total).toBe(40_000)
   })
@@ -223,6 +238,7 @@ describe('Rental delivery legs (P18E)', () => {
     const runs = await apiRequest(app)
       .get(`/api/me/rentals/${rental.id}/shipments`)
       .auth(stranger.token)
+
     expect(runs.status, runs.text).toBe(403)
   })
 })

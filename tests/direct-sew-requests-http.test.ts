@@ -23,6 +23,7 @@ async function user(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   // Tailors always have a TailorProfile; the request references it by id.
@@ -84,6 +85,7 @@ describe('Direct sew requests HTTP', () => {
         desiredDeliveryDate: '2026-08-01',
         notes: "For my brother's wedding.",
       })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.status).toBe('pending')
     expect(created.body.data.fashionId).toMatch(/^ITT-P-/)
@@ -101,12 +103,15 @@ describe('Direct sew requests HTTP', () => {
     const stillSnapshot = await apiRequest(app)
       .get(`/api/sew-requests/${requestId}`)
       .auth(client.token)
+
     expect(stillSnapshot.body.data.measurementSnapshot.completeness).toBe(15)
 
     // tailor inbox shows it as "new" with flattened fields
     const inbox = await apiRequest(app).get('/api/tailor/inbox').auth(tailor.token)
+
     expect(inbox.status, inbox.text).toBe(200)
     const item = inbox.body.data.find((i: { id: string }) => i.id === requestId)
+
     expect(item).toBeDefined()
     expect(item.status).toBe('new')
     expect(item.clientName).toBe('Olamide Adigun')
@@ -120,6 +125,7 @@ describe('Direct sew requests HTTP', () => {
       .patch(`/api/tailor/inbox/${requestId}/reply`)
       .auth(tailor.token)
       .send({ message: 'Do you have the fabric or should I source it?' })
+
     expect(replied.status, replied.text).toBe(200)
     expect(replied.body.data.status).toBe('replied')
     expect(replied.body.data.replyMessage).toBe('Do you have the fabric or should I source it?')
@@ -128,18 +134,21 @@ describe('Direct sew requests HTTP', () => {
     const accepted = await apiRequest(app)
       .patch(`/api/tailor/inbox/${requestId}/accept`)
       .auth(tailor.token)
+
     expect(accepted.body.data.status).toBe('accepted')
 
     // a second accept is rejected by the state machine
     const again = await apiRequest(app)
       .patch(`/api/tailor/inbox/${requestId}/accept`)
       .auth(tailor.token)
+
     expect(again.status).toBe(422)
 
     // client cannot cancel an accepted request
     const cancel = await apiRequest(app)
       .patch(`/api/sew-requests/${requestId}/cancel`)
       .auth(client.token)
+
     expect(cancel.status).toBe(422)
   })
 
@@ -156,6 +165,7 @@ describe('Direct sew requests HTTP', () => {
         fabricHandling: 'provider-sources',
         budget: { kind: 'open' },
       })
+
     expect(created.status, created.text).toBe(201)
     const requestId = created.body.data.id
 
@@ -163,12 +173,14 @@ describe('Direct sew requests HTTP', () => {
     const inboxNotes = (
       await UserNotification.query().where({ userId: tailor.model.id, type: 'REQUEST_NEW' }).get()
     ).all()
+
     expect(inboxNotes).toHaveLength(1)
 
     // tailor accepts → client is notified, and the tailor's "respond" quest is claimable
     const accepted = await apiRequest(app)
       .patch(`/api/tailor/inbox/${requestId}/accept`)
       .auth(tailor.token)
+
     expect(accepted.body.data.status).toBe('accepted')
 
     const clientNotes = (
@@ -176,9 +188,11 @@ describe('Direct sew requests HTTP', () => {
         .where({ userId: client.model.id, type: 'REQUEST_ACCEPTED' })
         .get()
     ).all()
+
     expect(clientNotes).toHaveLength(1)
 
     const gam = await apiRequest(app).get('/api/me/gamification').auth(tailor.token)
+
     expect(gam.body.data.claimable).toContain('fx-d-respond')
   })
 
@@ -197,6 +211,7 @@ describe('Direct sew requests HTTP', () => {
         fabricHandling: 'own-fabric',
         budget: { kind: 'open' },
       })
+
     expect(badTailor.status).toBe(422)
 
     // measurement profile must belong to the requesting client
@@ -211,6 +226,7 @@ describe('Direct sew requests HTTP', () => {
         fabricHandling: 'own-fabric',
         budget: { kind: 'open' },
       })
+
     expect(badProfile.status).toBe(422)
 
     // a fixed budget requires an amount
@@ -223,6 +239,7 @@ describe('Direct sew requests HTTP', () => {
         fabricHandling: 'own-fabric',
         budget: { kind: 'fixed' },
       })
+
     expect(badBudget.status).toBe(422)
 
     // a valid request, then another client cannot view it
@@ -235,10 +252,12 @@ describe('Direct sew requests HTTP', () => {
         fabricHandling: 'own-fabric',
         budget: { kind: 'open' },
       })
+
     expect(ok.status, ok.text).toBe(201)
     const forbidden = await apiRequest(app)
       .get(`/api/sew-requests/${ok.body.data.id}`)
       .auth(otherClient.token)
+
     expect(forbidden.status).toBe(403)
   })
 })

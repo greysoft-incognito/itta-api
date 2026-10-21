@@ -31,6 +31,7 @@ describe('Marketplace HTTP', () => {
         role: 'tailor',
       })
       .save()
+
     created.userId = tailor.id
 
     const product = await new ReadyMadeProduct()
@@ -44,6 +45,7 @@ describe('Marketplace HTTP', () => {
         soldCount: 20,
       })
       .save()
+
     await product.makeFashionId()
     created.productId = product.id
 
@@ -60,12 +62,15 @@ describe('Marketplace HTTP', () => {
         soldCount: 20,
       })
       .save()
+
     created.listingId = listing.id
 
     const list = await apiRequest(app).get(`/api/marketplace?search=${tag}`)
+
     expect(list.status, list.text).toBe(200)
 
     const item = list.body.data?.[0]
+
     expect(item).toBeDefined()
     expect(item.kind).toBe('ready-made')
     expect(item.name).toBe(name)
@@ -75,6 +80,7 @@ describe('Marketplace HTTP', () => {
     expect(item.price).toBe(145000)
 
     const detail = await apiRequest(app).get(`/api/marketplace/${listing.id}`)
+
     expect(detail.status, detail.text).toBe(200)
     expect(detail.body.data.name).toBe(name)
     expect(detail.body.data.fashionId).toMatch(/^ITT-R-/)

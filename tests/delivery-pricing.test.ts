@@ -42,6 +42,7 @@ async function card(city: string, overrides: Record<string, unknown> = {}) {
       ...overrides,
     })
     .save()
+
   cityKeys.push(city)
 
   return row
@@ -125,20 +126,24 @@ describe('Delivery pricing (P18B)', () => {
     // Exactly twice the one-way rider fee — the clamp applied per run, then
     // multiplied. Clamping the total instead would cap it at maxRiderFee.
     const oneWay = quoteDelivery({ leg: 'rental-out', zone: 'cross-town', size: 'medium' })
+
     expect(roundTrip.riderFee).toBe(oneWay.riderFee * 2)
   })
 
   it('degrades geo → zone → flat so a run is always quotable', () => {
     const geo = quoteDelivery({ leg: 'garment-to-client', distanceKm: 8 })
+
     expect(geo.distanceBasis).toBe('geo')
     expect(geo.distanceKm).toBe(8)
 
     const zone = quoteDelivery({ leg: 'garment-to-client', zone: 'cross-town' })
+
     expect(zone.distanceBasis).toBe('zone')
     expect(zone.distanceKm).toBe(8)
 
     // Nothing to go on at all — the floor price still produces a quote.
     const flat = quoteDelivery({ leg: 'garment-to-client' })
+
     expect(flat.distanceBasis).toBe('flat')
     expect(flat.riderFee).toBe(DEFAULT_PRICING.minRiderFee)
     expect(flat.shippingFee).toBeGreaterThan(0)
@@ -146,9 +151,11 @@ describe('Delivery pricing (P18B)', () => {
 
   it('never charges below the rider floor or above the run ceiling', () => {
     const tiny = quoteDelivery({ leg: 'garment-to-client', distanceKm: 0 })
+
     expect(tiny.riderFee).toBe(DEFAULT_PRICING.minRiderFee)
 
     const enormous = quoteDelivery({ leg: 'garment-to-client', distanceKm: 5_000 })
+
     expect(enormous.riderFee).toBe(DEFAULT_PRICING.maxRiderFee)
   })
 
@@ -189,6 +196,7 @@ describe('Delivery pricing (P18B)', () => {
     await card('default', { baseFare: 500 })
 
     const rates = await apiRequest(app).get('/api/delivery/pricing')
+
     expect(rates.status, rates.text).toBe(200)
     expect(rates.body.data.currency).toBe('NGN')
     expect(rates.body.data.baseFare).toBe(500)
@@ -197,6 +205,7 @@ describe('Delivery pricing (P18B)', () => {
     const quote = await apiRequest(app)
       .post('/api/delivery/quote')
       .send({ leg: 'garment-to-client', zone: 'cross-town', size: 'small' })
+
     expect(quote.status, quote.text).toBe(200)
     expect(quote.body.data.riderFee).toBe(1_220)
     expect(quote.body.data.shippingFee).toBe(1_500)
@@ -221,6 +230,7 @@ describe('Delivery pricing (P18B)', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(user.id)
     const token = (await auth.create(user)).token
 
@@ -233,6 +243,7 @@ describe('Delivery pricing (P18B)', () => {
         lat,
         lng,
       })
+
       expect(res.status, res.text).toBe(201)
 
       return res.body.data.id as string
@@ -245,6 +256,7 @@ describe('Delivery pricing (P18B)', () => {
       .post('/api/delivery/quote')
       .auth(token)
       .send({ leg: 'garment-to-client', fromAddressId: from, toAddressId: to })
+
     expect(geo.status, geo.text).toBe(200)
     expect(geo.body.data.distanceBasis).toBe('geo')
     expect(geo.body.data.distanceKm).toBeGreaterThan(20)
@@ -252,15 +264,13 @@ describe('Delivery pricing (P18B)', () => {
     // One end without coordinates cannot be measured, so the ladder drops a
     // rung rather than refusing to price the run.
     const partial = await make(null, null)
-    const zoned = await apiRequest(app)
-      .post('/api/delivery/quote')
-      .auth(token)
-      .send({
-        leg: 'garment-to-client',
-        fromAddressId: from,
-        toAddressId: partial,
-        zone: 'same-area',
-      })
+    const zoned = await apiRequest(app).post('/api/delivery/quote').auth(token).send({
+      leg: 'garment-to-client',
+      fromAddressId: from,
+      toAddressId: partial,
+      zone: 'same-area',
+    })
+
     expect(zoned.status, zoned.text).toBe(200)
     expect(zoned.body.data.distanceBasis).toBe('zone')
   })

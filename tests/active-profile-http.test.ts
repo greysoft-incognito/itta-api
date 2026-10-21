@@ -20,6 +20,7 @@ async function makeUser(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -43,6 +44,7 @@ describe('Active-profile header (Phase 15A)', () => {
 
     // No header → the tailor-gated route sees the persisted role (client) → 403.
     const noHeader = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token)
+
     expect(noHeader.status).toBe(403)
 
     // Header naming the owned tailor profile → resolves as tailor → 200.
@@ -50,12 +52,14 @@ describe('Active-profile header (Phase 15A)', () => {
       .get('/api/me/tailor/balance')
       .auth(u.token)
       .set(H, tailor.id)
+
     expect(withHeader.status, withHeader.text).toBe(200)
     expect(withHeader.body.data).toMatchObject({ available: 0, currency: 'NGN' })
 
     // The header did NOT persist anything: a fresh no-header request is 403 again
     // (proves it's per-request, so different devices stay independent).
     const again = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token)
+
     expect(again.status).toBe(403)
   })
 
@@ -66,6 +70,7 @@ describe('Active-profile header (Phase 15A)', () => {
     const foreign = await new TailorProfile().fill({ userId: other.model.id }).save()
 
     const res = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token).set(H, foreign.id)
+
     // Not honoured → still client → 403 (no privilege escalation across accounts).
     expect(res.status).toBe(403)
   })

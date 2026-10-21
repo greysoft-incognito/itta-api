@@ -100,6 +100,7 @@ function splitLockedFee(
  */
 export async function createGarmentShipment(order: Job): Promise<Shipment | null> {
   const existing = await existingShipment('garment-to-client', { orderId: order.id })
+
   if (existing) return existing
 
   const tailorProfile = order.providerId ? await TailorProfile.query().find(order.providerId) : null
@@ -157,6 +158,7 @@ async function createRentalLeg(
   leg: 'rental-out' | 'rental-return',
 ): Promise<Shipment | null> {
   const existing = await existingShipment(leg, { rentalId: rental.id })
+
   if (existing) return existing
 
   const owner = await User.query().find(rental.sellerId)

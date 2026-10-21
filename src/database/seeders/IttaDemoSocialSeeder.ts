@@ -21,6 +21,7 @@ const FOLLOW_PROBABILITY = 0.55
 export class IttaDemoSocialSeeder extends Seeder {
   public async run(): Promise<void> {
     const userIds = (await User.query().get()).all().map((user) => user.id)
+
     if (userIds.length < 2) return
 
     await this.seedLikes('Design', (await Design.query().get()).all(), userIds)
@@ -39,6 +40,7 @@ export class IttaDemoSocialSeeder extends Seeder {
         userIds,
         faker.number.int({ min: 1, max: Math.min(userIds.length, 9) }),
       )
+
       for (const userId of likers) {
         await Like.query().updateOrCreate(
           { userId, likeableType: type, likeableId },
@@ -64,6 +66,7 @@ export class IttaDemoSocialSeeder extends Seeder {
       }
 
       const count = await Follow.query().where({ followableType: type, followableId }).count()
+
       await profile.fill({ followerCount: Number(count) }).save()
     }
   }

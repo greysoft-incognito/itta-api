@@ -9,6 +9,7 @@ describe('Prometheus metrics endpoint', () => {
     await apiRequest(app).get('/api/marketplace')
 
     const res = await apiRequest(app).get('/api/metrics')
+
     expect(res.status).toBe(200)
     expect(res.text).toContain('process_uptime_seconds')
     expect(res.text).toContain('http_requests_total')

@@ -14,6 +14,7 @@ import { RequestException } from '@arkstack/common'
  */
 function secretKey(): string {
   const key = process.env.PAYSTACK_SECRET_KEY
+
   if (!key) throw new RequestException('Payments are not configured', 503)
 
   return key
@@ -31,9 +32,11 @@ const CLIENT_OVERRIDE = Symbol.for('itta.test.paystackClient')
 
 function client(): Paystack {
   const override = (globalThis as Record<symbol, unknown>)[CLIENT_OVERRIDE]
+
   if (override) return override as Paystack
 
   const key = secretKey()
+
   if (cached?.key !== key) cached = { key, client: new Paystack(key) }
 
   return cached.client
@@ -54,10 +57,12 @@ function hasOverride(): boolean {
  */
 async function execute<T>(call: () => Promise<unknown>): Promise<T> {
   let response: unknown
+
   try {
     response = await call()
   } catch (error) {
     const axiosLike = error as { response?: { data?: { message?: string } }; message?: string }
+
     throw new RequestException(
       axiosLike.response?.data?.message ?? axiosLike.message ?? 'Payment provider error',
       502,
@@ -65,6 +70,7 @@ async function execute<T>(call: () => Promise<unknown>): Promise<T> {
   }
 
   const envelope = response as { status?: boolean; message?: string; data?: T } | null
+
   if (!envelope?.status || envelope.data == null) {
     throw new RequestException(envelope?.message ?? 'Payment provider error', 502)
   }
@@ -288,6 +294,7 @@ const BANKS_TTL_MS = 24 * 60 * 60 * 1000
 /** Fetch one cursor page of Nigerian banks, reading `meta.next` for pagination. */
 async function fetchBankPage(next?: string): Promise<{ banks: BankInfo[]; next: string | null }> {
   let response: unknown
+
   try {
     response = await client().misc.banks({
       country: 'nigeria',
@@ -297,6 +304,7 @@ async function fetchBankPage(next?: string): Promise<{ banks: BankInfo[]; next: 
     })
   } catch (error) {
     const e = error as { response?: { data?: { message?: string } }; message?: string }
+
     throw new RequestException(
       e.response?.data?.message ?? e.message ?? 'Could not load banks',
       502,
@@ -309,6 +317,7 @@ async function fetchBankPage(next?: string): Promise<{ banks: BankInfo[]; next: 
     data?: Array<{ name?: string; code?: string }>
     meta?: { next?: string | null }
   } | null
+
   if (!env?.status || !Array.isArray(env.data)) {
     throw new RequestException(env?.message ?? 'Could not load banks', 502)
   }
@@ -334,8 +343,10 @@ export async function listBanks(): Promise<BankInfo[]> {
   const all: BankInfo[] = []
   let next: string | null = null
   let pages = 0
+
   do {
     const page = await fetchBankPage(next ?? undefined)
+
     all.push(...page.banks)
     next = page.next
   } while (next && ++pages < 20)

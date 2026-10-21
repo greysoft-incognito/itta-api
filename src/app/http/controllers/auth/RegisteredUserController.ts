@@ -45,6 +45,7 @@ export default class RegisteredUserController extends BaseController {
           password,
         })
         .save()
+
       await user.profile().with('user').make().save()
 
       return user
@@ -72,6 +73,7 @@ export default class RegisteredUserController extends BaseController {
     }
 
     const pat = await auth.login(data.email, data.password)
+
     await user.loadProfile()
 
     return new AuthUserDataResource(user)

@@ -23,6 +23,7 @@ export class IttaDemoReviewSeeder extends Seeder {
       const clientIds = (await ClientProfile.query().get())
         .all()
         .map((profile) => String(profile.getAttribute('userId')))
+
       if (!clientIds.length) return
 
       await this.reviewEach('Design', (await Design.query().get()).all(), clientIds)
@@ -36,12 +37,14 @@ export class IttaDemoReviewSeeder extends Seeder {
       if (faker.number.float() > REVIEWED_SHARE) continue
 
       const reviewableId = String(item.getAttribute('id'))
+
       // Idempotent: skip an item that already has reviews.
       if (await ProductReview.query().where({ reviewableType: type, reviewableId }).first())
         continue
 
       const count = faker.number.int({ min: REVIEWS_PER_ITEM[0], max: REVIEWS_PER_ITEM[1] })
       const reviewers = faker.helpers.arrayElements(clientIds, Math.min(clientIds.length, count))
+
       for (const userId of reviewers) {
         await ProductReview.factory<ProductReviewFactory>().create({
           userId,

@@ -65,6 +65,7 @@ export default class AdminAccessController extends BaseController {
       description: ['nullable', 'string', 'max:200'],
       permissions: ['nullable', 'array'],
     })
+
     if (await Role.query().where({ key: data.key }).first()) {
       throw new RequestException('A role with that key already exists', 422)
     }
@@ -72,6 +73,7 @@ export default class AdminAccessController extends BaseController {
     const role = await new Role()
       .fill({ key: data.key, description: data.description ?? null })
       .save()
+
     await this.syncRolePermissions(role, data.permissions)
     await recordAdminAction(this.ctx, {
       action: 'role.create',
@@ -109,6 +111,7 @@ export default class AdminAccessController extends BaseController {
     const role = await this.resolveRole()
     const key = role.key
     const id = role.id
+
     await role.delete()
     await recordAdminAction(this.ctx, {
       action: 'role.delete',
@@ -179,6 +182,7 @@ export default class AdminAccessController extends BaseController {
     const role = await Role.query()
       .where({ key: String(this.params.role) })
       .first()
+
     if (role) await UserRole.query().where({ userId: user.id, roleId: role.id }).delete()
     await recordAdminAction(this.ctx, {
       action: 'user.role.revoke',
@@ -203,11 +207,13 @@ export default class AdminAccessController extends BaseController {
       effect: ['required', `in:${EFFECTS.join(',')}`],
     })
     const permission = await Permission.query().where({ key: data.key }).first()
+
     if (!permission) throw new RequestException('Unknown permission', 422)
 
     const existing = await UserPermission.query()
       .where({ userId: user.id, permissionId: permission.id })
       .first()
+
     if (existing) await existing.fill({ effect: data.effect }).save()
     else
       await new UserPermission()
@@ -234,6 +240,7 @@ export default class AdminAccessController extends BaseController {
     const permission = await Permission.query()
       .where({ key: String(this.params.permission) })
       .first()
+
     if (permission)
       await UserPermission.query().where({ userId: user.id, permissionId: permission.id }).delete()
     await recordAdminAction(this.ctx, {

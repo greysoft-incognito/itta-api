@@ -114,6 +114,7 @@ export default class DeliveryController extends BaseController {
 
   private async ownedAddress(id?: string | null): Promise<Address | null> {
     const userId = this.ctx.req.user?.id
+
     if (!id || !userId) return null
 
     return Address.query().where({ id, userId }).first()
@@ -122,6 +123,7 @@ export default class DeliveryController extends BaseController {
   /** The caller's default address city, when they have one. */
   private async callerCity(): Promise<string | null> {
     const userId = this.ctx.req.user?.id
+
     if (!userId) return null
 
     const address = await Address.query().where({ userId, isDefault: true }).first()

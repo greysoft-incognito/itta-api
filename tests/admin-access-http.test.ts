@@ -25,6 +25,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -51,10 +52,12 @@ describe('Admin access (RBAC) management HTTP', () => {
     const admin = await makeUser('admin')
 
     const perms = await apiRequest(app).get('/api/admin/permissions').auth(admin.token)
+
     expect(perms.status, perms.text).toBe(200)
     expect(perms.body.data.some((p: { key: string }) => p.key === 'support.manage')).toBe(true)
 
     const key = `curator-${randomUUID().slice(0, 6)}`
+
     roleKeys.push(key)
     const created = await apiRequest(app)
       .post('/api/admin/roles')
@@ -64,11 +67,13 @@ describe('Admin access (RBAC) management HTTP', () => {
         description: 'Content curator',
         permissions: ['support.manage', 'reports.moderate'],
       })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.permissions.sort()).toEqual(['reports.moderate', 'support.manage'])
 
     // duplicate key is rejected
     const dup = await apiRequest(app).post('/api/admin/roles').auth(admin.token).send({ key })
+
     expect(dup.status).toBe(422)
 
     // narrow the permission set
@@ -76,6 +81,7 @@ describe('Admin access (RBAC) management HTTP', () => {
       .patch(`/api/admin/roles/${key}`)
       .auth(admin.token)
       .send({ permissions: ['support.manage'] })
+
     expect(updated.status, updated.text).toBe(200)
     expect(updated.body.data.permissions).toEqual(['support.manage'])
   })
@@ -84,6 +90,7 @@ describe('Admin access (RBAC) management HTTP', () => {
     const admin = await makeUser('admin')
     const member = await makeUser('client')
     const key = `curator-${randomUUID().slice(0, 6)}`
+
     roleKeys.push(key)
     await apiRequest(app)
       .post('/api/admin/roles')
@@ -98,6 +105,7 @@ describe('Admin access (RBAC) management HTTP', () => {
       .post(`/api/admin/users/${member.model.id}/roles`)
       .auth(admin.token)
       .send({ role: key })
+
     expect([200, 201]).toContain(assigned.status)
     expect((await apiRequest(app).get('/api/admin/support').auth(member.token)).status).toBe(200)
 
@@ -105,6 +113,7 @@ describe('Admin access (RBAC) management HTTP', () => {
     const view = await apiRequest(app)
       .get(`/api/admin/users/${member.model.id}/access`)
       .auth(admin.token)
+
     expect(view.body.data.roles).toContain(key)
     expect(view.body.data.grants).toContain('support.manage')
 
@@ -130,6 +139,7 @@ describe('Admin access (RBAC) management HTTP', () => {
 
   it('requires admin.manage to manage access', async () => {
     const member = await makeUser('client')
+
     expect((await apiRequest(app).get('/api/admin/roles').auth(member.token)).status).toBe(403)
     expect(
       (await apiRequest(app).post('/api/admin/roles').auth(member.token).send({ key: 'x' })).status,
@@ -140,6 +150,7 @@ describe('Admin access (RBAC) management HTTP', () => {
     // a superadmin (legacy bridge) reports the wildcard
     const admin = await makeUser('admin')
     const adminMe = await apiRequest(app).get('/api/admin/me').auth(admin.token)
+
     expect(adminMe.status, adminMe.text).toBe(200)
     expect(adminMe.body.data).toMatchObject({ isAdmin: true })
     expect(adminMe.body.data.permissions).toContain('*')
@@ -147,6 +158,7 @@ describe('Admin access (RBAC) management HTTP', () => {
     // a member with one role reports just that role's permissions
     const member = await makeUser('client')
     const key = `curator-${randomUUID().slice(0, 6)}`
+
     roleKeys.push(key)
     await apiRequest(app)
       .post('/api/admin/roles')
@@ -157,11 +169,13 @@ describe('Admin access (RBAC) management HTTP', () => {
       .auth(admin.token)
       .send({ role: key })
     const memberMe = await apiRequest(app).get('/api/admin/me').auth(member.token)
+
     expect(memberMe.body.data).toMatchObject({ isAdmin: true, permissions: ['support.manage'] })
 
     // a plain user has no admin access
     const plain = await makeUser('client')
     const plainMe = await apiRequest(app).get('/api/admin/me').auth(plain.token)
+
     expect(plainMe.body.data).toMatchObject({ isAdmin: false, permissions: [] })
   })
 })

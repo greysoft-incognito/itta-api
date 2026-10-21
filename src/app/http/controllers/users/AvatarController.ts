@@ -30,6 +30,7 @@ export default class AvatarController extends BaseController {
     const oldMedia = profile.getAttribute('avatarMedia') as Media | null
 
     let media: Media
+
     try {
       media = await Media.transaction(async () => {
         const record = await user.media().create({

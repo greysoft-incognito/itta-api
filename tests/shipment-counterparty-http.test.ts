@@ -29,6 +29,7 @@ async function account(role: 'client' | 'tailor') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   if (role === 'tailor') {
@@ -53,6 +54,7 @@ async function orderAtSewing() {
     state: 'Lagos',
     country: 'NG',
   })
+
   expect(address.status, address.text).toBe(201)
 
   const post = await apiRequest(app)
@@ -62,6 +64,7 @@ async function orderAtSewing() {
       body: 'Aso-oke bridal set with gold accents.',
       budget: { kind: 'fixed', amount: 65000 },
     })
+
   expect(post.status, post.text).toBe(201)
   postIds.push(post.body.data.id)
 
@@ -69,12 +72,14 @@ async function orderAtSewing() {
     .post(`/api/sew-posts/${post.body.data.id}/bids`)
     .auth(tailor.token)
     .send({ amount: 60000, estimatedDays: 14, message: 'Happy to take this on.' })
+
   expect(bid.status, bid.text).toBe(201)
 
   const accepted = await apiRequest(app)
     .post(`/api/bids/${bid.body.data.id}/accept`)
     .auth(client.token)
     .send({ deliveryAddressId: address.body.data.id })
+
   expect([200, 201], accepted.text).toContain(accepted.status)
 
   const orderId = accepted.body.data.order.id as string
@@ -85,6 +90,7 @@ async function orderAtSewing() {
       .patch(`/api/orders/${orderId}/milestones`)
       .auth(tailor.token)
       .send({ stage })
+
     expect(step.status, step.text).toBe(200)
   }
 
@@ -101,11 +107,13 @@ async function makeRider() {
       role: 'client',
     })
     .save()
+
   userIds.push(user.id)
 
   const rider = await new Rider()
     .fill({ userId: user.id, vehicle: 'bike', city: 'lagos', online: true, active: true })
     .save()
+
   riderIds.push(rider.id)
 
   return { rider, token: (await auth.create(user)).token }
@@ -115,6 +123,7 @@ describe('Shipment counterparty surface (P18E)', () => {
   afterEach(async () => {
     for (const id of postIds) {
       const orders = (await Job.query().where({ postId: id }).get()).all()
+
       for (const order of orders) {
         for (const shipment of (await Shipment.query().where({ orderId: order.id }).get()).all()) {
           await ShipmentEvent.query().where({ shipmentId: shipment.id }).delete()
@@ -137,10 +146,12 @@ describe('Shipment counterparty surface (P18E)', () => {
     const { tailor, orderId, lockedFee } = await orderAtSewing()
 
     const runs = await apiRequest(app).get(`/api/orders/${orderId}/shipments`).auth(tailor.token)
+
     expect(runs.status, runs.text).toBe(200)
     expect(runs.body.data).toHaveLength(1)
 
     const run = runs.body.data[0]
+
     expect(run.leg).toBe('garment-to-client')
     // Draft, NOT offered: the record exists before the garment is in a bag.
     expect(run.status).toBe('draft')
@@ -162,12 +173,14 @@ describe('Shipment counterparty surface (P18E)', () => {
       .post(`/api/shipments/${runId}/request-pickup`)
       .auth(client.token)
       .send({})
+
     expect(wrongParty.status, wrongParty.text).toBe(403)
 
     const offered = await apiRequest(app)
       .post(`/api/shipments/${runId}/request-pickup`)
       .auth(tailor.token)
       .send({})
+
     expect([200, 201], offered.text).toContain(offered.status)
     expect(offered.body.data.status).toBe('unassigned')
     expect(offered.body.data.requestedAt).toBeTruthy()
@@ -182,11 +195,13 @@ describe('Shipment counterparty surface (P18E)', () => {
 
     // A draft is invisible to the rider pool until it is offered.
     const before = await apiRequest(app).get('/api/me/rider/offers').auth(rider.token)
+
     expect(before.body.data.map((r: { id: string }) => r.id)).not.toContain(runId)
 
     await apiRequest(app).post(`/api/shipments/${runId}/request-pickup`).auth(tailor.token).send({})
 
     const after = await apiRequest(app).get('/api/me/rider/offers').auth(rider.token)
+
     expect(after.body.data.map((r: { id: string }) => r.id)).toContain(runId)
   })
 
@@ -199,6 +214,7 @@ describe('Shipment counterparty surface (P18E)', () => {
 
     for (const token of [client.token, tailor.token]) {
       const mine = await apiRequest(app).get('/api/me/shipments').auth(token)
+
       expect(mine.status, mine.text).toBe(200)
       expect(mine.body.data.map((r: { id: string }) => r.id)).toContain(runId)
 
@@ -206,6 +222,7 @@ describe('Shipment counterparty surface (P18E)', () => {
     }
 
     const outsider = await apiRequest(app).get(`/api/shipments/${runId}`).auth(stranger.token)
+
     expect(outsider.status, outsider.text).toBe(403)
     expect(
       (await apiRequest(app).get('/api/me/shipments').auth(stranger.token)).body.data,
@@ -228,6 +245,7 @@ describe('Shipment counterparty surface (P18E)', () => {
         body: 'Simple kaftan.',
         budget: { kind: 'fixed', amount: 30000 },
       })
+
     postIds.push(post.body.data.id)
 
     const bid = await apiRequest(app)
@@ -280,12 +298,14 @@ describe('Shipment counterparty surface (P18E)', () => {
       .send({})
 
     const order = await apiRequest(app).get(`/api/orders/${orderId}`).auth(client.token)
+
     expect(order.body.data.currentStage).toBe('sewing-in-progress')
 
     // Backfilled stages say so rather than pretending they were logged live.
     const sewing = order.body.data.milestones.find(
       (m: { stage: string }) => m.stage === 'sewing-in-progress',
     )
+
     expect(sewing.reachedAt).toBeTruthy()
     expect(String(sewing.note)).toMatch(/inferred/i)
   })
@@ -309,6 +329,7 @@ describe('Shipment counterparty surface (P18E)', () => {
       .patch(`/api/shipments/${runId}/cancel`)
       .auth(client.token)
       .send({ reason: 'Changed my mind' })
+
     expect(late.status, late.text).toBe(409)
   })
 
@@ -321,6 +342,7 @@ describe('Shipment counterparty surface (P18E)', () => {
       .send({ stage: 'sewing-in-progress' })
 
     const runs = await apiRequest(app).get(`/api/orders/${orderId}/shipments`).auth(tailor.token)
+
     expect(runs.body.data).toHaveLength(1)
   })
 })

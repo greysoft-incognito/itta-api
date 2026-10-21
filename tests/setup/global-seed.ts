@@ -11,5 +11,6 @@ import { app } from 'src/core/bootstrap'
 export async function setup(): Promise<void> {
   void app
   const alreadySeeded = await User.query().where({ email: 'tailor@itta.demo.ng' }).first()
+
   if (!alreadySeeded) await new IttaDemoSeeder().run()
 }

@@ -29,6 +29,7 @@ export default class AccountController extends BaseController {
       currentPassword: ['required', 'string'],
       password: ['required', 'string', 'min:8'],
     })
+
     await this.assertPassword(user, data.currentPassword)
 
     user.password = await Hash.make(data.password)
@@ -52,6 +53,7 @@ export default class AccountController extends BaseController {
       email: ['required', 'email'],
       currentPassword: ['required', 'string'],
     })
+
     await this.assertPassword(user, data.currentPassword)
     await this.assertUnique('email', data.email, user.id)
 
@@ -80,6 +82,7 @@ export default class AccountController extends BaseController {
       phone: ['required', 'string'],
       currentPassword: ['required', 'string'],
     })
+
     await this.assertPassword(user, data.currentPassword)
     await this.assertUnique('phone', data.phone, user.id)
 
@@ -130,6 +133,7 @@ export default class AccountController extends BaseController {
   /** GET /me/data-export/download — stream the owner's generated export file. */
   async downloadExport() {
     const latest = await this.latest('data-export')
+
     if (!latest || latest.status !== 'ready' || !latest.downloadUrl) {
       throw new RequestException('No export is ready to download', 404)
     }
@@ -147,9 +151,11 @@ export default class AccountController extends BaseController {
   async requestDeletion() {
     const user = this.user()
     const data = await this.validate({ currentPassword: ['required', 'string'] })
+
     await this.assertPassword(user, data.currentPassword)
 
     const open = await this.openRequest('account-deletion')
+
     if (open) {
       return new AccountRequestResource(open)
         .additional({
@@ -179,6 +185,7 @@ export default class AccountController extends BaseController {
   /** DELETE /me/deletion — revoke a scheduled deletion within the grace window. */
   async cancelDeletion() {
     const open = await this.openRequest('account-deletion')
+
     if (!open) throw new RequestException('No pending deletion to cancel', 404)
 
     await open.fill({ status: 'cancelled' }).save()
@@ -231,6 +238,7 @@ export default class AccountController extends BaseController {
       .where({ [field]: value })
       .whereKeyNot('id', selfId)
       .first()
+
     if (taken) throw new RequestException(`That ${field} is already in use`, 422)
   }
 

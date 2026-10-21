@@ -76,6 +76,7 @@ export class SellerProfile extends use(Followable, Model) {
       // Assign a unique public handle from the storefront name if absent.
       if (!profile.getAttribute('username')) {
         const seed = String(profile.getAttribute('businessName') ?? user.getAttribute('name') ?? '')
+
         profile.setAttribute('username', await SellerProfile.generateUsername(seed))
       }
     })
@@ -124,6 +125,7 @@ export class SellerProfile extends use(Followable, Model) {
       get: () => user.getAttribute('name'),
       set: (value: string) => {
         const [firstName, ...lastName] = value.split(' ')
+
         user.setAttribute('firstName', firstName)
         user.setAttribute('lastName', lastName.join(' '))
       },

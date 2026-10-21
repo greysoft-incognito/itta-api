@@ -70,6 +70,7 @@ export function isMeasurementZone(key: string): boolean {
  */
 export function zoneRangeError(key: string, value: number): string | null {
   const zone = ZONE_BY_KEY.get(key)
+
   if (!zone) return `Unknown measurement zone: ${key}`
   if (!Number.isFinite(value)) return `${zone.label} must be a number`
   if (value < zone.min || value > zone.max)
@@ -83,8 +84,10 @@ export function sanitizeZoneValues(
   values: Record<string, unknown> | null | undefined,
 ): Record<string, number> {
   const result: Record<string, number> = {}
+
   for (const zone of MEASUREMENT_ZONES) {
     const value = (values ?? {})[zone.key]
+
     if (typeof value === 'number' && Number.isFinite(value)) result[zone.key] = value
   }
 

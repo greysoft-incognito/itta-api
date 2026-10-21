@@ -20,6 +20,7 @@ async function tailor(lastName: string) {
       role: 'tailor',
     })
     .save()
+
   ids.users.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -46,20 +47,24 @@ describe('Full-text search HTTP', () => {
         description: `Lined with ${token2}.`,
       })
       .save()
+
     await dz.makeFashionId()
     ids.designs.push(dz.id)
 
     // title token
     const byTitle = await apiRequest(app).get(`/api/designs?search=${token1}`)
+
     expect(byTitle.status, byTitle.text).toBe(200)
     expect(byTitle.body.data.map((d: { id: string }) => d.id)).toContain(dz.id)
 
     // description-only token (proves multi-field indexing)
     const byDescription = await apiRequest(app).get(`/api/designs?search=${token2}`)
+
     expect(byDescription.body.data.map((d: { id: string }) => d.id)).toContain(dz.id)
 
     // an unrelated query does not match
     const miss = await apiRequest(app).get('/api/designs?search=nonexistentqwertyterm')
+
     expect(miss.body.data.map((d: { id: string }) => d.id)).not.toContain(dz.id)
 
     // updating a Reviewable design must not try to persist computed columns
@@ -67,6 +72,7 @@ describe('Full-text search HTTP', () => {
       .put(`/api/designs/${dz.id}`)
       .auth(token)
       .send({ title: `Gown ${token1} Deluxe` })
+
     expect(updated.status, updated.text).toBe(202)
     expect(updated.body.data.title).toBe(`Gown ${token1} Deluxe`)
   })
@@ -74,12 +80,15 @@ describe('Full-text search HTTP', () => {
   it('searches tailors by name', async () => {
     // Use seeded tailor profiles: pick one, then search by its first-name token.
     const all = await apiRequest(app).get('/api/tailors')
+
     expect(all.status, all.text).toBe(200)
     const sample = all.body.data.find((c: { name?: string }) => (c.name ?? '').trim().length > 0)
+
     expect(sample, 'expected at least one seeded tailor').toBeTruthy()
 
     const term = String(sample.name).split(' ')[0]
     const hit = await apiRequest(app).get(`/api/tailors?search=${encodeURIComponent(term)}`)
+
     expect(hit.status, hit.text).toBe(200)
     expect(hit.body.data.some((c: { name?: string }) => String(c.name ?? '').includes(term))).toBe(
       true,

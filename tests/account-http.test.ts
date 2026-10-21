@@ -22,6 +22,7 @@ async function user() {
       role: 'client',
     })
     .save()
+
   userIds.push(model.id)
 
   return model
@@ -45,21 +46,25 @@ describe('Account security + lifecycle HTTP', () => {
       .put('/api/me/password')
       .auth(token)
       .send({ currentPassword: 'nope', password: 'newpassword456' })
+
     expect(wrong.status).toBe(422)
 
     const ok = await apiRequest(app)
       .put('/api/me/password')
       .auth(token)
       .send({ currentPassword: 'password123', password: 'newpassword456' })
+
     expect(ok.status).toBe(202)
 
     const fresh = await User.query().findOrFail(u.id)
+
     expect(await Hash.verify('newpassword456', fresh.password)).toBe(true)
 
     // A security alert is emitted to the account owner.
     const alerts = (
       await UserNotification.query().where({ userId: u.id, type: 'SECURITY_ALERT' }).get()
     ).all()
+
     expect(alerts).toHaveLength(1)
     expect(alerts[0].getAttribute('title')).toBe('Password changed')
   })
@@ -73,9 +78,11 @@ describe('Account security + lifecycle HTTP', () => {
       .put('/api/me/email')
       .auth(token)
       .send({ email: newEmail, currentPassword: 'password123' })
+
     expect(res.status).toBe(202)
 
     const fresh = await User.query().findOrFail(u.id)
+
     expect(fresh.email).toBe(newEmail)
     expect(fresh.emailVerifiedAt).toBeFalsy()
   })
@@ -84,13 +91,16 @@ describe('Account security + lifecycle HTTP', () => {
     const token = (await auth.create(await user())).token
 
     const first = await apiRequest(app).post('/api/me/data-export').auth(token).send({})
+
     expect(first.status).toBe(202)
     expect(first.body.data.status).toBe('pending')
 
     const second = await apiRequest(app).post('/api/me/data-export').auth(token).send({})
+
     expect(second.body.data.id).toBe(first.body.data.id) // same open request
 
     const status = await apiRequest(app).get('/api/me/data-export').auth(token)
+
     expect(status.body.data.type).toBe('data-export')
   })
 
@@ -101,21 +111,25 @@ describe('Account security + lifecycle HTTP', () => {
       .post('/api/me/deletion')
       .auth(token)
       .send({ currentPassword: 'wrong' })
+
     expect(denied.status).toBe(422)
 
     const scheduled = await apiRequest(app)
       .post('/api/me/deletion')
       .auth(token)
       .send({ currentPassword: 'password123' })
+
     expect(scheduled.status).toBe(202)
     expect(scheduled.body.data.status).toBe('pending')
     expect(scheduled.body.data.scheduledFor).toBeTruthy()
 
     const cancelled = await apiRequest(app).delete('/api/me/deletion').auth(token)
+
     expect(cancelled.status).toBe(202)
     expect(cancelled.body.data.status).toBe('cancelled')
 
     const status = await apiRequest(app).get('/api/me/deletion').auth(token)
+
     expect(status.body.data.status).toBe('cancelled')
   })
 })

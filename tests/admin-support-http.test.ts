@@ -22,6 +22,7 @@ async function makeUser(role: 'client' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(user.id)
 
   return { user, token: (await auth.create(user)).token }
@@ -49,10 +50,12 @@ describe('Admin support ticket thread', () => {
         status: 'open',
       })
       .save()
+
     ticketIds.push(ticket.id)
 
     // detail includes the submitting user + empty thread
     const detail = await apiRequest(app).get(`/api/admin/support/${ticket.id}`).auth(admin.token)
+
     expect(detail.status, detail.text).toBe(200)
     expect(detail.body.data.user.email).toBe(owner.user.email)
     expect(detail.body.data.messages).toHaveLength(0)
@@ -62,6 +65,7 @@ describe('Admin support ticket thread', () => {
       .post(`/api/admin/support/${ticket.id}/messages`)
       .auth(admin.token)
       .send({ body: 'Can you share a screenshot?' })
+
     expect([200, 201], sent.text).toContain(sent.status)
     expect(sent.body.data.messages).toHaveLength(1)
     expect(sent.body.data.messages[0].authorType).toBe('admin')

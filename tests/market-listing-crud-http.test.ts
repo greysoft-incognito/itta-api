@@ -24,6 +24,7 @@ async function makeUser(role: 'client' | 'tailor' | 'seller') {
       role,
     })
     .save()
+
   userIds.push(user.id)
   if (role === 'seller')
     await new SellerProfile().fill({ userId: user.id, businessName: 'Tunde Stores' }).save()
@@ -35,6 +36,7 @@ describe('Marketplace listing CRUD HTTP', () => {
   afterEach(async () => {
     for (const id of listingIds) {
       const listing = await MarketListing.query().find(id)
+
       if (listing) {
         await ReadyMadeProduct.query().where({ id: listing.listableId }).delete()
         await Accessory.query().where({ id: listing.listableId }).delete()
@@ -64,6 +66,7 @@ describe('Marketplace listing CRUD HTTP', () => {
         imageUrl: 'https://img/1.jpg',
         images: ['https://img/1.jpg'],
       })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.kind).toBe('ready-made')
     expect(created.body.data.name).toBe('Ankara Two-Piece')
@@ -72,10 +75,12 @@ describe('Marketplace listing CRUD HTTP', () => {
     expect(created.body.data.fashionId).toBeTruthy()
     expect(created.body.data.soldCount).toBe(0)
     const id = created.body.data.id
+
     listingIds.push(id)
 
     // public detail route resolves the same listing
     const shown = await apiRequest(app).get(`/api/marketplace/${id}`)
+
     expect(shown.status).toBe(200)
     expect(shown.body.data.name).toBe('Ankara Two-Piece')
 
@@ -83,10 +88,12 @@ describe('Marketplace listing CRUD HTTP', () => {
     const index = await apiRequest(app).get(
       '/api/marketplace?kind=ready-made&search=Ankara Two-Piece',
     )
+
     expect(index.body.data.some((p: { id: string }) => p.id === id)).toBe(true)
 
     // the seller sees it in their own products index
     const mine = await apiRequest(app).get('/api/me/seller/products').auth(token)
+
     expect(mine.status).toBe(200)
     expect(mine.body.data.some((p: { id: string }) => p.id === id)).toBe(true)
 
@@ -95,6 +102,7 @@ describe('Marketplace listing CRUD HTTP', () => {
       name: 'Ankara Two-Piece (Deluxe)',
       price: 160000,
     })
+
     expect(updated.status, updated.text).toBe(202)
     expect(updated.body.code).toBe(202)
     expect(updated.body.data.name).toBe('Ankara Two-Piece (Deluxe)')
@@ -103,13 +111,16 @@ describe('Marketplace listing CRUD HTTP', () => {
     expect(updated.body.data.sellerLocation).toBe('Lagos')
     expect(updated.body.data.sizes).toEqual(['S', 'M', 'L'])
     const reindex = await apiRequest(app).get('/api/marketplace?search=Deluxe')
+
     expect(reindex.body.data.some((p: { id: string }) => p.id === id)).toBe(true)
 
     // delete removes both the listing and its detail
     const removed = await apiRequest(app).delete(`/api/me/seller/products/${id}`).auth(token)
+
     expect(removed.status).toBe(204)
     expect(await MarketListing.query().find(id)).toBeNull()
     const gone = await apiRequest(app).get(`/api/marketplace/${id}`)
+
     expect(gone.status).toBe(404)
   })
 
@@ -125,6 +136,7 @@ describe('Marketplace listing CRUD HTTP', () => {
       price: 38000,
       sellerLocation: 'Abuja',
     })
+
     expect(created.status, created.text).toBe(201)
     expect(created.body.data.kind).toBe('accessory')
     listingIds.push(created.body.data.id)
@@ -136,6 +148,7 @@ describe('Marketplace listing CRUD HTTP', () => {
         name: 'Nope',
         price: 1000,
       })
+
       expect(forbidden.status).toBe(403)
     }
 
@@ -144,6 +157,7 @@ describe('Marketplace listing CRUD HTTP', () => {
       name: 'Nope',
       price: 1000,
     })
+
     expect(unauthenticated.status).toBe(401)
   })
 
@@ -155,6 +169,7 @@ describe('Marketplace listing CRUD HTTP', () => {
       name: 'Adire',
       price: 5000,
     })
+
     expect(response.status).toBe(422)
   })
 })

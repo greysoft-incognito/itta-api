@@ -23,6 +23,7 @@ async function makeUser(role: 'client' | 'seller' | 'admin') {
       role,
     })
     .save()
+
   userIds.push(model.id)
 
   return { model, token: (await auth.create(model)).token }
@@ -46,6 +47,7 @@ async function rentalItem(sellerId: string) {
       published: true,
     })
     .save()
+
   itemIds.push(item.id)
 
   return item
@@ -74,6 +76,7 @@ async function booking(item: RentalItem, clientId: string) {
       status: 'confirmed',
     })
     .save()
+
   rentalIds.push(rental.id)
 
   return rental
@@ -108,6 +111,7 @@ describe('Admin rentals oversight HTTP', () => {
       .post(`/api/admin/rental-items/${item.id}/unpublish`)
       .auth(admin.token)
       .send({})
+
     expect([200, 201], down.text).toContain(down.status)
     expect((await apiRequest(app).get(`/api/rentals/${item.id}`)).status).toBe(404)
     expect(
@@ -119,6 +123,7 @@ describe('Admin rentals oversight HTTP', () => {
       .post(`/api/admin/rental-items/${item.id}/publish`)
       .auth(admin.token)
       .send({})
+
     expect([200, 201], up.text).toContain(up.status)
     expect((await apiRequest(app).get(`/api/rentals/${item.id}`)).status).toBe(200)
   })
@@ -132,6 +137,7 @@ describe('Admin rentals oversight HTTP', () => {
 
     // Item detail carries its bookings.
     const detail = await apiRequest(app).get(`/api/admin/rental-items/${item.id}`).auth(admin.token)
+
     expect(detail.status, detail.text).toBe(200)
     expect(detail.body.data).toMatchObject({ id: item.id, published: true })
     expect(detail.body.data.bookings.some((b: { id: string }) => b.id === rental.id)).toBe(true)
@@ -140,17 +146,20 @@ describe('Admin rentals oversight HTTP', () => {
     const list = await apiRequest(app)
       .get('/api/admin/rental-bookings?status=confirmed')
       .auth(admin.token)
+
     expect(list.status, list.text).toBe(200)
     expect(list.body.data.some((b: { id: string }) => b.id === rental.id)).toBe(true)
 
     const one = await apiRequest(app)
       .get(`/api/admin/rental-bookings/${rental.id}`)
       .auth(admin.token)
+
     expect(one.body.data).toMatchObject({ id: rental.id, status: 'confirmed', total: 62_000 })
   })
 
   it('gates oversight on marketplace.manage', async () => {
     const member = await makeUser('client')
+
     expect((await apiRequest(app).get('/api/admin/rental-items').auth(member.token)).status).toBe(
       403,
     )

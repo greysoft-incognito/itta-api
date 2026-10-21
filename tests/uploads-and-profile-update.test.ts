@@ -31,6 +31,7 @@ describe('image upload route + profile update', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(user.id)
     await new ClientProfile().fill({ userId: user.id }).save()
 
@@ -41,6 +42,7 @@ describe('image upload route + profile update', () => {
     const { token } = await client()
 
     const res = await apiRequest(app).post('/api/me/uploads').auth(token).send({})
+
     expect(res.status, res.text).toBe(422)
   })
 
@@ -51,9 +53,11 @@ describe('image upload route + profile update', () => {
       name: 'Lola Ade',
       location: 'Lekki, Lagos',
     })
+
     expect(update.status, update.text).toBe(202)
 
     const show = await apiRequest(app).get('/api/me/profile').auth(token)
+
     expect(show.body.data.name).toBe('Lola Ade')
     expect(show.body.data.location).toBe('Lekki, Lagos')
   })

@@ -28,6 +28,7 @@ export default class ActivityController extends BaseController {
   /** Dismiss (delete) one of the user's own activity entries. */
   async dismiss() {
     const activity = await Activity.query().findOrFail(String(this.params.activity))
+
     assertOwner(activity.userId, this.ctx.req.user!.id)
     await activity.delete()
 

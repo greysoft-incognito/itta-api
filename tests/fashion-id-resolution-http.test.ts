@@ -34,11 +34,13 @@ describe('Fashion ID resolution for marketplace products', () => {
         role: 'tailor',
       })
       .save()
+
     userIds.push(seller.id)
 
     const product = await new ReadyMadeProduct()
       .fill({ name: `Tunic ${randomUUID()}`, price: 12000, stock: 3 } as never)
       .save()
+
     productIds.push(product.id)
     const listing = await new MarketListing()
       .fill({
@@ -51,18 +53,22 @@ describe('Fashion ID resolution for marketplace products', () => {
         soldCount: 0,
       })
       .save()
+
     listingIds.push(listing.id)
 
     // The inverse morph resolves the listing directly from the detail record.
     const viaRelation = await product.listing().first()
+
     expect(viaRelation?.id).toBe(listing.id)
 
     // The Fashion ID is auto-allocated by HasFashionId on create.
     await product.load('fashionId')
     const value = (product.getAttribute('fashionId') as FashionId).getAttribute('value')
+
     expect(value).toBeTruthy()
 
     const res = await apiRequest(app).get(`/api/fashion-id/${value}`)
+
     expect(res.status).toBe(200)
     expect(res.body.data.type).toBe('ready_made')
     expect(res.body.data.resource).toBeTruthy()

@@ -63,8 +63,10 @@ export async function createOrder(input: CreateOrderInput): Promise<Job> {
     .save()
 
   let position = 0
+
   for (const { stage, label } of MILESTONE_STAGES) {
     const reached = stage === 'request-accepted'
+
     await new OrderMilestone()
       .fill({
         orderId: order.id,

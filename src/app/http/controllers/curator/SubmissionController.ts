@@ -102,12 +102,14 @@ export default class CuratorSubmissionController extends BaseController {
   /** PATCH /me/curator/submissions/:submission — edit a pending submission. */
   async update() {
     const submission = await this.find()
+
     if (submission.getAttribute('status') !== 'pending') {
       throw new RequestException('Only pending submissions can be edited', 422)
     }
 
     const data = await this.validateSubmission(false)
     const patch: Record<string, unknown> = {}
+
     for (const field of EDITABLE) {
       if (field in this.body) patch[field] = (data as Record<string, unknown>)[field] ?? null
     }
@@ -126,6 +128,7 @@ export default class CuratorSubmissionController extends BaseController {
   /** DELETE /me/curator/submissions/:submission — withdraw a pending submission. */
   async destroy() {
     const submission = await this.find()
+
     if (submission.getAttribute('status') !== 'pending') {
       throw new RequestException('Only pending submissions can be withdrawn', 422)
     }
@@ -138,6 +141,7 @@ export default class CuratorSubmissionController extends BaseController {
     const submission = await CuratorSubmission.query()
       .where({ id: String(this.params.submission), curatorUserId: this.userId() })
       .first()
+
     if (!submission) throw new RequestException('Submission not found', 404)
 
     return submission
@@ -167,6 +171,7 @@ export default class CuratorSubmissionController extends BaseController {
       const designer = await FashionDesigner.query()
         .where({ id: String(data.designerId) })
         .first()
+
       if (designer) return designer.getAttribute('name') as string
     }
 

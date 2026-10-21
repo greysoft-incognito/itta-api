@@ -137,6 +137,7 @@ export class IttaDemoCollectionSeeder extends Seeder {
       }
 
       const chosen = pool.slice(cursor, cursor + (seed.picks ?? 4))
+
       cursor += seed.picks ?? 4
       const items: CollectionItemRef[] = chosen.map((d) => ({
         kind: 'design',

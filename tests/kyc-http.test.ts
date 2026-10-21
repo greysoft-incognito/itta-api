@@ -60,6 +60,7 @@ async function seedSession(
       }) as never,
     )
     .save()
+
   await KycVerification.query().where({ id: row.id }).update({ status })
 
   return row
@@ -67,10 +68,12 @@ async function seedSession(
 
 async function verifyStep(token: string, step: 'identity' | 'address') {
   const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step })
+
   expect([200, 201], open.text).toContain(open.status)
   const sessionId = open.body.data.sessionId as string
 
   const done = await apiRequest(app).put(`/api/me/kyc/sessions/${sessionId}`).auth(token).send({})
+
   expect(done.status, done.text).toBe(200)
 
   return done.body.data
@@ -85,6 +88,7 @@ describe('KYC HTTP (provider sessions)', () => {
   it('defaults to unverified and reports the active provider + empty steps', async () => {
     const { token } = await user('client')
     const res = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(res.status).toBe(200)
     expect(res.body.data).toMatchObject({ tier: 0, status: 'unverified', provider: 'local' })
     expect(res.body.data.steps).toMatchObject({ identity: null, address: null })
@@ -97,6 +101,7 @@ describe('KYC HTTP (provider sessions)', () => {
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'identity' })
+
     expect(open.status).toBe(201)
     expect(open.body.data).toMatchObject({
       step: 'identity',
@@ -111,6 +116,7 @@ describe('KYC HTTP (provider sessions)', () => {
       .send({})
 
     const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(status.body.data).toMatchObject({ tier: 1, status: 'verified' })
     expect(status.body.data.steps.identity).toMatchObject({ status: 'approved', step: 'identity' })
   })
@@ -122,6 +128,7 @@ describe('KYC HTTP (provider sessions)', () => {
     await verifyStep(token, 'address')
 
     const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(status.body.data).toMatchObject({ tier: 2, status: 'verified' })
   })
 
@@ -132,11 +139,13 @@ describe('KYC HTTP (provider sessions)', () => {
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'identity' })
+
     expect(first.status).toBe(201)
     const again = await apiRequest(app)
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'identity' })
+
     expect(again.status).toBe(200)
     expect(again.body.data.sessionId).toBe(first.body.data.sessionId)
   })
@@ -152,6 +161,7 @@ describe('KYC HTTP (provider sessions)', () => {
     expect(res.status).toBe(422)
     expect(res.body.message).toBe('Verify your identity before your address.')
     const status = await apiRequest(app).get('/api/me/kyc').auth(token)
+
     expect(status.body.data.tier).toBe(0)
     expect(status.body.data.steps.address).toBeNull()
   })
@@ -172,6 +182,7 @@ describe('KYC HTTP (provider sessions)', () => {
     expect(refreshed.body.data.sessionId).not.toBe(first.body.data.sessionId)
     // The expired/refreshed row is deleted, not left lying around.
     const rows = await KycVerification.query().where({ userId: model.id, step: 'identity' }).count()
+
     expect(Number(rows)).toBe(1)
   })
 
@@ -182,6 +193,7 @@ describe('KYC HTTP (provider sessions)', () => {
     const { token, model } = await user('client')
 
     const staleId = `local-identity-expired-${randomUUID()}`
+
     await new KycVerification()
       .fill(
         KycVerification.providerSessionPayload({
@@ -201,6 +213,7 @@ describe('KYC HTTP (provider sessions)', () => {
       .save()
 
     const res = await apiRequest(app).put(`/api/me/kyc/sessions/${staleId}`).auth(token).send({})
+
     expect(res.status, res.text).toBe(201)
     expect(res.body.data.sessionId).not.toBe(staleId)
     expect(res.body.data.sessionToken).toBeTruthy()
@@ -209,6 +222,7 @@ describe('KYC HTTP (provider sessions)', () => {
     const remaining = (
       await KycVerification.query().where({ userId: model.id, step: 'identity' }).get()
     ).all()
+
     expect(remaining.map((r) => r.providerSessionId)).toEqual([res.body.data.sessionId])
   })
 
@@ -218,6 +232,7 @@ describe('KYC HTTP (provider sessions)', () => {
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'facial' })
+
     expect(bad.status).toBe(422)
   })
 
@@ -229,20 +244,24 @@ describe('KYC HTTP (provider sessions)', () => {
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'identity', refresh: true })
+
     expect(res.status, res.text).toBe(409)
 
     const still = await KycVerification.query().where({ id: reviewing.id }).first()
+
     expect(still?.status).toBe('in_review')
   })
 
   it('only counts declined verdicts toward the per-step attempt cap', async () => {
     const { token, model } = await user('client')
+
     for (let i = 0; i < 3; i++) await seedSession(model.id, 'expired')
 
     const afterExpiries = await apiRequest(app)
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'identity' })
+
     expect(afterExpiries.status, afterExpiries.text).toBe(201)
 
     await KycVerification.query().where({ userId: model.id }).delete()
@@ -252,6 +271,7 @@ describe('KYC HTTP (provider sessions)', () => {
       .post('/api/me/kyc/sessions')
       .auth(token)
       .send({ step: 'identity' })
+
     expect(afterDeclines.status).toBe(423)
   })
 })

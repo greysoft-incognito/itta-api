@@ -66,6 +66,7 @@ describe('SendNotification job', () => {
 
   it('runs inline under the sync driver when dispatched', async () => {
     const email = stubChannel()
+
     vi.spyOn(Notification, 'email').mockReturnValue(email.builder)
 
     await SendNotification.dispatch({

@@ -76,6 +76,7 @@ export default class ShipmentController extends BaseController {
   @Bind()
   async requestPickup(shipment: Shipment) {
     const userId = this.userId()
+
     if (shipment.pickup?.id !== userId) {
       throw new RequestException('Only the party holding the item can request a pickup', 403)
     }
@@ -194,6 +195,7 @@ export default class ShipmentController extends BaseController {
    */
   private async advanceSewing(orderId: string): Promise<void> {
     const order = await Job.query().find(orderId)
+
     if (!order) return
     if (stageIndex(order.currentStage ?? '') >= stageIndex(SEWING_STAGE)) return
 
@@ -203,6 +205,7 @@ export default class ShipmentController extends BaseController {
     await Job.transaction(async () => {
       for (const stage of upTo) {
         const milestone = await OrderMilestone.query().where({ orderId, stage }).first()
+
         if (!milestone || milestone.reachedAt) continue
 
         await milestone

@@ -5,6 +5,7 @@ import { User } from 'src/app/models/User'
 export default class ProfileController extends BaseController {
   async show() {
     const user = this.ctx.req.user as User
+
     await user.loadProfile()
 
     return new ProfileResource(user.getAttribute('profile')!).additional({

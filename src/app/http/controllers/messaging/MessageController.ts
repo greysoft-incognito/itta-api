@@ -178,6 +178,7 @@ export default class MessageController extends BaseController {
         body: data.body,
       })
       .save()
+
     await syncMedia({
       attachableType: 'Message',
       attachableId: message.id,
@@ -202,6 +203,7 @@ export default class MessageController extends BaseController {
 
   private async markRead(conversation: Conversation, role: ParticipantRole) {
     const field = role === 'client' ? 'clientLastReadAt' : 'providerLastReadAt'
+
     await conversation.fill({ [field]: new Date() }).save()
 
     return { status: 'success', message: 'Marked read', code: 200, data: { unread: 0 } }

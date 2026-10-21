@@ -27,6 +27,7 @@ describe('settings preference endpoints', () => {
         role: 'client',
       })
       .save()
+
     userIds.push(user.id)
     await new ClientProfile().fill({ userId: user.id }).save()
 
@@ -37,6 +38,7 @@ describe('settings preference endpoints', () => {
     const t = await token()
 
     const show = await apiRequest(app).get('/api/me/preferences').auth(t)
+
     expect(show.status, show.text).toBe(200)
     expect(show.body.data.region).toBeDefined()
     expect(show.body.data.privacy).toBeDefined()
@@ -46,6 +48,7 @@ describe('settings preference endpoints', () => {
       visibility: 'followers',
       allowMessages: false,
     })
+
     expect(update.status, update.text).toBe(202)
     expect(update.body.data.region.country).toBe('Ghana')
     expect(update.body.data.privacy.visibility).toBe('followers')
@@ -56,6 +59,7 @@ describe('settings preference endpoints', () => {
     const t = await token()
 
     const show = await apiRequest(app).get('/api/notifications/preferences').auth(t)
+
     expect(show.status, show.text).toBe(200)
 
     const next = { ...show.body.data, order: { in_app: true, push: false, email: false } }
@@ -63,6 +67,7 @@ describe('settings preference endpoints', () => {
       .put('/api/notifications/preferences')
       .auth(t)
       .send({ preferences: next })
+
     expect(update.status, update.text).toBeLessThan(300)
     expect(update.body.data.order.push).toBe(false)
   })

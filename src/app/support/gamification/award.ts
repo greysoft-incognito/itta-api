@@ -13,6 +13,7 @@ import { applyEvent } from './engine'
  */
 export async function awardGamification(userId: string, event: GamificationEvent): Promise<void> {
   const user = await User.query().find(userId)
+
   if (!user) return
 
   await mutateProfile(userId, gamificationRole(user.role), (current) => applyEvent(current, event))
