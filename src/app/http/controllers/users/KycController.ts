@@ -285,6 +285,7 @@ export default class KycController extends BaseController {
       sessionToken: verification.sessionToken,
       verificationUrl: verification.verificationUrl,
       canRetry: retryable,
+      processing: verification.isAwaitingDecision(),
       reason: (verification.decision as { reason?: string } | null)?.reason ?? null,
       submittedAt: verification.submittedAt,
       decidedAt: verification.decidedAt,

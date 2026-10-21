@@ -21,6 +21,8 @@ const REUSABLE_STATUSES: KycVerificationStatus[] = [
 const OPEN_STATUSES: KycVerificationStatus[] = ['not_started', 'in_progress']
 const SUBMITTED_STATUSES: KycVerificationStatus[] = ['approved', 'declined', 'in_review']
 const DECIDED_STATUSES: KycVerificationStatus[] = ['approved', 'declined']
+/** Provider statuses meaning the capture is done and a decision is being made. */
+const AWAITING_DECISION_STATUSES = ['processing', 'liveness_submitted']
 
 type ProviderSessionAttributesInput = {
   userId: string
@@ -79,6 +81,21 @@ export class KycVerification extends Model {
 
   isLocalProvider() {
     return this.provider === 'local'
+  }
+
+  /**
+   * The person finished the capture and the provider is deciding (OCR, liveness,
+   * face match). Still `in_progress` here, but nothing is left for them to do.
+   */
+  isAwaitingDecision() {
+    if (this.status !== 'in_progress') return false
+
+    const metadata = (this.metadata ?? {}) as { providerStatus?: string; webhookEvent?: string }
+
+    return (
+      AWAITING_DECISION_STATUSES.includes(String(metadata.providerStatus ?? '')) ||
+      metadata.webhookEvent === 'verification.processing'
+    )
   }
 
   /** Still open in the widget (not yet submitted for a verdict). */
