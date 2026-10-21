@@ -52,9 +52,7 @@ async function applyIdentity(
 
   await kyc
     .fill({
-      legalName:
-        pii.fullName ??
-        ([pii.firstName, pii.lastName].filter(Boolean).join(' ') || kyc.legalName || null),
+      legalName: legalNameOf(pii) ?? kyc.legalName ?? null,
       dateOfBirth: pii.dateOfBirth ?? kyc.dateOfBirth ?? null,
       nin: pii.documentNumber ?? kyc.nin ?? null,
       ninStatus: 'verified',
@@ -66,6 +64,34 @@ async function applyIdentity(
       rejectionReason: null,
     } as never)
     .save()
+}
+
+/** The person's legal name from the provider's read, tidied for display; null when none was read. */
+function legalNameOf(pii: KycSessionPii): string | null {
+  return formatPersonName(pii.fullName ?? [pii.firstName, pii.lastName].filter(Boolean).join(' '))
+}
+
+/**
+ * Tidy a name read off an ID document. Documents print names in capitals and
+ * often separate them with commas ("NGOZI, AMAKA" plus "EZE"), so commas
+ * are dropped and an all-capitals name is title-cased, keeping hyphenated and
+ * apostrophe'd parts ("ADA-OBI" → "Ada-Obi", "O'NEIL" → "O'Neil"). A name that
+ * already mixes cases is kept as printed, since its capitals are deliberate
+ * ("McDonald", "de la Cruz").
+ */
+export function formatPersonName(name: string | null | undefined): string | null {
+  const words = (name ?? '').replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return null
+
+  const joined = words.join(' ')
+  if (joined !== joined.toUpperCase()) return joined
+
+  return joined
+    .toLowerCase()
+    .replace(
+      /(^|[\s'-])(\p{L})/gu,
+      (_, before: string, letter: string) => before + letter.toUpperCase(),
+    )
 }
 
 async function applyAddress(
