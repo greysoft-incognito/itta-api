@@ -11,6 +11,7 @@ import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { verifyKyc } from './helpers/kyc'
 
 const userIds: string[] = []
 const H = 'X-Itta-Profile'
@@ -27,6 +28,8 @@ async function makeUser(role: 'client' | 'admin') {
     .save()
 
   userIds.push(model.id)
+
+  await verifyKyc(model.id)
 
   return { model, token: (await auth.create(model)).token }
 }
@@ -119,6 +122,8 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .send({ role: 'tailor', bio: 'B' })
     const tailorA = a.body.data.id
     const tailorB = b.body.data.id
+
+    await verifyKyc(u.model.id)
 
     // Each studio earns on its own completed jobs (net of the 10% sell commission).
     await new Job()

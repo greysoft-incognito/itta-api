@@ -10,6 +10,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
+import { verifyKyc } from './helpers/kyc'
 
 const userIds: string[] = []
 const listingIds: string[] = []
@@ -28,6 +29,8 @@ async function makeUser(role: 'client' | 'tailor' | 'seller') {
   userIds.push(user.id)
   if (role === 'seller')
     await new SellerProfile().fill({ userId: user.id, businessName: 'Tunde Stores' }).save()
+
+  await verifyKyc(user.id)
 
   return { user, token: (await auth.create(user)).token }
 }

@@ -11,6 +11,7 @@ import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { randomUUID } from 'node:crypto'
+import { verifyKyc } from './helpers/kyc'
 
 /**
  * End-to-end journey HTTP
@@ -51,6 +52,8 @@ describe('End-to-end journey HTTP', () => {
     expect(res.body.token).toBeTruthy()
     expect(res.body.role).toBe(role)
     userIds.push(res.body.data.id)
+
+    await verifyKyc(res.body.data.id as string)
 
     return { token: res.body.token as string, userId: res.body.data.id as string }
   }

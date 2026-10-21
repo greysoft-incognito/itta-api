@@ -40,6 +40,7 @@ export default class SellerPayoutController extends BaseController {
 
   /** POST /me/seller/payouts — request a withdrawal of the given amount. */
   async request() {
+    await this.assertKycTier(2, 'Verify your address to withdraw payouts.')
     const data = await this.validate({ amount: ['required', 'integer', 'min:1'] })
     const payout = await requestPayout(this.userId(), Number(data.amount))
 

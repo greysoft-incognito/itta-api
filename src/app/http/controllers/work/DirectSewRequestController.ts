@@ -1,4 +1,5 @@
 import { DesignReference, DirectSewRequest } from '@app/models/DirectSewRequest'
+import { KYC_HIGH_VALUE_REQUEST } from 'src/app/support/kyc/tier'
 
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
@@ -88,6 +89,13 @@ export default class DirectSewRequestController extends BaseController {
 
     await this.assertDesignVisible(designReference)
     const budget = this.parseBudget(data.budget as Record<string, unknown>)
+    // High-value requests need a verified identity: the budget, or for an open
+    // budget the tailor's starting price.
+    const price = budget.amount ?? (await this.startingPrice(data.providerId))
+
+    if (price > KYC_HIGH_VALUE_REQUEST) {
+      await this.assertKycTier(1, 'Verify your identity to send requests over ₦50,000.')
+    }
     const profile = await this.loadOwnedProfile(data.measurementProfileId, clientId)
 
     const request = await new DirectSewRequest()
@@ -159,6 +167,13 @@ export default class DirectSewRequestController extends BaseController {
   }
 
   /** Resolve a tailor-profile id to the owning user id (the stored providerId). */
+  /** The tailor's starting price in naira, or 0 when they haven't set one. */
+  private async startingPrice(tailorProfileId: string): Promise<number> {
+    const profile = await TailorProfile.query().where({ id: tailorProfileId }).first()
+
+    return Number(profile?.startingPrice ?? 0)
+  }
+
   private async resolveProviderUserId(tailorProfileId: string): Promise<string> {
     const profile = await TailorProfile.query().where({ id: tailorProfileId }).first()
 

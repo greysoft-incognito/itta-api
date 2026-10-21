@@ -12,6 +12,7 @@ import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { verifyKyc } from './helpers/kyc'
 
 const userIds: string[] = []
 const H = 'X-Itta-Profile'
@@ -28,6 +29,8 @@ async function makeUser(role: 'client' | 'admin' | 'tailor') {
     .save()
 
   userIds.push(model.id)
+
+  await verifyKyc(model.id)
 
   return { model, token: (await auth.create(model)).token }
 }
@@ -47,6 +50,8 @@ async function tailorOwner(price = 100000) {
       durationDays: 7,
     })
     .save()
+
+  await verifyKyc(model.id)
 
   return { model, token, profile }
 }

@@ -10,6 +10,8 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
+import { ClientProfile } from 'src/app/models/ClientProfile'
+import { verifyKyc } from './helpers/kyc'
 
 const userIds: string[] = []
 
@@ -35,6 +37,10 @@ async function user(role: 'client' | 'tailor') {
             .save()
         ).id
       : undefined
+
+  if (role === 'client') await new ClientProfile().fill({ userId: model.id }).save()
+
+  await verifyKyc(model.id)
 
   return { model, token: (await auth.create(model)).token, tailorProfileId }
 }

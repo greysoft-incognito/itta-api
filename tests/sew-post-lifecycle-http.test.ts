@@ -10,6 +10,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
+import { verifyKyc } from './helpers/kyc'
 
 const postIds: string[] = []
 const userIds: string[] = []
@@ -26,6 +27,8 @@ async function freshClient() {
     .save()
 
   userIds.push(user.id)
+
+  await verifyKyc(user.id)
 
   return { user, token: (await auth.create(user)).token }
 }
@@ -45,6 +48,8 @@ async function freshTailor() {
   const profile = await new TailorProfile()
     .fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 })
     .save()
+
+  await verifyKyc(user.id)
 
   return { user, token: (await auth.create(user)).token, profileId: profile.id }
 }

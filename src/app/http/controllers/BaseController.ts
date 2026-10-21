@@ -5,6 +5,9 @@ import { HttpContext } from 'clear-router/types/express'
 import type { TailorProfile } from '@app/models/TailorProfile'
 import type { UserRole } from 'src/app/support/roles'
 import { tailorProfileFor } from '@app/support/active-profile'
+import { RequestException } from '@arkstack/common'
+import { User } from '@app/models/User'
+import { actingProfile, profileKycTier } from 'src/app/support/kyc/tier'
 
 export class BaseController extends Controller<HttpContext> {
   /** The active session profile id from the `X-Itta-Profile` header (Phase 15A), or null. */
@@ -42,6 +45,18 @@ export class BaseController extends Controller<HttpContext> {
   /** Whether the active managed grant confers a given permission (owned profiles bypass this). */
   protected activeProfileScopeAllows(permission: string): boolean {
     return this.activeProfileScope().includes(permission)
+  }
+
+  /**
+   * Require the acting profile (the active-profile header's, owned or managed) to
+   * hold at least this KYC tier. The app checks first and offers verification;
+   * this keeps an API call from skipping it.
+   */
+  protected async assertKycTier(tier: 1 | 2, message: string): Promise<void> {
+    const user = await User.query().findOrFail(this.ctx.req.user!.id)
+    const profile = await actingProfile(user, this.activeProfileId())
+
+    if (!profile || (await profileKycTier(profile)) < tier) throw new RequestException(message, 403)
   }
 
   async validate<D extends Record<string, any>, R extends RulesForData<D>>(

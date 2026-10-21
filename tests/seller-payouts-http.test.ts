@@ -11,6 +11,7 @@ import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { verifyKyc } from './helpers/kyc'
 
 const SECRET = 'sk_test_payouts'
 const userIds: string[] = []
@@ -28,6 +29,8 @@ async function seller() {
 
   userIds.push(model.id)
   await new SellerProfile().fill({ userId: model.id, businessName: 'Payout Stores' }).save()
+
+  await verifyKyc(model.id)
 
   return { model, token: (await auth.create(model)).token }
 }

@@ -102,6 +102,7 @@ export default class BidController extends BaseController {
     const profile = await this.activeTailorProfile()
 
     if (!profile) throw new RequestException('You need a tailor profile to bid', 422)
+    await this.assertKycTier(1, 'Verify your identity to bid on sew posts.')
     const pro = await hasPro(user.id)
 
     const eligibility: TailorEligibility = {

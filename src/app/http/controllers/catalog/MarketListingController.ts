@@ -69,6 +69,7 @@ export default class MarketListingController extends BaseController {
    */
   @Bind()
   async create(req: Request<User>) {
+    await this.assertKycTier(1, 'Verify your identity to list products.')
     const data = await this.validate({
       kind: ['required', 'in:ready-made,accessory'],
       name: ['required', 'string'],
@@ -140,6 +141,7 @@ export default class MarketListingController extends BaseController {
   async update(marketListing: MarketListing, req: Request<User>) {
     assertOwner(marketListing.userId, req.user!.id)
     this.assertManageable(marketListing)
+    await this.assertKycTier(1, 'Verify your identity to list products.')
 
     await marketListing.load('listable')
     const detail = marketListing.getAttribute('listable') as Listable | undefined

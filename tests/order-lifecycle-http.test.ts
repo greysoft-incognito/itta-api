@@ -10,6 +10,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
+import { verifyKyc } from './helpers/kyc'
 
 const postIds: string[] = []
 const userIds: string[] = []
@@ -41,6 +42,8 @@ async function tailorToken_(): Promise<string> {
     .fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 })
     .save()
 
+  await verifyKyc(tailor.id)
+
   return (await auth.create(tailor)).token
 }
 
@@ -57,6 +60,7 @@ describe('Order lifecycle HTTP', () => {
     await new TailorProfile()
       .fill({ userId: tailor.id, specialisms: [], rating: 0, reviewCount: 0 })
       .save()
+    await verifyKyc(tailor.id)
     tailorToken = (await auth.create(tailor)).token
     providerUserId = tailor.id
   })

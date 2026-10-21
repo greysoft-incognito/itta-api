@@ -11,6 +11,7 @@ import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { verifyKyc } from './helpers/kyc'
 
 const SECRET = 'sk_test_tailor_payouts'
 const userIds: string[] = []
@@ -31,6 +32,8 @@ async function tailor() {
   const profile = await new TailorProfile().fill({ userId: model.id }).save()
 
   profileIds.push(profile.id)
+
+  await verifyKyc(model.id)
 
   return { model, profile, token: (await auth.create(model)).token }
 }

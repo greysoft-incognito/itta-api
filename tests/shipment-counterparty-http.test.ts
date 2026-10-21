@@ -14,6 +14,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
+import { verifyKyc } from './helpers/kyc'
 
 const userIds: string[] = []
 const postIds: string[] = []
@@ -39,6 +40,8 @@ async function account(role: 'client' | 'tailor') {
   } else {
     await user.profile().make().save()
   }
+
+  await verifyKyc(user.id)
 
   return { user, token: (await auth.create(user)).token }
 }
