@@ -1,3 +1,5 @@
+import type { KycVerificationStatus } from './status'
+
 /**
  * KYC provider abstraction (ported from Roseed). A provider drives an external
  * identity-verification session; `KycProviderManager` resolves the active one from
@@ -32,9 +34,14 @@ export type KycSession = {
 
 export type KycSessionDecision = {
   providerSessionId: string
-  status: string
+  /** Canonical lifecycle status (already normalized by the provider). */
+  status: KycVerificationStatus
+  /** Human-readable reason for a declined/held session, when the provider gives one. */
+  reason?: string | null
   decision: Record<string, unknown>
   metadata?: Record<string, unknown>
+  /** PII extracted alongside the decision, when the provider returned it in the same call. */
+  pii?: KycSessionPii
 }
 
 export type KycSessionAddress = {
@@ -55,6 +62,28 @@ export type KycSessionPii = {
   documentNumber?: string | null
   address?: KycSessionAddress | null
 }
+
+/** A verified, provider-parsed webhook delivery. */
+export type KycWebhookEvent = {
+  providerSessionId: string
+  /** Provider event name (e.g. `verification.approved`), when it sends one. */
+  event: string | null
+  /** Canonical lifecycle status the delivery reports. */
+  status: KycVerificationStatus
+  reason?: string | null
+  /** Our reference for the person (the user id), echoed back by the provider. */
+  userReference?: string | null
+  assets?: Record<string, string> | null
+  /** The raw delivery, kept as the session's decision record. */
+  payload: Record<string, unknown>
+}
+
+/**
+ * Outcome of pointing the provider's webhook endpoint at a URL: an existing
+ * endpoint was repointed, or a new one was created (its signing secret is then
+ * returned once, to be saved as the verification secret).
+ */
+export type KycWebhookSyncResult = { action: 'updated' } | { action: 'created'; secret: string }
 
 export type KycWebhookSignatureInput = {
   headers: Record<string, string | string[] | undefined>

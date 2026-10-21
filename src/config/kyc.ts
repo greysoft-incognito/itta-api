@@ -10,6 +10,10 @@ export default () => {
     max_attempts_per_step: Number(env('KYC_MAX_ATTEMPTS_PER_STEP', 3)),
     // Cooldown (seconds) before a status read re-polls a still-reviewing session.
     review_poll_seconds: Number(env('KYC_REVIEW_POLL_SECONDS', 5)),
+    // Whether GET /me/kyc re-polls unsettled sessions at all. Leave on as the safety
+    // net for missed webhooks; turn off to prove decisions arrive by webhook alone.
+    // String(): `env()` may already have cast "false" to a boolean.
+    reconcile_on_read: String(env('KYC_RECONCILE_ON_READ', 'true')) !== 'false',
     // Per-step provider override (falls back to the active provider).
     identity: { provider: env('KYC_IDENTITY_PROVIDER') || provider },
     address: { provider: env('KYC_ADDRESS_PROVIDER') || provider },
@@ -17,8 +21,13 @@ export default () => {
       arkyc: {
         secret_key: env('ARKYC_SECRET_KEY', env('KYC_API_KEY')),
         api_url: env('ARKYC_API_URL', 'https://api.arkyc.toneflix.net'),
-        widget_url: env('ARKYC_WIDGET_URL', 'https://arkyc.toneflix.net/verify'),
         webhook_secret: env('ARKYC_WEBHOOK_SECRET', env('KYC_WEBHOOK_SECRET')),
+        // Dev convenience: when the server starts behind a tunnel (`ark dev -t`),
+        // point the Arkyc webhook endpoint at it. Off unless explicitly enabled.
+        // String(): `env()` may already have cast "true" to a boolean.
+        webhook_sync: String(env('ARKYC_WEBHOOK_SYNC', 'false')) === 'true',
+        // Path of KycWebhookController, appended to the tunnel URL.
+        webhook_path: env('ARKYC_WEBHOOK_PATH', '/api/webhooks/kyc'),
         workflow_id: env('ARKYC_WORKFLOW_ID', env('KYC_WORKFLOW_ID')),
         workflows: {
           identity: env(

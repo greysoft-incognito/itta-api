@@ -1,62 +1,97 @@
-import { Arkyc, ArkycApiError } from '@arkyc/sdk'
+import {
+  Arkyc,
+  ArkycApiError,
+  type DecisionReason,
+  type VerificationSession,
+  type WebhookEvent,
+  type WebhookEventName,
+  WebhookSigner,
+} from '@arkyc/sdk'
 import type {
   CreateKycSessionInput,
   KycProviderName,
   KycSession,
   KycSessionDecision,
   KycSessionPii,
+  KycWebhookEvent,
   KycWebhookSignatureInput,
+  KycWebhookSyncResult,
 } from '../types'
 
 import { KycProvider } from '../KycProvider'
 import { KycProviderException } from '../KycProviderException'
-import { kycConfig } from '../config'
+import type { KycVerificationStatus } from '../status'
 
-type ArkycSession = {
-  id: string
-  status?: string | null
-  auto_decision?: string | null
-  final_decision?: string | null
-  decision_reason?: string | null
-  risk_score?: number | null
-  workflow_id?: string | null
-  assets?: Record<string, string> | null
-  extracted?: {
-    identity?: {
-      first_name?: string
-      last_name?: string
-      full_name?: string
-      date_of_birth?: string
-      document_number?: string
-    } | null
-    address?: {
-      line1?: string
-      line2?: string
-      city?: string
-      region?: string
-      postal_code?: string
-      country?: string
-    } | null
-  } | null
-  expires_at?: string
-  completed_at?: string | null
-  created_at?: string
-  [key: string]: unknown
+type ArkycStatus = VerificationSession['status']
+
+/**
+ * Arkyc's session lifecycle → Itta's canonical one. `*_submitted` / `processing` are
+ * the person still moving through the flow; only `requires_review` awaits a verdict.
+ * https://arkyc.toneflix.net/docs/lifecycle
+ */
+const STATUS_MAP: Record<ArkycStatus, KycVerificationStatus> = {
+  pending: 'not_started',
+  started: 'in_progress',
+  document_submitted: 'in_progress',
+  address_submitted: 'in_progress',
+  liveness_submitted: 'in_progress',
+  processing: 'in_progress',
+  requires_review: 'in_review',
+  approved: 'approved',
+  rejected: 'declined',
+  expired: 'expired',
+  cancelled: 'abandoned',
 }
 
-/** Arkyc (@arkyc/sdk) — the default production KYC provider. */
+/** User-facing copy for the decision reasons Arkyc reports. */
+const REASON_MESSAGES: Partial<Record<DecisionReason, string>> = {
+  LOW_DOCUMENT_QUALITY: 'Your ID photo was too blurry or dark to read. Retake it in good light.',
+  OCR_LOW_CONFIDENCE:
+    'We could not read the details on your ID. Retake the photo flat and in focus.',
+  DOCUMENT_EXPIRED: 'Your ID has expired. Please use a valid, unexpired document.',
+  LIVENESS_FAILED: 'The liveness check did not pass. Make sure your face is clearly visible.',
+  LIVENESS_LOW_CONFIDENCE: 'The liveness check was inconclusive. Try again in good light.',
+  FACE_MATCH_FAILED: 'Your selfie did not match the photo on your ID.',
+  FACE_MATCH_LOW_CONFIDENCE: 'We could not confidently match your selfie to your ID. Try again.',
+  MULTIPLE_FACES_DETECTED: 'More than one face was detected. Make sure only you are in frame.',
+  ADDRESS_VERIFICATION_FAILED: 'We could not verify your address.',
+  ADDRESS_LOW_CONFIDENCE: 'We could not confidently verify your address. Check the details.',
+  MANUAL_REJECTION: 'Your verification was reviewed and could not be approved.',
+  RETRY_REQUESTED: 'Our reviewer asked you to try the verification again.',
+  DOCUMENT_TAMPERING: 'Your document could not be accepted.',
+  UNDERAGE: 'You must be of legal age to verify your identity.',
+}
+
+/** Every event KycWebhookController handles: a synced endpoint subscribes to all of them. */
+const WEBHOOK_EVENTS: WebhookEventName[] = [
+  'verification.started',
+  'verification.document_submitted',
+  'verification.address_submitted',
+  'verification.processing',
+  'verification.requires_review',
+  'verification.approved',
+  'verification.rejected',
+  'verification.completed',
+  'verification.expired',
+  'verification.cancelled',
+  'verification.screening_alert',
+]
+
+/** Error keys that mean OUR integration is misconfigured, not that the user did anything wrong. */
+const CONFIG_ERRORS = ['missing_api_key', 'invalid_api_key', 'invalid_workflow']
+
+/** Arkyc (@arkyc/sdk v2) — the production KYC provider. */
 export class ArkycKycProvider extends KycProvider {
   readonly name: KycProviderName = 'arkyc'
 
   async createSession(input: CreateKycSessionInput): Promise<KycSession> {
     this.assertConfigured('createSession')
-    const workflowId = this.workflowId(input.step)
 
     try {
       const { session, clientToken } = await this.client().sessions.create({
         userReference: input.vendorData,
         metadata: { callback: input.callback, step: input.step },
-        workflowId: typeof workflowId === 'string' ? workflowId : null,
+        workflowId: this.workflowId(input.step),
       })
 
       if (!session?.id || !clientToken) {
@@ -72,11 +107,10 @@ export class ArkycKycProvider extends KycProvider {
         providerSessionId: session.id,
         sessionToken: clientToken,
         verificationUrl: null,
-        status: session.status ?? 'not_started',
-        metadata: this.sessionMetadata(session as unknown as ArkycSession),
+        status: STATUS_MAP[session.status] ?? 'not_started',
+        metadata: this.sessionMetadata(session),
       }
     } catch (error) {
-      if (error instanceof KycProviderException) throw error
       throw this.providerException(error, 'createSession')
     }
   }
@@ -85,9 +119,7 @@ export class ArkycKycProvider extends KycProvider {
     this.assertConfigured('getSessionDecision')
 
     try {
-      const session = (await this.client().sessions.retrieve(
-        providerSessionId,
-      )) as unknown as ArkycSession
+      const session = await this.client().sessions.retrieve(providerSessionId)
       if (!session?.id) {
         throw new KycProviderException('Arkyc did not return a usable verification session', {
           provider: this.name,
@@ -96,15 +128,30 @@ export class ArkycKycProvider extends KycProvider {
         })
       }
 
+      // `extracted` (PII) and the signed `assets` URLs are kept out of the stored
+      // decision record; PII is returned separately for the tier write.
+      const { extracted: _extracted, assets: _assets, ...record } = session
+
       return {
         providerSessionId: session.id,
-        status: this.sessionStatus(session, 'processing'),
-        decision: { ...session, reason: session.decision_reason ?? null },
+        status: this.sessionStatus(session),
+        reason: this.reasonMessage(session.decision_reason),
+        decision: { ...record, reason: this.reasonMessage(session.decision_reason) },
         metadata: { decisionFetchedAt: new Date().toISOString(), ...this.sessionMetadata(session) },
+        pii: this.sessionPii(session),
       }
     } catch (error) {
-      if (error instanceof KycProviderException) throw error
       throw this.providerException(error, 'getSessionDecision')
+    }
+  }
+
+  async cancelSession(providerSessionId: string): Promise<void> {
+    if (!this.secretKey()) return
+
+    try {
+      await this.client().sessions.cancel(providerSessionId)
+    } catch {
+      // Already terminal (or gone) on Arkyc's side — nothing left to cancel.
     }
   }
 
@@ -112,39 +159,45 @@ export class ArkycKycProvider extends KycProvider {
     if (!this.secretKey()) return {}
 
     try {
-      const session = (await this.client().sessions.retrieve(
-        providerSessionId,
-      )) as unknown as ArkycSession
-      const extracted = session?.extracted
-      if (!extracted) return {}
-
-      return {
-        firstName: extracted.identity?.first_name ?? null,
-        lastName: extracted.identity?.last_name ?? null,
-        fullName: extracted.identity?.full_name ?? null,
-        dateOfBirth: extracted.identity?.date_of_birth ?? null,
-        documentNumber: extracted.identity?.document_number ?? null,
-        address: extracted.address
-          ? {
-              line1: extracted.address.line1 ?? null,
-              line2: extracted.address.line2 ?? null,
-              city: extracted.address.city ?? null,
-              state: extracted.address.region ?? null,
-              postalCode: extracted.address.postal_code ?? null,
-              country: extracted.address.country ?? null,
-            }
-          : null,
-      }
+      return this.sessionPii(await this.client().sessions.retrieve(providerSessionId))
     } catch {
       return {}
     }
   }
 
+  /**
+   * Point the project's webhook endpoint at `url`. The endpoint is found by its
+   * signing secret (`ARKYC_WEBHOOK_SECRET`), which we store anyway to verify
+   * deliveries, so no endpoint id is kept. With no secret, or none that matches,
+   * a new endpoint is created and its secret returned once to be saved.
+   */
+  async syncWebhookEndpoint(url: string): Promise<KycWebhookSyncResult> {
+    this.assertConfigured('syncWebhookEndpoint')
+    const endpoints = this.client().webhooks.endpoints
+    const secret = config('kyc.providers.arkyc.webhook_secret', config('kyc.webhook_secret'))
+
+    try {
+      if (secret) {
+        try {
+          await endpoints.updateBySecret(String(secret), { url })
+
+          return { action: 'updated' }
+        } catch (error) {
+          // 404: no endpoint in the project has this secret; create one below.
+          if (!(error instanceof ArkycApiError && error.status === 404)) throw error
+        }
+      }
+
+      const created = await endpoints.create({ url, events: WEBHOOK_EVENTS })
+
+      return { action: 'created', secret: created.secret }
+    } catch (error) {
+      throw this.providerException(error, 'syncWebhookEndpoint')
+    }
+  }
+
   verifyWebhookSignature(input: KycWebhookSignatureInput): void {
-    const secret = kycConfig<string>(
-      'kyc.providers.arkyc.webhook_secret',
-      kycConfig<string>('kyc.webhook_secret'),
-    )
+    const secret = config('kyc.providers.arkyc.webhook_secret', config('kyc.webhook_secret'))
     if (!secret) {
       throw new KycProviderException('Arkyc webhook secret is not configured', {
         provider: this.name,
@@ -153,17 +206,20 @@ export class ArkycKycProvider extends KycProvider {
       })
     }
 
-    const signature = this.header(input.headers, 'x-arkyc-signature')
-    const timestamp = this.header(input.headers, 'x-arkyc-timestamp')
+    const signature = this.header(input.headers, WebhookSigner.SIGNATURE_HEADER)
+    const timestamp = this.header(input.headers, WebhookSigner.TIMESTAMP_HEADER)
+    // A rejected delivery answers 400, as Arkyc documents: it is the sender's fault,
+    // not an outage on our side. https://arkyc.toneflix.net/docs/webhooks
     if (!signature || !timestamp) {
       throw new KycProviderException('Arkyc webhook signature headers are missing', {
         provider: this.name,
         operation: 'verifyWebhookSignature',
-        status: 401,
+        status: 400,
       })
     }
 
-    const verified = this.client().webhooks.verify({
+    // Verified over the exact bytes Arkyc signed, within its 5-minute replay window.
+    const verified = WebhookSigner.verify({
       payload: input.rawBody.toString('utf8'),
       secret: String(secret),
       signature,
@@ -173,8 +229,22 @@ export class ArkycKycProvider extends KycProvider {
       throw new KycProviderException('Invalid Arkyc webhook signature', {
         provider: this.name,
         operation: 'verifyWebhookSignature',
-        status: 401,
+        status: 400,
       })
+    }
+  }
+
+  protected parseWebhookPayload(payload: Record<string, any>): KycWebhookEvent {
+    const event = payload as WebhookEvent
+
+    return {
+      providerSessionId: String(event.session_id ?? ''),
+      event: event.event ?? null,
+      status: STATUS_MAP[event.status] ?? 'failed',
+      reason: this.reasonMessage(event.decision_reason),
+      userReference: event.user_reference ?? null,
+      assets: event.assets ?? null,
+      payload: { ...event, reason: this.reasonMessage(event.decision_reason) },
     }
   }
 
@@ -188,15 +258,54 @@ export class ArkycKycProvider extends KycProvider {
     }
   }
 
-  private workflowId(step: CreateKycSessionInput['step']) {
-    return kycConfig<string | undefined>(
+  private workflowId(step: CreateKycSessionInput['step']): string | null {
+    const id = config(
       `kyc.providers.arkyc.workflows.${step}`,
-      kycConfig<string | undefined>('kyc.providers.arkyc.workflow_id'),
+      config('kyc.providers.arkyc.workflow_id'),
     )
+
+    return typeof id === 'string' && id.trim() ? id.trim() : null
   }
 
-  private sessionMetadata(session: ArkycSession) {
+  /**
+   * The session's canonical status. `final_decision` is Arkyc's decision of record
+   * (null while a review is pending); fall back to the lifecycle `status` otherwise.
+   * `auto_decision` is informational only and never decides.
+   * https://arkyc.toneflix.net/docs/lifecycle
+   */
+  private sessionStatus(session: VerificationSession): KycVerificationStatus {
+    if (session.final_decision === 'approved') return 'approved'
+    if (session.final_decision === 'rejected') return 'declined'
+
+    return STATUS_MAP[session.status] ?? 'failed'
+  }
+
+  private sessionPii(session: VerificationSession): KycSessionPii {
+    const identity = session.extracted?.identity
+    const address = session.extracted?.address
+
     return {
+      firstName: identity?.first_name ?? null,
+      lastName: identity?.last_name ?? null,
+      fullName: identity?.full_name ?? (session as { name?: string | null }).name ?? null,
+      dateOfBirth: identity?.date_of_birth ?? null,
+      documentNumber: identity?.document_number ?? null,
+      address: address
+        ? {
+            line1: address.line1 ?? null,
+            line2: address.line2 ?? null,
+            city: address.city ?? null,
+            state: address.region ?? null,
+            postalCode: address.postal_code ?? null,
+            country: address.country ?? null,
+          }
+        : null,
+    }
+  }
+
+  private sessionMetadata(session: VerificationSession) {
+    return {
+      providerStatus: session.status,
       autoDecision: session.auto_decision ?? null,
       finalDecision: session.final_decision ?? null,
       decisionReason: session.decision_reason ?? null,
@@ -209,42 +318,55 @@ export class ArkycKycProvider extends KycProvider {
     }
   }
 
-  private sessionStatus(session: ArkycSession, fallback: string) {
-    return String(session.final_decision ?? session.auto_decision ?? session.status ?? fallback)
+  private reasonMessage(reason: DecisionReason | null | undefined): string | null {
+    if (!reason || reason === 'AUTO_APPROVED' || reason === 'MANUAL_APPROVAL') return null
+
+    return REASON_MESSAGES[reason] ?? 'We could not verify your identity. Please try again.'
   }
 
   private header(headers: KycWebhookSignatureInput['headers'], name: string) {
-    const value = headers[name] ?? headers[name.toLowerCase()]
+    const value = headers[name.toLowerCase()] ?? headers[name]
+
     return Array.isArray(value) ? value[0] : value
   }
 
   private secretKey(): string {
-    return String(kycConfig<string>('kyc.providers.arkyc.secret_key', '') ?? '')
+    return String(config('kyc.providers.arkyc.secret_key', '') ?? '')
   }
 
   private client() {
     return new Arkyc({
-      baseUrl: String(
-        kycConfig<string>('kyc.providers.arkyc.api_url', 'https://api.arkyc.toneflix.net'),
-      ),
+      baseUrl: String(config('kyc.providers.arkyc.api_url', 'https://api.arkyc.toneflix.net')),
       secretKey: this.secretKey(),
     })
   }
 
-  private providerException(error: unknown, operation: string) {
+  private providerException(error: unknown, operation: string): KycProviderException {
+    if (error instanceof KycProviderException) return error
+
     if (error instanceof ArkycApiError) {
-      // Arkyc is authoritative on expiry: it raises the stable `session_expired`
-      // key (HTTP 401) when a session and its client token have expired.
+      // Branch on Arkyc's stable error keys, never the message.
       // https://arkyc.toneflix.net/docs/errors
       if (error.error === 'session_expired')
         return KycProviderException.sessionExpired(this.name, operation, error)
 
-      const isAuthError = [401, 403].includes(error.status)
+      if (
+        (error.error && CONFIG_ERRORS.includes(error.error)) ||
+        [401, 403].includes(error.status)
+      ) {
+        return new KycProviderException(
+          'Identity verification is temporarily unavailable. Please contact support.',
+          { provider: this.name, operation, status: 502, code: error.error, cause: error },
+        )
+      }
 
-      return new KycProviderException(
-        isAuthError ? 'Unable to authenticate with Arkyc. Please contact support.' : error.message,
-        { provider: this.name, operation, status: isAuthError ? 502 : error.status, cause: error },
-      )
+      return new KycProviderException(error.message, {
+        provider: this.name,
+        operation,
+        status: error.status >= 500 ? 502 : error.status,
+        code: error.error,
+        cause: error,
+      })
     }
 
     return new KycProviderException(

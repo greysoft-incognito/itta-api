@@ -11,6 +11,7 @@ minimumReleaseAge: 1440
 
 minimumReleaseAgeExclude:
   - '@arkstack/*'
+  - '@arkyc/*'
   - '@h3ravel/*'
   - '@kanun-hq/*'
   - '@resora/*'

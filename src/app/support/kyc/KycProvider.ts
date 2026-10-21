@@ -4,10 +4,13 @@ import type {
   KycSession,
   KycSessionDecision,
   KycSessionPii,
+  KycWebhookEvent,
   KycWebhookSignatureInput,
+  KycWebhookSyncResult,
 } from './types'
 
 import { KycProviderException } from './KycProviderException'
+import { normalizeKycStatus } from './status'
 
 /**
  * A KYC provider. Concrete providers (Arkyc, and the built-in `local` demo verifier)
@@ -32,6 +35,12 @@ export abstract class KycProvider {
   }
 
   /**
+   * Cancel a session that is being replaced, so the stale one stops accepting
+   * captures. Best-effort: a no-op where the provider has nothing to cancel.
+   */
+  async cancelSession(_providerSessionId: string): Promise<void> {}
+
+  /**
    * Extracted PII (identity + verified address) for a completed session. Best-effort:
    * returns an empty object when unsupported or the data is unavailable.
    */
@@ -39,8 +48,39 @@ export abstract class KycProvider {
     return {}
   }
 
+  /**
+   * Point the provider's webhook endpoint at `url` (e.g. a fresh dev tunnel).
+   * Returns `null` when the provider has no managed endpoints (the `local` demo).
+   */
+  async syncWebhookEndpoint(_url: string): Promise<KycWebhookSyncResult | null> {
+    return null
+  }
+
   /** Verify an inbound webhook's signature; throws when invalid/unconfigured. */
   verifyWebhookSignature(_input: KycWebhookSignatureInput): void {
     this.unsupported('verifyWebhookSignature')
+  }
+
+  /**
+   * Verify an inbound webhook, then parse it into a canonical event. Providers with a
+   * typed payload override {@link parseWebhookPayload}; the signature check always
+   * runs first, so an unsigned delivery is never interpreted.
+   */
+  parseWebhook(input: KycWebhookSignatureInput): KycWebhookEvent {
+    this.verifyWebhookSignature(input)
+
+    return this.parseWebhookPayload(input.payload)
+  }
+
+  protected parseWebhookPayload(payload: Record<string, any>): KycWebhookEvent {
+    return {
+      providerSessionId: String(payload.session_id ?? payload.sessionId ?? ''),
+      event: payload.event ?? null,
+      status: normalizeKycStatus(payload.status ?? payload.decision ?? payload),
+      reason: payload.reason ?? payload.decision_reason ?? null,
+      userReference: payload.user_reference ?? payload.vendor_data ?? null,
+      assets: payload.assets ?? null,
+      payload,
+    }
   }
 }

@@ -5,6 +5,8 @@ import '@arkstack/jobs/setup'
 // Express router that serves requests. Invoked from `Application.boot()` — NOT
 // at import time, because the resolvers only land on a later tick.
 import './route-binding'
+// Registers dispatchable jobs so a queue worker can reconstruct them by name.
+import '@app/jobs'
 
 import * as express from 'express'
 
@@ -14,12 +16,12 @@ import { Validator } from 'kanun'
 import { View } from '@arkstack/view'
 import { fileValidatorPlugin } from '@kanun-hq/plugin-file'
 import { interopDefault } from '@arkstack/common'
-// Registers dispatchable jobs so a queue worker can reconstruct them by name.
-import '@app/jobs'
+import { registerKycWebhookSync } from 'src/app/support/kyc'
 
 View.boot()
 Validator.use(fileValidatorPlugin)
 RawPhoneNumberCast.setDefaultCountry('NG')
+registerKycWebhookSync()
 
 const expressApp = interopDefault(express)()
 

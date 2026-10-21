@@ -16,7 +16,6 @@ import { SellerProfile } from '@app/models/SellerProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
 import { applyKycDecision } from 'src/app/support/kyc/apply'
-import { kycConfig } from 'src/app/support/kyc/config'
 
 type Profile = ClientProfile | TailorProfile | SellerProfile
 
@@ -45,10 +44,7 @@ export default class KycController extends BaseController {
   /** GET /me/kyc — tier/status for the active profile plus per-step session state. */
   async show() {
     const user = this.user()
-    const verifications = await this.reconcilePendingReviews(
-      await this.userVerifications(user.id),
-      user,
-    )
+    const verifications = await this.reconcileUnsettled(await this.userVerifications(user.id), user)
     const profile = await this.profile()
 
     return {
@@ -58,7 +54,6 @@ export default class KycController extends BaseController {
       data: {
         ...(await this.personKycView(profile)),
         provider: KycProviderManager.defaultProvider(),
-        widgetUrl: kycConfig<string>('kyc.providers.arkyc.widget_url', ''),
         steps: this.stepViews(verifications),
       },
     }
@@ -78,14 +73,20 @@ export default class KycController extends BaseController {
     const existing = KycVerification.latestReusable(await this.stepVerifications(user.id, step))
     if (existing) {
       // Reuse the open session as-is. We never decide expiry ourselves — only
-      // Arkyc does (its `session_expired` error, surfaced on reconcile or through
-      // the widget). An explicit `refresh` still forces a new session, e.g. when
-      // the client recovers from a widget-reported expiry.
-      if (existing.status !== 'approved' && Boolean(form.refresh)) {
+      // Arkyc does. An explicit `refresh` forces a new session: the widget asks
+      // for one when Arkyc rejects the current client token (expired, or already
+      // claimed by another browser/device — v2 tokens are single-use).
+      if (Boolean(form.refresh) && existing.isOpen()) {
         const fresh = await this.recreateSession(existing, callback)
 
         return this.sessionResponse(fresh, { code: 201, message: 'Verification session refreshed' })
       }
+      // A submitted session must never be thrown away: its verdict is still coming.
+      RequestException.abortIf(
+        Boolean(form.refresh) && existing.status === 'in_review',
+        'This verification is already under review.',
+        409,
+      )
 
       return this.sessionResponse(existing, {
         code: 200,
@@ -149,7 +150,7 @@ export default class KycController extends BaseController {
       .update(KycVerification.decisionUpdatePayload(verification!, decision))
     const updated = await KycVerification.query().where({ id: verification!.id }).firstOrFail()
 
-    await applyKycDecision(user, updated)
+    await applyKycDecision(user, updated, decision.pii)
 
     return this.sessionResponse(updated, { code: 200, message: 'Verification session updated' })
   }
@@ -162,19 +163,20 @@ export default class KycController extends BaseController {
    * (not update-in-place) keeps an expired token from lingering and means an
    * expired session never counts as a spent attempt against the per-step cap.
    * The new session is opened before the old row is removed, so a provider failure
-   * leaves the existing row intact.
+   * leaves the existing row intact; the replaced provider session is then cancelled
+   * so it can't keep taking captures.
    */
   private async recreateSession(verification: KycVerification, callback: string) {
     const vendorData = verification.vendorData ?? this.user().id
-    const session = await KycProviderManager.resolve(
-      verification.provider as KycProviderName,
-    ).createSession({
+    const provider = KycProviderManager.resolve(verification.provider as KycProviderName)
+    const session = await provider.createSession({
       callback,
       step: verification.step,
       vendorData,
     })
 
     await KycVerification.query().where({ id: verification.id }).delete()
+    await provider.cancelSession(verification.providerSessionId)
 
     return KycVerification.query().create(
       KycVerification.providerSessionPayload({
@@ -190,23 +192,22 @@ export default class KycController extends BaseController {
   }
 
   /**
-   * Re-poll still-reviewing provider sessions on a status read, so a completed
-   * decision reconciles even without an inbound webhook (e.g. local dev). Throttled
+   * Re-poll unsettled provider sessions (mid-flow or under review) on a status read,
+   * so a decision — or an expiry — reconciles even when a webhook is missed. Throttled
    * per verification; skips the local provider (which reconciles via explicit PUT).
    */
-  private async reconcilePendingReviews(
+  private async reconcileUnsettled(
     verifications: KycVerification[],
     user: User,
   ): Promise<KycVerification[]> {
     const pending = verifications.filter(
       (v) =>
-        v.status === 'in_review' &&
-        Boolean(v.submittedAt) &&
+        (v.isOpen() || v.status === 'in_review') &&
         !v.isLocalProvider() &&
         Boolean(v.providerSessionId) &&
         this.shouldPoll(v),
     )
-    if (!pending.length) return verifications
+    if (!pending.length || !config('kyc.reconcile_on_read', true)) return verifications
 
     let changed = false
     for (const verification of pending) {
@@ -222,10 +223,19 @@ export default class KycController extends BaseController {
             metadata: { ...payload.metadata, lastReviewPollAt: new Date().toISOString() },
           })
         const updated = await KycVerification.query().where({ id: verification.id }).firstOrFail()
-        if (updated.status !== 'in_review') changed = true
-        await applyKycDecision(user, updated)
-      } catch (error) {
-        if (this.isSessionExpired(error)) continue
+        if (updated.status !== verification.status) changed = true
+        await applyKycDecision(user, updated, decision.pii)
+      } catch {
+        // A status read must not fail because the provider is unreachable; the
+        // webhook (or a later read) settles it. Still honour the cooldown.
+        await KycVerification.query()
+          .where({ id: verification.id })
+          .update({
+            metadata: {
+              ...(verification.metadata ?? {}),
+              lastReviewPollAt: new Date().toISOString(),
+            },
+          })
       }
     }
 
@@ -235,15 +245,15 @@ export default class KycController extends BaseController {
   private shouldPoll(verification: KycVerification): boolean {
     const last = String(verification.metadata?.lastReviewPollAt ?? '')
     const lastTime = last ? new Date(last).getTime() : 0
-    const cooldown = kycConfig<number>('kyc.review_poll_seconds', 5) * 1_000
+    const cooldown = config('kyc.review_poll_seconds', 5) * 1_000
 
     return !lastTime || Date.now() - lastTime >= cooldown
   }
 
   private assertUnderAttemptCap(verifications: KycVerification[]): void {
-    const cap = kycConfig<number>('kyc.max_attempts_per_step', 3)
+    const cap = config('kyc.max_attempts_per_step', 3)
     RequestException.abortIf(
-      verifications.length >= cap,
+      verifications.filter((v) => v.countsAsAttempt()).length >= cap,
       'This verification needs support review before another attempt can be started.',
       423,
     )
@@ -302,7 +312,7 @@ export default class KycController extends BaseController {
   }
 
   private providerForStep(step: KycVerificationStep): KycProviderName {
-    return kycConfig<KycProviderName>(`kyc.${step}.provider`, KycProviderManager.defaultProvider())
+    return config(`kyc.${step}.provider`, KycProviderManager.defaultProvider())
   }
 
   private callbackUrl(step: CreateKycSessionInput['step']) {

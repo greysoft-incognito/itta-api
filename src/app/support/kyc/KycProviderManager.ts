@@ -1,5 +1,4 @@
 import { KycProvider } from './KycProvider'
-import { kycConfig } from './config'
 import { KycProviderException } from './KycProviderException'
 import type { KycProviderName } from './types'
 
@@ -13,7 +12,7 @@ export class KycProviderManager {
   private static providers = new Map<string, KycProviderFactory>()
 
   static defaultProvider(): KycProviderName {
-    return kycConfig<KycProviderName>('kyc.provider') ?? 'local'
+    return config('kyc.provider') ?? 'local'
   }
 
   static register(provider: KycProviderName, factory: KycProviderFactory) {

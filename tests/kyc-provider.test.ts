@@ -60,6 +60,9 @@ describe('KYC provider subsystem', () => {
     expect(normalizeKycStatus('requires_review')).toBe('in_review')
     expect(normalizeKycStatus('processing')).toBe('in_progress')
     expect(normalizeKycStatus('kyc_expired')).toBe('expired')
+    // Arkyc's per-stage statuses mean the person is still mid-flow, not under review.
+    expect(normalizeKycStatus('document_submitted')).toBe('in_progress')
+    expect(normalizeKycStatus('liveness_submitted')).toBe('in_progress')
     // A concluded final_decision outweighs a lingering review signal.
     expect(
       normalizeKycStatus({ auto_decision: 'requires_review', final_decision: 'approved' }),
@@ -117,5 +120,46 @@ describe('KYC provider subsystem', () => {
       .send({ session_id: 'nope', status: 'approved' })
     expect(hook.status).toBe(202)
     expect(hook.body.message).toContain('unknown')
+  })
+
+  it('keeps a mid-flow webhook in progress so the person is never stuck "in review"', async () => {
+    const { token } = await client()
+    const open = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    const sessionId = open.body.data.sessionId as string
+
+    await apiRequest(app)
+      .post('/api/webhooks/kyc')
+      .send({ session_id: sessionId, status: 'document_submitted' })
+
+    const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+    expect(me.body.data.steps.identity.status).toBe('in_progress')
+  })
+
+  it('ignores a late, out-of-order webhook after the verdict', async () => {
+    const { token } = await client()
+    const open = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    const sessionId = open.body.data.sessionId as string
+
+    await apiRequest(app).post('/api/webhooks/kyc').send({ session_id: sessionId, status: 'approved' })
+    const late = await apiRequest(app)
+      .post('/api/webhooks/kyc')
+      .send({ session_id: sessionId, status: 'processing' })
+    expect(late.status).toBe(202)
+    expect(late.body.message).toContain('stale')
+
+    const verification = await KycVerification.query()
+      .where({ providerSessionId: sessionId })
+      .firstOrFail()
+    expect(verification.status).toBe('approved')
+    expect(verification.decidedAt).toBeTruthy()
+
+    const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+    expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
   })
 })

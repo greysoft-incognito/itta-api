@@ -37,6 +37,34 @@ async function user(role: 'client' | 'tailor') {
 }
 
 /** Run a step to approval via the local provider: open a session, then reconcile it. */
+/** Seed a provider session row for a step directly, at a given status. */
+async function seedSession(
+  userId: string,
+  status: 'in_review' | 'declined' | 'expired',
+  step: 'identity' | 'address' = 'identity',
+) {
+  const row = await new KycVerification()
+    .fill(
+      KycVerification.providerSessionPayload({
+        userId,
+        step,
+        vendorData: userId,
+        callback: 'https://x/cb',
+        session: {
+          provider: 'local',
+          providerSessionId: `local-${step}-${randomUUID()}`,
+          sessionToken: 'tok',
+          verificationUrl: null,
+          status: 'in_progress',
+        },
+      }) as never,
+    )
+    .save()
+  await KycVerification.query().where({ id: row.id }).update({ status })
+
+  return row
+}
+
 async function verifyStep(token: string, step: 'identity' | 'address') {
   const open = await apiRequest(app).post('/api/me/kyc/sessions').auth(token).send({ step })
   expect([200, 201], open.text).toContain(open.status)
@@ -185,5 +213,39 @@ describe('KYC HTTP (provider sessions)', () => {
       .auth(token)
       .send({ step: 'facial' })
     expect(bad.status).toBe(422)
+  })
+
+  it('refuses to throw away a session that is already under review', async () => {
+    const { token, model } = await user('client')
+    const reviewing = await seedSession(model.id, 'in_review')
+
+    const res = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity', refresh: true })
+    expect(res.status, res.text).toBe(409)
+
+    const still = await KycVerification.query().where({ id: reviewing.id }).first()
+    expect(still?.status).toBe('in_review')
+  })
+
+  it('only counts declined verdicts toward the per-step attempt cap', async () => {
+    const { token, model } = await user('client')
+    for (let i = 0; i < 3; i++) await seedSession(model.id, 'expired')
+
+    const afterExpiries = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    expect(afterExpiries.status, afterExpiries.text).toBe(201)
+
+    await KycVerification.query().where({ userId: model.id }).delete()
+    for (let i = 0; i < 3; i++) await seedSession(model.id, 'declined')
+
+    const afterDeclines = await apiRequest(app)
+      .post('/api/me/kyc/sessions')
+      .auth(token)
+      .send({ step: 'identity' })
+    expect(afterDeclines.status).toBe(423)
   })
 })

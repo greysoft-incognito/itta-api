@@ -50,6 +50,19 @@ export class LocalKycProvider extends KycProvider {
     }
   }
 
-  // No signing for the local provider — accept the delivery as-is.
-  verifyWebhookSignature(_input: KycWebhookSignatureInput): void {}
+  // No signing for the local provider: deliveries are accepted as-is so dev and the
+  // test suite can simulate outcomes. Never in production, where a stale `local`
+  // session row would otherwise let anyone forge an unsigned approval.
+  verifyWebhookSignature(_input: KycWebhookSignatureInput): void {
+    if (config('app.env', 'local') === 'production') {
+      throw new KycProviderException(
+        'The local KYC provider does not accept webhooks in production',
+        {
+          provider: this.name,
+          operation: 'verifyWebhookSignature',
+          status: 403,
+        },
+      )
+    }
+  }
 }

@@ -9,7 +9,7 @@ KycProviderManager.register('local', () => new LocalKycProvider())
 export { KycProviderManager } from './KycProviderManager'
 export { KycProvider } from './KycProvider'
 export { KycProviderException } from './KycProviderException'
-export { normalizeKycStatus } from './status'
+export { TERMINAL_KYC_STATUSES, canTransitionKycStatus, normalizeKycStatus } from './status'
 export type { KycVerificationStatus } from './status'
 export type {
   CreateKycSessionInput,
@@ -18,8 +18,12 @@ export type {
   KycSessionDecision,
   KycSessionPii,
   KycVerificationStep,
+  KycWebhookEvent,
   KycWebhookSignatureInput,
+  KycWebhookSyncResult,
 } from './types'
+
+export { registerKycWebhookSync, syncKycWebhook } from './webhook-sync'
 
 // Person-level identity helpers (§8.w) — kept here so existing
 // `import … from 'src/app/support/kyc'` call sites resolve unchanged.

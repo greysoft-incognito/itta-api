@@ -1,8 +1,14 @@
-import { KycSession, KycSessionDecision, KycVerificationStep } from 'src/app/support/kyc'
+import {
+  KycSession,
+  KycSessionDecision,
+  KycVerificationStep,
+  KycWebhookEvent,
+  canTransitionKycStatus,
+  normalizeKycStatus,
+} from 'src/app/support/kyc'
 
 import { Model } from 'arkormx'
 import { User } from './User'
-import { normalizeKycStatus } from 'src/app/support/kyc'
 import type { KycVerificationStatus } from 'src/app/support/kyc'
 
 const REUSABLE_STATUSES: KycVerificationStatus[] = [
@@ -11,6 +17,8 @@ const REUSABLE_STATUSES: KycVerificationStatus[] = [
   'in_review',
   'approved',
 ]
+// A session the person can still (re)open in the widget; only these may be refreshed.
+const OPEN_STATUSES: KycVerificationStatus[] = ['not_started', 'in_progress']
 const SUBMITTED_STATUSES: KycVerificationStatus[] = ['approved', 'declined', 'in_review']
 const DECIDED_STATUSES: KycVerificationStatus[] = ['approved', 'declined']
 
@@ -73,6 +81,19 @@ export class KycVerification extends Model {
     return this.provider === 'local'
   }
 
+  /** Still open in the widget (not yet submitted for a verdict). */
+  isOpen() {
+    return OPEN_STATUSES.includes(this.status)
+  }
+
+  /**
+   * Whether this session spends one of the per-step attempts. Only a verdict against
+   * the person does; sessions that expired, were abandoned or replaced never count.
+   */
+  countsAsAttempt() {
+    return this.status === 'declined'
+  }
+
   static latestReusable(verifications: KycVerification[]) {
     return (
       verifications
@@ -100,33 +121,76 @@ export class KycVerification extends Model {
     }
   }
 
-  static statusFromDecision(verification: KycVerification, decision: KycSessionDecision) {
-    const status = normalizeKycStatus({ status: decision.status, ...decision.decision })
-
-    // A concluded provider session that has already been submitted stays in review
-    // rather than flipping back to "expired" on a late poll.
-    return status === 'expired' && Boolean(verification.submittedAt) ? 'in_review' : status
-  }
-
+  /**
+   * The row update for a polled provider decision. The lifecycle only moves forward
+   * (see {@link canTransitionKycStatus}), so a stale read never undoes a verdict.
+   */
   static decisionUpdatePayload(
     verification: KycVerification,
     decision: KycSessionDecision,
     now = new Date(),
   ) {
-    const status = KycVerification.statusFromDecision(verification, decision)
+    const status = KycVerification.nextStatus(verification, decision.status)
 
     return {
+      ...KycVerification.statusTimestamps(verification, status, now),
       status,
-      decision: decision.decision,
-      submittedAt: SUBMITTED_STATUSES.includes(status)
-        ? (verification.submittedAt ?? now)
-        : verification.submittedAt,
-      decidedAt: DECIDED_STATUSES.includes(status) ? now : verification.decidedAt,
+      decision: status === decision.status ? decision.decision : verification.decision,
       metadata: {
         ...(verification.metadata ?? {}),
         ...(decision.metadata ?? {}),
-        completedFromClientAt: now.toISOString(),
+        decisionPolledAt: now.toISOString(),
       },
+    }
+  }
+
+  /** The row update for a verified provider webhook (same forward-only rule). */
+  static webhookUpdatePayload(
+    verification: KycVerification,
+    event: KycWebhookEvent,
+    now = new Date(),
+  ) {
+    const status = KycVerification.nextStatus(verification, event.status)
+    const applied = status === event.status
+
+    return {
+      ...KycVerification.statusTimestamps(verification, status, now),
+      status,
+      decision: applied ? event.payload : verification.decision,
+      vendorData: event.userReference ?? verification.vendorData,
+      metadata: {
+        ...(verification.metadata ?? {}),
+        assets: event.assets ?? verification.metadata?.assets ?? null,
+        webhookEvent: event.event,
+        webhookStatus: event.status,
+        // A late/out-of-order delivery is recorded but never rolls the session back.
+        ...(applied ? {} : { webhookIgnoredAt: now.toISOString() }),
+        receivedAt: now.toISOString(),
+      },
+    }
+  }
+
+  private static nextStatus(
+    verification: KycVerification,
+    candidate: KycVerificationStatus,
+  ): KycVerificationStatus {
+    const next = normalizeKycStatus(candidate)
+
+    return canTransitionKycStatus(verification.status, next) ? next : verification.status
+  }
+
+  private static statusTimestamps(
+    verification: KycVerification,
+    status: KycVerificationStatus,
+    now: Date,
+  ) {
+    return {
+      submittedAt: SUBMITTED_STATUSES.includes(status)
+        ? (verification.submittedAt ?? now)
+        : verification.submittedAt,
+      decidedAt: DECIDED_STATUSES.includes(status)
+        ? (verification.decidedAt ?? now)
+        : verification.decidedAt,
     }
   }
 }

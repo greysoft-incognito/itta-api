@@ -17,12 +17,17 @@ const SELFIE_KEYS = ['selfie', 'liveness', 'portrait', 'live_photo', 'face']
  * grant Tier 1 (person-level, §8.w — written to one canonical profile, then derived
  * everywhere by `personVerifiedIdentity`); address sessions grant Tier 2 on the
  * profile that started the session (business address is profile-specific). A no-op
- * for any non-approved status.
+ * for any non-approved status. Pass `pii` when the caller already holds it (a polled
+ * decision carries it) to skip a second provider round-trip.
  */
-export async function applyKycDecision(user: User, verification: KycVerification): Promise<void> {
+export async function applyKycDecision(
+  user: User,
+  verification: KycVerification,
+  pii?: KycSessionPii,
+): Promise<void> {
   if (verification.status !== 'approved') return
 
-  const pii = await sessionPii(verification)
+  pii ??= await sessionPii(verification)
 
   if (verification.step === 'identity') {
     await applyIdentity(user, verification, pii)
@@ -89,7 +94,8 @@ async function applyAddress(
       state: address?.state ?? kyc.state ?? null,
       tier: 2 as never,
       status: 'verified',
-      verifiedAt: now,
+      // Idempotent under webhook re-delivery: keep the first Tier-2 verification time.
+      verifiedAt: Number(kyc.tier ?? 0) >= 2 ? (kyc.verifiedAt ?? now) : now,
     } as never)
     .save()
 }
@@ -112,7 +118,7 @@ async function targetProfile(user: User, activeProfileId?: string | null): Promi
     null) as Profile | null
 }
 
-async function sessionPii(verification: KycVerification): Promise<KycSessionPii> {
+export async function sessionPii(verification: KycVerification): Promise<KycSessionPii> {
   if (verification.isLocalProvider()) return {}
 
   try {

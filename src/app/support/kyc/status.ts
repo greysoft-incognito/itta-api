@@ -14,11 +14,10 @@ export type KycVerificationStatus =
 
 const approvedStatuses = ['approved', 'success', 'successful', 'completed', 'complete']
 const declinedStatuses = ['declined', 'rejected', 'denied']
+// Only a session awaiting a verdict is "in review". Arkyc's `*_submitted` statuses
+// mean the person is still mid-flow (one capture stage done), not under review.
 const reviewStatuses = [
-  'address_submitted',
-  'document_submitted',
   'in_review',
-  'liveness_submitted',
   'review',
   'manual_review',
   'pending_review',
@@ -28,8 +27,11 @@ const reviewStatuses = [
   'under_review',
 ]
 const inProgressStatuses = [
+  'address_submitted',
   'awaiting_user',
+  'document_submitted',
   'in_progress',
+  'liveness_submitted',
   'not_finished',
   'pending',
   'processing',
@@ -95,4 +97,41 @@ function normalizeStatusValue(status: unknown): string {
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, '_')
+}
+
+/** Statuses a session never leaves: a verdict, or a session that ended without one. */
+export const TERMINAL_KYC_STATUSES: KycVerificationStatus[] = [
+  'approved',
+  'declined',
+  'abandoned',
+  'expired',
+  'failed',
+]
+
+const STATUS_RANK: Record<KycVerificationStatus, number> = {
+  not_started: 0,
+  in_progress: 1,
+  in_review: 2,
+  approved: 3,
+  declined: 3,
+  abandoned: 3,
+  expired: 3,
+  failed: 3,
+}
+
+/**
+ * Whether a session may move from `current` to `next`. Provider deliveries can
+ * arrive late or out of order (webhook retries, a poll racing a webhook), so the
+ * lifecycle only moves forward and a terminal status is final: a stale
+ * `verification.processing` must never undo an approval, and a submitted session
+ * never slides back to in-progress.
+ */
+export function canTransitionKycStatus(
+  current: KycVerificationStatus,
+  next: KycVerificationStatus,
+): boolean {
+  if (current === next) return true
+  if (TERMINAL_KYC_STATUSES.includes(current)) return false
+
+  return STATUS_RANK[next] >= STATUS_RANK[current]
 }
