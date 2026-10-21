@@ -1,10 +1,10 @@
 import { KycProviderManager, KycProviderName, KycWebhookEvent } from 'src/app/support/kyc'
+import { applyKycDecision, sessionPii } from 'src/app/support/kyc/apply'
 
 import { BaseController } from '@controllers/BaseController'
 import { KycVerification } from '@app/models/KycVerification'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
-import { applyKycDecision, sessionPii } from 'src/app/support/kyc/apply'
 
 /**
  * KycWebhookController
@@ -57,7 +57,9 @@ export default class KycWebhookController extends BaseController {
 
     const updated = await KycVerification.transaction(async () => {
       await KycVerification.query().where({ id: verification.id }).update(changes)
-      const updated = await KycVerification.query().where({ id: verification.id }).firstOrFail()
+
+      const updated = await KycVerification.query().where({ id: verification.id }).first()
+      if (!updated) return null
 
       if (updated.status === 'approved') {
         const user = await User.query().where({ id: updated.userId }).first()
@@ -66,6 +68,8 @@ export default class KycWebhookController extends BaseController {
 
       return updated
     })
+
+    if (!updated) return 'Webhook accepted for unknown KYC session'
 
     return updated.status === event.status
       ? 'KYC webhook processed'
