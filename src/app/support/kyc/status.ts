@@ -43,11 +43,17 @@ export function normalizeKycStatus(status: unknown): KycVerificationStatus {
   const normalized = normalizeStatusValue(status)
 
   if (approvedStatuses.includes(normalized)) return 'approved'
+
   if (declinedStatuses.includes(normalized)) return 'declined'
+
   if (reviewStatuses.includes(normalized)) return 'in_review'
+
   if (inProgressStatuses.includes(normalized)) return 'in_progress'
+
   if (['not_started'].includes(normalized)) return 'not_started'
+
   if (['abandoned', 'cancelled', 'canceled'].includes(normalized)) return 'abandoned'
+
   if (['expired', 'kyc_expired'].includes(normalized)) return 'expired'
 
   return 'failed'
@@ -132,6 +138,7 @@ export function canTransitionKycStatus(
   next: KycVerificationStatus,
 ): boolean {
   if (current === next) return true
+
   if (TERMINAL_KYC_STATUSES.includes(current)) return false
 
   return STATUS_RANK[next] >= STATUS_RANK[current]

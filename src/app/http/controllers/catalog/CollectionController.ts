@@ -111,6 +111,7 @@ export default class CollectionController extends BaseController {
 
     for (const [k, v] of Object.entries(data)) if (v != null) out[k] = v
     if (Array.isArray(body.items)) out.items = body.items
+
     if (Array.isArray(body.relatedSlugs)) out.relatedSlugs = body.relatedSlugs
 
     return out

@@ -30,6 +30,7 @@ function normaliseEstimated(input: unknown): Record<string, 'high' | 'low'> {
   if (Array.isArray(input)) {
     return Object.fromEntries(input.map((zone) => [String(zone), 'low' as const]))
   }
+
   if (!input || typeof input !== 'object') return {}
 
   return Object.fromEntries(
@@ -235,9 +236,11 @@ export default class MeasurementController extends BaseController {
         }
       }
     }
+
     if (body.values && typeof body.values === 'object') {
       Object.assign(out, body.values)
     }
+
     if (typeof body.zone === 'string') {
       out[body.zone] = body.value
     }

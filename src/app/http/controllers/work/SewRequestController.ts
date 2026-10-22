@@ -321,6 +321,7 @@ export default class SewRequestController extends BaseController {
 
     if (kind !== 'fixed' && kind !== 'open')
       throw new RequestException('budget.kind must be "fixed" or "open"', 422)
+
     if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
       throw new RequestException('A fixed budget requires an amount', 422)
     }

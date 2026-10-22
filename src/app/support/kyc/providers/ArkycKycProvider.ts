@@ -300,6 +300,7 @@ export class ArkycKycProvider extends KycProvider {
    */
   private sessionStatus(session: VerificationSession): KycVerificationStatus {
     if (session.final_decision === 'approved') return 'approved'
+
     if (session.final_decision === 'rejected') return 'declined'
 
     return STATUS_MAP[session.status] ?? 'failed'

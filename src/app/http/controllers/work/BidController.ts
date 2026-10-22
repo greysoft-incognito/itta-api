@@ -200,6 +200,7 @@ export default class BidController extends BaseController {
     if (!profile || profile.id !== bid.providerId) {
       throw new RequestException('You are not allowed to withdraw this bid', 403)
     }
+
     if (bid.status === 'accepted')
       throw new RequestException('An accepted bid cannot be withdrawn', 422)
 

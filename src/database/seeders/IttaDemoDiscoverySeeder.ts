@@ -52,6 +52,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
       const user = profile.getAttribute('user') as User | undefined
 
       if (!user) continue
+
       // Idempotent: skip a tailor who already has catalogs.
       if (await Catalog.query().where({ userId: user.id }).first()) continue
 
@@ -89,6 +90,7 @@ export class IttaDemoDiscoverySeeder extends Seeder {
       const user = profile.getAttribute('user') as User | undefined
 
       if (!user) continue
+
       // Idempotent: skip a seller who already has listings.
       if (await MarketListing.query().where({ userId: user.id }).first()) continue
 

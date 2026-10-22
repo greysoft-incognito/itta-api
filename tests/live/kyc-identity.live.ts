@@ -137,6 +137,7 @@ async function awaitApproval(step: Step, sessionId: string) {
     }
 
     if (view.status === 'approved') break
+
     if (['declined', 'expired', 'abandoned', 'failed'].includes(view.status)) {
       throw new Error(
         `Verification ended as "${view.status}"` +

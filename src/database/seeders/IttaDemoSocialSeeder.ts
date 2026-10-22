@@ -58,6 +58,7 @@ export class IttaDemoSocialSeeder extends Seeder {
 
       for (const followerId of userIds) {
         if (followerId === ownerId) continue
+
         if (faker.number.float() > FOLLOW_PROBABILITY) continue
         await Follow.query().updateOrCreate(
           { followerId, followableType: type, followableId },

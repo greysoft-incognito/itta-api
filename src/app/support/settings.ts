@@ -59,6 +59,7 @@ export async function commissionBps(role: string, side: CommissionSide): Promise
     const legacy = await getSetting(PLATFORM_FEE_KEY)
 
     if (legacy != null && legacy !== '') return Number(legacy)
+
     if (process.env.PLATFORM_FEE_BPS) return Number(process.env.PLATFORM_FEE_BPS)
   }
 
@@ -140,16 +141,19 @@ export async function payoutPolicy(): Promise<PayoutPolicy> {
 export async function setPayoutPolicy(patch: Partial<PayoutPolicy>): Promise<PayoutPolicy> {
   if (patch.feeBps != null)
     await setSetting(PAYOUT_POLICY_KEYS.feeBps, String(clampBps(patch.feeBps)))
+
   if (patch.feeThreshold != null)
     await setSetting(
       PAYOUT_POLICY_KEYS.feeThreshold,
       String(Math.max(0, Math.round(patch.feeThreshold))),
     )
+
   if (patch.clearingDays != null)
     await setSetting(
       PAYOUT_POLICY_KEYS.clearingDays,
       String(Math.max(0, Math.round(patch.clearingDays))),
     )
+
   if (patch.minAmount != null)
     await setSetting(PAYOUT_POLICY_KEYS.minAmount, String(Math.max(0, Math.round(patch.minAmount))))
 

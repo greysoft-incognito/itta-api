@@ -38,11 +38,16 @@ export default class PreferenceController extends BaseController {
     const record = await UserPreference.query().firstOrNew({ userId: this.userId() })
 
     if (data.country != null) record.country = String(data.country)
+
     if (data.currency != null) record.currency = String(data.currency)
+
     if (data.language != null) record.language = String(data.language)
+
     if (VISIBILITIES.includes(data.visibility as ProfileVisibility))
       record.profileVisibility = data.visibility
+
     if (typeof data.showMeasurements === 'boolean') record.showMeasurements = data.showMeasurements
+
     if (typeof data.allowMessages === 'boolean') record.allowMessages = data.allowMessages
 
     await record.save()

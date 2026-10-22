@@ -139,6 +139,7 @@ export function resolveDistance(
   if (typeof input.distanceKm === 'number' && input.distanceKm >= 0) {
     return { km: input.distanceKm, basis: 'geo' }
   }
+
   if (input.zone) return { km: card.zoneKm[input.zone] ?? card.includedKm, basis: 'zone' }
 
   return { km: card.includedKm, basis: 'flat' }

@@ -48,7 +48,9 @@ export function morphToResourceType(stored: string): FashionResourceType {
  */
 export function resolveFashionId(value: unknown): string | null {
   if (!value) return null
+
   if (typeof value === 'string') return value
+
   if (typeof value !== 'object') return null
 
   const record = value as { value?: string; getAttribute?: (key: string) => unknown }

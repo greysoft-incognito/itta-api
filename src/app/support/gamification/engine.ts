@@ -39,6 +39,7 @@ function addCoins(
 
     grant = Math.max(0, Math.min(amount, remaining))
   }
+
   if (grant <= 0) return 0
   p.coins += grant
   p.coinLedger.push({
@@ -64,6 +65,7 @@ function applyStreak(p: GamificationProfile, at: string): void {
   const today = dayKey(at)
 
   if (p.streak.lastOpenDate === today) return // already counted
+
   if (p.streak.lastOpenDate) {
     const gap = dayGap(p.streak.lastOpenDate, today)
 
@@ -102,6 +104,7 @@ function applyStats(p: GamificationProfile, event: GamificationEvent): void {
   }
   // Optional overrides so reliability/rating (and tier decay) can be synced.
   if (typeof event.meta?.reliability === 'number') p.stats.reliability = event.meta.reliability
+
   if (typeof event.meta?.rating === 'number') p.stats.rating = event.meta.rating
 }
 
@@ -160,6 +163,7 @@ function isQuestActive(
   at: string,
 ): boolean {
   if (activeFrom && at < activeFrom) return false
+
   if (activeTo && at > activeTo) return false
 
   return true
@@ -178,6 +182,7 @@ function advanceQuests(p: GamificationProfile, event: GamificationEvent, at: str
       pr = { questId: def.id, count: 0, completed: false, claimed: false, period, updatedAt: at }
       p.questProgress.push(pr)
     }
+
     if (pr.period !== period) {
       // new daily/weekly bucket → reset
       pr.count = 0
@@ -185,6 +190,7 @@ function advanceQuests(p: GamificationProfile, event: GamificationEvent, at: str
       pr.claimed = false
       pr.period = period
     }
+
     if (pr.completed) continue
     pr.count += 1
     pr.updatedAt = at
@@ -258,6 +264,7 @@ export function applyEvent(
     if (p.processedEvents.length > LEDGER_CAP)
       p.processedEvents = p.processedEvents.slice(-LEDGER_CAP)
   }
+
   if (event.type === 'app-open') applyStreak(p, at)
   applyStats(p, event)
   const xp = xpForEvent(event)
@@ -421,6 +428,7 @@ export function grantCosmetic(
   const inv = p.inventory
 
   if (!inv.ownedCosmetics.includes(cosmeticId)) inv.ownedCosmetics.push(cosmeticId)
+
   if (equip) {
     if (cosmeticId.startsWith('frame:')) inv.activeFrame = cosmeticId
     else if (cosmeticId.startsWith('flair:')) inv.activeFlair = cosmeticId
@@ -485,6 +493,7 @@ export function dismissMoment(profile: GamificationProfile, id: string): Gamific
 
   p.prompts = p.prompts.filter((m) => m.id !== id)
   if (!p.dismissedPromptIds.includes(id)) p.dismissedPromptIds.push(id)
+
   if (p.dismissedPromptIds.length > DISMISSED_CAP)
     p.dismissedPromptIds = p.dismissedPromptIds.slice(-DISMISSED_CAP)
   p.updatedAt = new Date().toISOString()

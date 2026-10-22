@@ -256,6 +256,7 @@ export default class SellerRentalController extends BaseController {
       .first()
 
     if (!item) throw new RequestException('Rental item not found', 404)
+
     if (item.sellerId !== this.userId()) throw new RequestException('This is not your item', 403)
 
     return item
@@ -267,6 +268,7 @@ export default class SellerRentalController extends BaseController {
       .first()
 
     if (!rental) throw new RequestException('Rental not found', 404)
+
     if (rental.sellerId !== this.userId())
       throw new RequestException('This is not a booking on your item', 403)
 

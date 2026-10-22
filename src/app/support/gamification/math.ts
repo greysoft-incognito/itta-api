@@ -49,6 +49,7 @@ export function weekKey(at: string | number | Date = Date.now()): string {
 /** Reset bucket for a quest cadence. Milestone/seasonal never reset within their window. */
 export function periodKey(cadence: QuestCadence, at: string | number | Date = Date.now()): string {
   if (cadence === 'daily') return dayKey(at)
+
   if (cadence === 'weekly') return weekKey(at)
 
   return 'once'
@@ -67,6 +68,7 @@ export function dayGap(aDay: string, bDay: string): number {
 /** Daily-coin multiplier: ×1 (days 1–2), ×1.25 (3–6), ×1.5 (7+). */
 export function streakMultiplier(streakDays: number): number {
   if (streakDays >= 7) return 1.5
+
   if (streakDays >= 3) return 1.25
 
   return 1
@@ -78,9 +80,13 @@ function gatesMet(def: TierDef, stats: GamificationStats): boolean {
   const g = def.gates
 
   if (!g) return true
+
   if (g.reliability != null && stats.reliability < g.reliability) return false
+
   if (g.rating != null && stats.rating < g.rating) return false
+
   if (g.completedOrders != null && stats.completedOrders < g.completedOrders) return false
+
   if (g.paidOrders != null && stats.paidOrders < g.paidOrders) return false
 
   return true

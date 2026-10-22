@@ -107,11 +107,13 @@ export async function bookRental(clientId: string, input: BookInput): Promise<Re
   const days = daysBetween(input.startDate, input.endDate)
 
   if (days <= 0) throw new RequestException('End date must be on or after the start date', 422)
+
   if (days < item.minDays)
     throw new RequestException(
       `Minimum rental is ${item.minDays} day${item.minDays === 1 ? '' : 's'}`,
       422,
     )
+
   if (days > item.maxDays)
     throw new RequestException(
       `Maximum rental is ${item.maxDays} day${item.maxDays === 1 ? '' : 's'}`,
@@ -161,6 +163,7 @@ export async function transition(rental: Rental, status: RentalStatus): Promise<
   const patch: Record<string, unknown> = { status }
 
   if (status === 'collected') patch.collectedAt = new Date().toISOString()
+
   if (status === 'returned') patch.returnedAt = new Date().toISOString()
 
   return rental.fill(patch).save()

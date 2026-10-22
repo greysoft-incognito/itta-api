@@ -182,6 +182,7 @@ export async function release(
   const attributes: Record<string, unknown> = { activeShipmentId: null }
 
   if (outcome === 'delivered') attributes.completedRuns = Number(rider.completedRuns ?? 0) + 1
+
   if (outcome === 'failed') attributes.failedRuns = Number(rider.failedRuns ?? 0) + 1
 
   await rider.fill(attributes).save()

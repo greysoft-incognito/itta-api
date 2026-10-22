@@ -26,6 +26,7 @@ export default class ExtensionController extends BaseController {
     if (!tailorProfile || order.providerId !== tailorProfile.id) {
       throw new RequestException('Only the assigned tailor can request an extension', 403)
     }
+
     if (order.status !== 'active')
       throw new RequestException('Only active orders can be extended', 422)
 
@@ -192,6 +193,7 @@ export default class ExtensionController extends BaseController {
       .first()
 
     if (!extension) throw new RequestException('Extension request not found', 404)
+
     if (extension.status !== 'pending')
       throw new RequestException(`This request is already ${extension.status}`, 422)
 

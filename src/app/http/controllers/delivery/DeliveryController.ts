@@ -95,6 +95,7 @@ export default class DeliveryController extends BaseController {
    */
   private distanceBetween(from: Address | null, to: Address | null): number | null {
     if (from?.lat == null || from?.lng == null) return null
+
     if (to?.lat == null || to?.lng == null) return null
 
     return haversineKm(

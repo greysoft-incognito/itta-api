@@ -105,6 +105,7 @@ export class IttaDemoIdentitySeeder extends Seeder {
         (await TailorProfile.factory<TailorProfileFactory>().create({ userId: user.id } as never))
       )
     }
+
     if (role === 'seller') {
       return (
         (await SellerProfile.query().where({ userId: user.id }).first()) ??

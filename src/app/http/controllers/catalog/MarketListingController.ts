@@ -217,10 +217,15 @@ export default class MarketListingController extends BaseController {
     const columns: Record<string, unknown> = {}
 
     if ('name' in data) columns.name = data.name
+
     if ('category' in data) columns.category = data.category
+
     if ('price' in data) columns.price = data.price
+
     if ('sellerLocation' in data) columns.sellerLocation = data.sellerLocation
+
     if ('targetGender' in data) columns.targetGender = data.targetGender
+
     if (!Object.keys(columns).length) return
 
     await MarketListing.withoutGlobalScopes(() =>

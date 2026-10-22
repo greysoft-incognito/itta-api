@@ -93,6 +93,7 @@ export async function resolvePermissions(user: AuthedUser): Promise<ResolvedPerm
     const key = (override.getAttribute('permission') as Permission | null)?.key
 
     if (!key) continue
+
     if (override.effect === 'deny') denies.add(key)
     else grants.add(key)
   }

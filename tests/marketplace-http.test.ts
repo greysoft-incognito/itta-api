@@ -13,7 +13,9 @@ const created: { userId?: string; productId?: string; listingId?: string } = {}
 describe('Marketplace HTTP', () => {
   afterEach(async () => {
     if (created.listingId) await (await MarketListing.query().find(created.listingId))?.delete()
+
     if (created.productId) await (await ReadyMadeProduct.query().find(created.productId))?.delete()
+
     if (created.userId) await (await User.query().find(created.userId))?.delete()
     created.userId = created.productId = created.listingId = undefined
   })

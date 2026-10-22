@@ -41,6 +41,7 @@ export async function startSubscription(
   options: { callbackUrl?: string } = {},
 ): Promise<StartSubscriptionResult> {
   if (plan.status !== 'active') throw new RequestException('This plan is not available', 422)
+
   if (plan.audience !== user.role) {
     throw new RequestException(`This plan is for ${plan.audience}s`, 422)
   }

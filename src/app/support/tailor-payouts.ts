@@ -256,7 +256,9 @@ export async function applyTransferEvent(
 
   if (!payout && transferCode)
     payout = await TailorPayout.query().where({ providerTransferCode: transferCode }).first()
+
   if (!payout) return null
+
   if (payout.status === 'paid') return payout
 
   if (event === 'transfer.success') {

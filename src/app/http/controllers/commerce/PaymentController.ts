@@ -33,6 +33,7 @@ export default class PaymentController extends BaseController {
     const order = await MarketplaceOrder.query().findOrFail(String(this.params.order))
 
     if (order.buyerId !== userId) throw new RequestException('You cannot pay for this order', 403)
+
     if (order.status !== 'pending_payment')
       throw new RequestException('This order is not awaiting payment', 422)
 

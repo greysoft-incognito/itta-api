@@ -43,6 +43,7 @@ function mirror(read: (host: ResolverHost) => Set<unknown> | undefined): number 
   // The same Set means both namespaces already share state (as they do under
   // Vitest's module resolution) — there is nothing to copy.
   if (!source || !target) return 0
+
   if (source === target) return target.size
 
   for (const resolver of source) target.add(resolver)

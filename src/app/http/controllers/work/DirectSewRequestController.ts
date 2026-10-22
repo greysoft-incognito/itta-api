@@ -79,6 +79,7 @@ export default class DirectSewRequestController extends BaseController {
     if (providerUserId === clientId) {
       throw new RequestException('You cannot send a request to your own tailor account', 422)
     }
+
     // A block in either direction makes the tailor unreachable.
     if (await Block.blockedBetween(clientId, providerUserId)) {
       throw new RequestException('This tailor is unavailable', 422)
@@ -216,6 +217,7 @@ export default class DirectSewRequestController extends BaseController {
     if (kind !== 'fixed' && kind !== 'open') {
       throw new RequestException('budget.kind must be "fixed" or "open"', 422)
     }
+
     if (kind === 'fixed' && (input.amount == null || !Number.isFinite(Number(input.amount)))) {
       throw new RequestException('A fixed budget requires an amount', 422)
     }

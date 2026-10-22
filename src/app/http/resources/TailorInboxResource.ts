@@ -49,9 +49,13 @@ export default class TailorInboxResource extends Resource {
   /** A short, human-readable summary of what the client wants made. */
   summarize(reference: DesignReference | null | undefined): string {
     if (!reference) return 'Custom request'
+
     if (reference.description) return reference.description
+
     if (reference.fashionId) return `Design ${reference.fashionId}`
+
     if (reference.designId) return 'Catalog design'
+
     if (reference.photos?.length) return 'Photo reference'
 
     return 'Custom request'
@@ -71,6 +75,7 @@ export default class TailorInboxResource extends Resource {
   /** Map the canonical status to the tailor inbox's vocabulary. */
   inboxStatus(status: string, repliedAt: unknown): string {
     if (status === 'pending') return repliedAt ? 'replied' : 'new'
+
     if (status === 'cancelled') return 'declined'
 
     return status

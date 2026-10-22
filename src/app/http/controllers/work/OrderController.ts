@@ -202,6 +202,7 @@ export default class OrderController extends BaseController {
     if (!clientProfile || order.clientId !== clientProfile.id) {
       throw new RequestException('Only the client can confirm receipt', 403)
     }
+
     if (order.currentStage !== DELIVERED_STAGE && order.status !== 'completed') {
       throw new RequestException('This order has not been delivered yet', 422)
     }
@@ -263,6 +264,7 @@ export default class OrderController extends BaseController {
     if (order.clientId !== clientProfile?.id && order.providerId !== tailorProfile?.id) {
       throw new RequestException('You are not a participant in this order', 403)
     }
+
     if (order.status !== 'active')
       throw new RequestException('Only active orders can be cancelled', 422)
 

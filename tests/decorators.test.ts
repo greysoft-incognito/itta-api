@@ -22,6 +22,7 @@ async function expectGet(app: express.Application, path: string, status: number,
 
     if (response.status !== status)
       throw new Error(`Expected ${status}, received ${response.status}`)
+
     if (text !== body) throw new Error(`Expected ${body}, received ${text}`)
   } finally {
     await new Promise<void>((resolve) => {

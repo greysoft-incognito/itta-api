@@ -207,6 +207,7 @@ export default class ShipmentController extends BaseController {
     const order = await Job.query().find(orderId)
 
     if (!order) return
+
     if (stageIndex(order.currentStage ?? '') >= stageIndex(SEWING_STAGE)) return
 
     const now = new Date().toISOString()

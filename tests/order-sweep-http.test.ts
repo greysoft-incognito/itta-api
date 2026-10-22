@@ -35,6 +35,7 @@ async function user(role: 'client' | 'tailor' | 'admin') {
         .fill({ userId: model.id, specialisms: [], rating: 0, reliabilityScore: 0 })
         .save()
     ).id
+
   if (role === 'client')
     profileId = (await new ClientProfile().fill({ userId: model.id }).save()).id
 

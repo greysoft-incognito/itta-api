@@ -115,7 +115,9 @@ export default class MarketplaceOrderController extends BaseController {
     const patch: Record<string, unknown> = { status: next, fulfilmentStatus: next }
 
     if (data.trackingNumber) patch.trackingNumber = data.trackingNumber
+
     if (next === 'shipped') patch.shippedAt = new Date().toISOString()
+
     if (next === 'delivered') patch.deliveredAt = new Date().toISOString()
     await order.fill(patch).save()
 

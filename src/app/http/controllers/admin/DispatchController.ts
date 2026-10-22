@@ -63,6 +63,7 @@ export default class AdminDispatchController extends BaseController {
       .first()
 
     if (!rider) throw new RequestException('That rider was not found', 422)
+
     if (!rider.active) throw new RequestException('This rider is suspended', 422)
 
     const assigned = await claim(shipment, rider, { role: 'admin', name: this.adminName() })

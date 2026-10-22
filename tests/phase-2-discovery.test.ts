@@ -20,6 +20,7 @@ function listingFixture(kind: string, listable: Record<string, unknown>, sellerN
     updatedAt: timestamp,
     getAttribute(key: string) {
       if (key === 'listable') return listable
+
       if (key === 'user') return { getAttribute: () => sellerName }
 
       return undefined

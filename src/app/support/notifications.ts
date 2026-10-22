@@ -16,10 +16,14 @@ export function notificationKind(type: string | null | undefined): NotificationK
   const value = String(type ?? '').toLowerCase()
 
   if (value.includes('message')) return 'message'
+
   if (value.includes('request')) return 'request'
+
   if (value.includes('bid')) return 'bid'
+
   if (value.includes('milestone') || value.includes('job') || value.includes('delivery'))
     return 'milestone'
+
   if (
     value.includes('review') ||
     value.includes('order') ||
@@ -58,16 +62,20 @@ export function notificationHref(meta: Record<string, unknown> | null | undefine
 
   if (orderId) {
     if (side === 'provider') return `/tailor/jobs/${orderId}`
+
     if (side === 'client') return `/client/orders/${orderId}`
 
     return `/orders/${orderId}`
   }
+
   if (meta.postId) {
     if (side === 'provider') return `/tailor/sew-posts/${meta.postId}`
+
     if (side === 'client') return `/client/posts/${meta.postId}`
 
     return `/sew-posts/${meta.postId}`
   }
+
   if (meta.requestId) return `/requests/${meta.requestId}`
 
   return null
@@ -78,11 +86,17 @@ export function activityKind(type: string | null | undefined): ActivityKind {
   const value = String(type ?? '').toLowerCase()
 
   if (value.includes('bid_received') || value.includes('bid received')) return 'bid-received'
+
   if (value.includes('bid')) return 'post-new-bid'
+
   if (value.includes('complete')) return 'order-completed'
+
   if (value.includes('accept')) return 'order-accepted'
+
   if (value.includes('review')) return 'review-published'
+
   if (value.includes('follow')) return 'tailor-followed'
+
   if (value.includes('saved') || value.includes('design')) return 'design-saved'
 
   return 'milestone-reached'

@@ -176,6 +176,7 @@ export default class RentalBookingController extends BaseController {
       .first()
 
     if (!rental) throw new RequestException('Rental not found', 404)
+
     if (rental.clientId !== this.userId())
       throw new RequestException('This is not your booking', 403)
 

@@ -66,6 +66,7 @@ export default class TwoFactorController extends BaseController {
     const secret = await TwoFactor.getSecret(user.id)
 
     if (!secret) throw new RequestException('Start two-factor setup first', 422)
+
     if (!TwoFactor.verifyCode(user, secret, String(data.code)))
       throw new RequestException('That code is incorrect', 422)
 

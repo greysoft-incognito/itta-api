@@ -153,7 +153,9 @@ export default class GamificationController extends BaseController {
     targetId?: string,
   ): GamificationProfile {
     if (item.category === 'cosmetic') return grantCosmetic(profile, item.id, true)
+
     if (item.id === 'util:freeze') return addStreakFreeze(profile, 1)
+
     if (item.category === 'boost') {
       const kind = item.id === 'boost:listing' ? 'tailor-listing' : 'sew-post'
 
@@ -184,6 +186,7 @@ export default class GamificationController extends BaseController {
         meta: { tierKey: after.tierKey },
       })
     }
+
     if (after.claimable.length > before.claimable.length) {
       p = enqueueMoment(p, {
         kind: 'reward-ready',

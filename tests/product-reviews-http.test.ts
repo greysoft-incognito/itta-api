@@ -31,8 +31,11 @@ describe('Product reviews HTTP', () => {
       await ProductReview.query()
         .where({ reviewableType: 'Design', reviewableId: created.designId })
         .delete()
+
     if (created.designId) await (await Design.query().find(created.designId))?.delete()
+
     if (created.clientId) await (await User.query().find(created.clientId))?.delete()
+
     if (created.providerId) await (await User.query().find(created.providerId))?.delete()
     created.providerId = created.clientId = created.designId = undefined
   })

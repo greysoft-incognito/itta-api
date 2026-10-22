@@ -72,7 +72,9 @@ export function zoneRangeError(key: string, value: number): string | null {
   const zone = ZONE_BY_KEY.get(key)
 
   if (!zone) return `Unknown measurement zone: ${key}`
+
   if (!Number.isFinite(value)) return `${zone.label} must be a number`
+
   if (value < zone.min || value > zone.max)
     return `${zone.label} must be between ${zone.min} and ${zone.max} cm`
 

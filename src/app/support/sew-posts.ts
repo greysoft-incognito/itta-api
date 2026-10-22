@@ -119,15 +119,19 @@ export function bidGateFailure(
   if (gates.minRating != null && tailor.rating < gates.minRating) {
     return `This post is open to tailors rated ${gates.minRating}+`
   }
+
   if (gates.minReliability != null && tailor.reliabilityScore < gates.minReliability) {
     return `This post requires a reliability score of ${gates.minReliability}+`
   }
+
   if (gates.minCompletedJobs != null && tailor.completedJobs < gates.minCompletedJobs) {
     return `This post requires at least ${gates.minCompletedJobs} completed jobs`
   }
+
   if (gates.proOnly && !tailor.pro) {
     return 'This post is open to Itta Pro tailors only'
   }
+
   if (gates.specialismMatchRequired) {
     const specialisms = tailor.specialisms.map((value) => value.toLowerCase())
     const tags = postTags.map((value) => value.toLowerCase())

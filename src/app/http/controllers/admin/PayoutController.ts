@@ -121,8 +121,11 @@ export default class AdminPayoutController extends BaseController {
     const patch: Partial<PayoutPolicy> = {}
 
     if (data.feeBps != null) patch.feeBps = Number(data.feeBps)
+
     if (data.feeThreshold != null) patch.feeThreshold = Number(data.feeThreshold)
+
     if (data.clearingDays != null) patch.clearingDays = Number(data.clearingDays)
+
     if (data.minAmount != null) patch.minAmount = Number(data.minAmount)
 
     return {

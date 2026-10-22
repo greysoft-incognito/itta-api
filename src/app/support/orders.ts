@@ -77,6 +77,7 @@ export function deadlineState(
   const left = daysUntil(finalDeadline, now)
 
   if (left < 0) return 'overdue'
+
   if (left <= 2) return 'due-soon'
 
   return 'on-track'

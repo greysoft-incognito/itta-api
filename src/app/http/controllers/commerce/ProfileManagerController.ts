@@ -48,6 +48,7 @@ export default class ProfileManagerController extends BaseController {
       .first()
 
     if (!manager) throw new RequestException('No curator found for that code', 404)
+
     if (manager.id === this.userId()) {
       throw new RequestException('You already own this profile', 422)
     }
@@ -85,6 +86,7 @@ export default class ProfileManagerController extends BaseController {
     const profile = await this.activeTailorProfile()
 
     if (!profile) throw new RequestException('A tailor profile is required', 422)
+
     if (profile.userId !== this.userId()) {
       throw new RequestException('Only the profile owner can manage its delegations', 403)
     }

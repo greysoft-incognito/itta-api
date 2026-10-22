@@ -21,6 +21,7 @@ export default class ProfileResource extends Resource {
     if (user.role === 'tailor') {
       return new TailorProfileResource(this.expect(profile, TailorProfile)).data()
     }
+
     if (user.role === 'seller') {
       return new PublicSellerProfileResource(this.expect(profile, SellerProfile)).data()
     }

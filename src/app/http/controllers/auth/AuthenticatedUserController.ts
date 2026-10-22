@@ -47,6 +47,7 @@ export default class AuthenticatedUserController extends BaseController {
       const rightLastActiveAt = right.lastUsedAt ?? right.createdAt
 
       if (left.isCurrent && !right.isCurrent) return -1
+
       if (!left.isCurrent && right.isCurrent) return 1
 
       return rightLastActiveAt?.getTime() - leftLastActiveAt?.getTime()

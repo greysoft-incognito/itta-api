@@ -34,6 +34,7 @@ async function makeUser(role: 'client' | 'tailor' | 'admin') {
         .fill({ userId: user.id, specialisms: [], rating: 0, reviewCount: 0 })
         .save()
     ).id
+
   if (role === 'client') profileId = (await new ClientProfile().fill({ userId: user.id }).save()).id
 
   return { user, profileId, token: (await auth.create(user)).token }

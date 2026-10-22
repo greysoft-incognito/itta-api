@@ -95,6 +95,7 @@ export default class AdminAccessController extends BaseController {
 
     if (data.description !== undefined)
       await role.fill({ description: data.description ?? null }).save()
+
     if (Array.isArray(data.permissions)) await this.syncRolePermissions(role, data.permissions)
     await recordAdminAction(this.ctx, {
       action: 'role.update',

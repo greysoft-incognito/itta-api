@@ -10,6 +10,7 @@ export const TAKEDOWN_TYPES: TakedownType[] = ['sew-post', 'review']
 
 async function resolveContent(type: string, id: string) {
   if (type === 'sew-post') return SewRequest.query().find(id)
+
   if (type === 'review') return OrderReview.query().find(id)
 
   return null

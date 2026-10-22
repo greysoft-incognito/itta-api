@@ -33,7 +33,9 @@ async function makeUser(role: 'client' | 'tailor') {
 describe('Premium gating HTTP', () => {
   afterEach(async () => {
     if (ids.designId) await (await Design.query().find(ids.designId))?.delete()
+
     if (ids.premiumDesignId) await (await Design.query().find(ids.premiumDesignId))?.delete()
+
     if (ids.catalogId) await (await Catalog.query().find(ids.catalogId))?.delete()
     for (const id of ids.users) {
       await Entitlement.query().where({ userId: id }).delete()

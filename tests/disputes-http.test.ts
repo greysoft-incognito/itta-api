@@ -34,6 +34,7 @@ async function participant(role: 'client' | 'tailor' | 'admin') {
     profileId = (
       await new TailorProfile().fill({ userId: user.id, specialisms: [], rating: 0 }).save()
     ).id
+
   if (role === 'client') profileId = (await new ClientProfile().fill({ userId: user.id }).save()).id
 
   return { user, profileId, token: (await auth.create(user)).token }

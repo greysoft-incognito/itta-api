@@ -55,6 +55,7 @@ async function account(role: 'client' | 'tailor' | 'seller', tier: 0 | 1 | 2 = 0
       await new SellerProfile().fill({ userId: model.id, businessName: 'Gate Stores' }).save()
     ).id
   }
+
   if (tier > 0) await verifyKyc(model.id, tier as 1 | 2)
 
   return { model, profileId, token: (await auth.create(model)).token }

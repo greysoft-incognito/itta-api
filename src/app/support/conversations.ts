@@ -64,6 +64,7 @@ export type ParticipantRole = 'client' | 'provider'
 /** The requester's role on a conversation, or 403 if they are not a participant. */
 export function participantRole(conversation: Conversation, userId: string): ParticipantRole {
   if (conversation.clientId === userId) return 'client'
+
   if (conversation.providerId === userId) return 'provider'
 
   throw new RequestException('You are not a participant in this conversation', 403)

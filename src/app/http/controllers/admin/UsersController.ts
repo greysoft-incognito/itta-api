@@ -111,6 +111,7 @@ export default class AdminUsersController extends BaseController {
     if (client) {
       accounts.push({ type: 'client', id: client.id, avatarUrl: avatarUrlOf(client) })
     }
+
     if (tailor) {
       accounts.push({
         type: 'tailor',
@@ -134,12 +135,12 @@ export default class AdminUsersController extends BaseController {
     ).all()
     const disputes = profileIds.length
       ? (
-          await Dispute.query()
-            .whereIn('openedById', profileIds as never)
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
-            .limit(25)
-            .get()
-        ).all()
+        await Dispute.query()
+          .whereIn('openedById', profileIds as never)
+          .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+          .limit(25)
+          .get()
+      ).all()
       : []
 
     user.setAttribute('avatarUrl', avatarUrlOf(primary ?? null))
@@ -320,6 +321,7 @@ export default class AdminUsersController extends BaseController {
       .first()
 
     if (!profile) throw new RequestException('Profile not found', 404)
+
     if (profile.getAttribute('userId') === curator.id) {
       throw new RequestException('The curator already owns this profile', 422)
     }

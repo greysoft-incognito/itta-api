@@ -18,6 +18,7 @@ export function stripComputedAttributes(model: Model, keys: string[]): void {
 
   for (const key of keys) {
     if (internals.attributes) delete internals.attributes[key]
+
     if (internals.original) delete internals.original[key]
     internals.touchedAttributes?.delete(key)
   }

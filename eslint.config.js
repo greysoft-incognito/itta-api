@@ -55,6 +55,7 @@ export default defineConfig(
       'nonblock-statement-body-position': ['error', 'beside'],
       'padding-line-between-statements': [
         'error',
+        { blankLine: 'always', prev: 'if', next: 'if' },
         { blankLine: 'always', prev: 'function', next: 'function' },
         { blankLine: 'always', prev: 'function', next: 'block' },
         { blankLine: 'always', prev: 'block', next: 'function' },

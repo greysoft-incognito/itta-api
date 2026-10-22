@@ -64,6 +64,7 @@ export default class ReviewController extends BaseController {
     if (!clientProfile || order.clientId !== clientProfile.id) {
       throw new RequestException('Only the client can review this order', 403)
     }
+
     if (order.status !== 'completed')
       throw new RequestException('You can review an order once it is completed', 422)
 
