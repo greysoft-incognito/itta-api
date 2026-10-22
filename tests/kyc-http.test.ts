@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { ClientProfile } from 'src/app/models/ClientProfile'
 import { Hash } from '@arkstack/common'
 import { KycProfile } from 'src/app/models/KycProfile'
 import { KycVerification } from 'src/app/models/KycVerification'
@@ -148,6 +149,35 @@ describe('KYC HTTP (provider sessions)', () => {
 
     expect(again.status).toBe(200)
     expect(again.body.data.sessionId).toBe(first.body.data.sessionId)
+  })
+
+  it('shows back what was verified: the legal name, birth date and address', async () => {
+    const { token, model } = await user('client')
+    const profile = await ClientProfile.query().where({ userId: model.id }).firstOrFail()
+
+    await profile
+      .kyc()
+      .make()
+      .fill({
+        tier: 2,
+        status: 'verified',
+        legalName: 'Ngozi Amaka Eze',
+        dateOfBirth: '1988-03-03',
+        addressLine1: '7 Market Road',
+        city: 'Ogidi',
+        state: 'Anambra',
+        verifiedAt: new Date().toISOString(),
+      } as never)
+      .save()
+
+    const me = await apiRequest(app).get('/api/me/kyc').auth(token)
+
+    expect(me.body.data).toMatchObject({
+      tier: 2,
+      legalName: 'Ngozi Amaka Eze',
+      dateOfBirth: '1988-03-03',
+      address: { line1: '7 Market Road', city: 'Ogidi', state: 'Anambra' },
+    })
   })
 
   it('refuses to open an address session before identity is verified', async () => {

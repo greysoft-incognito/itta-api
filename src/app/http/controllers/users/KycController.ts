@@ -29,6 +29,10 @@ interface AccountKyc {
   rejectionReason: string | null
   bvn: string | null
   businessAddress: string | null
+  /** What was verified, shown back to the person (their own PII). */
+  legalName: string | null
+  dateOfBirth: string | null
+  address: { line1: string | null; city: string | null; state: string | null } | null
 }
 
 /**
@@ -363,6 +367,10 @@ export default class KycController extends BaseController {
       rejectionReason: null,
       bvn: own?.bvn ?? null,
       businessAddress: own?.businessAddress ?? null,
+      // Identity carries over from the profile that verified it; address stays per profile.
+      legalName: identity.legalName ?? null,
+      dateOfBirth: identity.dateOfBirth ?? null,
+      address: own ? addressOf(own) : null,
     }
   }
 
@@ -376,6 +384,9 @@ export default class KycController extends BaseController {
         rejectionReason: null,
         bvn: null,
         businessAddress: null,
+        legalName: null,
+        dateOfBirth: null,
+        address: null,
       }
     }
 
@@ -387,6 +398,9 @@ export default class KycController extends BaseController {
       rejectionReason: kyc.rejectionReason ?? null,
       bvn: kyc.bvn ?? null,
       businessAddress: kyc.businessAddress ?? null,
+      legalName: kyc.legalName ?? null,
+      dateOfBirth: kyc.dateOfBirth ?? null,
+      address: addressOf(kyc),
     }
   }
 
@@ -402,4 +416,13 @@ export default class KycController extends BaseController {
   private user(): User {
     return this.ctx.req.user!
   }
+}
+
+/** A profile's verified address, or null when none was recorded. */
+function addressOf(kyc: KycProfile): AccountKyc['address'] {
+  const line1 = kyc.addressLine1 ?? kyc.businessAddress ?? null
+
+  if (!line1 && !kyc.city && !kyc.state) return null
+
+  return { line1, city: kyc.city ?? null, state: kyc.state ?? null }
 }
