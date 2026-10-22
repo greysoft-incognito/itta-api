@@ -41,7 +41,6 @@ describe('KYC webhook sync (server:start → tunneled)', () => {
       'kyc.provider': 'arkyc',
       'kyc.providers.arkyc.webhook_sync': true,
       'kyc.providers.arkyc.secret_key': 'sk_test_itta',
-      'kyc.providers.arkyc.api_url': 'https://arkyc.test',
       'kyc.providers.arkyc.webhook_secret': 'whsec_existing',
     }
     const realConfig = config as unknown as (key: string, fallback?: unknown) => unknown
@@ -67,7 +66,7 @@ describe('KYC webhook sync (server:start → tunneled)', () => {
 
     const [url, init] = call(fetchMock)
 
-    expect(url).toBe('https://arkyc.test/api/v1/webhooks')
+    expect(url).toBe('https://api.arkyc.toneflix.net/api/v1/webhooks')
     expect(init.method).toBe('PATCH')
     expect(JSON.parse(String(init.body))).toEqual({
       secret: 'whsec_existing',
@@ -86,7 +85,7 @@ describe('KYC webhook sync (server:start → tunneled)', () => {
 
     const [url, init] = call(fetchMock, 1)
 
-    expect(url).toBe('https://arkyc.test/api/v1/webhooks')
+    expect(url).toBe('https://api.arkyc.toneflix.net/api/v1/webhooks')
     expect(init.method).toBe('POST')
     const body = JSON.parse(String(init.body))
 

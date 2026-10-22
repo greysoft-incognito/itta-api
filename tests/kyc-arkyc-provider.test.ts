@@ -12,7 +12,6 @@ const WEBHOOK_SECRET = 'whsec_test_arkyc'
 const OVERRIDES: Record<string, unknown> = {
   'kyc.providers.arkyc.secret_key': SECRET_KEY,
   'kyc.providers.arkyc.webhook_secret': WEBHOOK_SECRET,
-  'kyc.providers.arkyc.api_url': 'https://arkyc.test',
   'kyc.providers.arkyc.workflows.identity': 'wf_identity',
 }
 
@@ -98,7 +97,7 @@ describe('Arkyc v2 provider', () => {
     })
     const [url, init] = fetchMock.mock.calls[0]
 
-    expect(url).toBe('https://arkyc.test/api/v1/sessions')
+    expect(url).toBe('https://api.arkyc.toneflix.net/api/v1/sessions')
     expect(init.headers.authorization).toBe(`Bearer ${SECRET_KEY}`)
     expect(JSON.parse(init.body)).toMatchObject({
       user_reference: 'user_1',
