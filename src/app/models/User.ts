@@ -18,6 +18,7 @@ import { HasOneRelation } from 'arkormx/relationship'
 import { Design } from './Design'
 import { Catalog } from './Catalog'
 import { Activity } from './Activity'
+import { DirectSewRequest } from './DirectSewRequest'
 import { Role } from './Role'
 import { UserPermission } from './UserPermission'
 
@@ -139,6 +140,11 @@ export class User extends use(HasFashionId, Model) {
 
   subscriptions() {
     return this.hasMany(Subscription, 'userId')
+  }
+
+  /** Direct sew requests sent to this user as the tailor (their inbox). */
+  receivedSewRequests() {
+    return this.hasMany(DirectSewRequest, 'providerId')
   }
 
   async loadProfile(this: User) {

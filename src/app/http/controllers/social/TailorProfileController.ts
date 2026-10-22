@@ -4,7 +4,8 @@ import { Follow } from '@app/models/Follow'
 import { OrderReview } from '@app/models/OrderReview'
 import PublicTailorProfileCollection from 'src/app/http/resources/PublicTailorProfileCollection'
 import PublicTailorProfileResource from 'src/app/http/resources/PublicTailorProfileResource'
-import { perPage } from '@arkstack/common'
+import TailorStatsResource from 'src/app/http/resources/TailorStatsResource'
+import { RequestException, perPage } from '@arkstack/common'
 
 export default class TailorProfileController extends BaseController {
   async index() {
@@ -74,6 +75,49 @@ export default class TailorProfileController extends BaseController {
       .firstOrFail()
 
     return new PublicTailorProfileResource(profile).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /**
+   * GET /me/tailor/stats — the signed-in tailor's own dashboard numbers, counted
+   * in the database (no client-side tallying over capped pages). User-level
+   * counts (inbox, listings) belong to the profile's owner, so a curator managing
+   * the profile sees the owner's numbers.
+   */
+  async myStats() {
+    const profile = await this.activeTailorProfile()
+
+    if (!profile) throw new RequestException('No tailor profile', 404)
+
+    const owner = await profile.user().getResults()
+
+    if (!owner) throw new RequestException('No tailor profile', 404)
+
+    const [activeJobs, newRequests, designCount, catalogCount, followerCount] = await Promise.all([
+      profile.jobs().where({ status: 'active' }).count(),
+      owner
+        .receivedSewRequests()
+        .where({ status: 'pending' })
+        .whereNull('providerRepliedAt')
+        .count(),
+      owner.designs().count(),
+      owner.catalogs().count(),
+      profile.followers().count(),
+    ])
+
+    return new TailorStatsResource({
+      activeJobs,
+      newRequests,
+      designCount,
+      catalogCount,
+      followerCount,
+      rating: profile.rating,
+      reviewCount: profile.reviewCount,
+      reliabilityScore: profile.reliabilityScore,
+    }).additional({
       status: 'success',
       message: 'OK',
       code: 200,
