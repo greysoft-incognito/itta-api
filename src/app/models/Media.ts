@@ -7,7 +7,8 @@ import { Logger } from '@arkstack/common'
 
 export class Media extends Model {
   declare id: string
-  declare ownerId: string
+  /** Null for platform-owned files (e.g. seeded carousel banners). */
+  declare ownerId: string | null
   declare disk: keyof KnownDisks
   declare objectKey: string
   declare url: string

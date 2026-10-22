@@ -1,5 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 
+import { Media } from './Media'
+
 /** Where a slide goes when tapped. */
 export const CAROUSEL_LINK_TYPES = ['collection', 'url', 'none'] as const
 export type CarouselLinkType = (typeof CAROUSEL_LINK_TYPES)[number]
@@ -7,7 +9,8 @@ export type CarouselLinkType = (typeof CAROUSEL_LINK_TYPES)[number]
 /**
  * CarouselSlide
  *
- * One slide of the home hero carousel: a custom image with optional copy and a
+ * One slide of the home hero carousel: a custom image (a {@link Media} record,
+ * served through a signed URL because the bucket is private) with optional copy and a
  * link (`linkType` collection → `linkTarget` is a collection slug; url →
  * `linkTarget` is an app path or full URL; none → not tappable).
  */
@@ -19,7 +22,7 @@ export class CarouselSlide extends Model {
   declare subtitle?: string | null
   declare tagLabel?: string | null
   declare tagTone?: string | null
-  declare imageUrl: string
+  declare imageMediaId: string
   declare linkType: CarouselLinkType
   declare linkTarget?: string | null
   declare position: number
@@ -32,7 +35,7 @@ export class CarouselSlide extends Model {
   protected static columns = {
     tagLabel: 'tag_label',
     tagTone: 'tag_tone',
-    imageUrl: 'image_url',
+    imageMediaId: 'image_media_id',
     linkType: 'link_type',
     linkTarget: 'link_target',
     startsAt: 'starts_at',
@@ -41,6 +44,10 @@ export class CarouselSlide extends Model {
 
   protected override casts: CastMap = {
     active: 'boolean',
+  }
+
+  imageMedia() {
+    return this.belongsTo(Media, 'imageMediaId', 'id')
   }
 
   /** The in-app path or URL a tap opens, or null when the slide isn't linked. */

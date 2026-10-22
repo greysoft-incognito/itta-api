@@ -92,7 +92,7 @@ async function awaitApproval(step: Step, sessionId: string) {
   let last = ''
   let reviewAnnounced = false
 
-  for (; ;) {
+  for (;;) {
     const res = await apiRequest(app).get('/api/me/kyc').auth(token)
 
     expect(res.status, res.text).toBe(200)
@@ -128,10 +128,10 @@ async function awaitApproval(step: Step, sessionId: string) {
 
       throw new Error(
         `No webhook was received for session ${sessionId}, and Arkyc reports it as ` +
-        `"${remote.status}". If the link was never opened, the session simply expired ` +
-        '(run `pnpm test:id` again). If it was opened, Arkyc is not delivering to this ' +
-        "endpoint: check the worker, the project's webhook endpoint URL, its subscribed " +
-        'events, and the deliveries log in the dashboard.',
+          `"${remote.status}". If the link was never opened, the session simply expired ` +
+          '(run `pnpm test:id` again). If it was opened, Arkyc is not delivering to this ' +
+          "endpoint: check the worker, the project's webhook endpoint URL, its subscribed " +
+          'events, and the deliveries log in the dashboard.',
       )
     }
 
@@ -140,8 +140,8 @@ async function awaitApproval(step: Step, sessionId: string) {
     if (['declined', 'expired', 'abandoned', 'failed'].includes(view.status)) {
       throw new Error(
         `Verification ended as "${view.status}"` +
-        (view.reason ? `: ${view.reason.replace(/\.+$/, '')}` : '') +
-        '. Run `pnpm test:id` again for a fresh session.',
+          (view.reason ? `: ${view.reason.replace(/\.+$/, '')}` : '') +
+          '. Run `pnpm test:id` again for a fresh session.',
       )
     }
 

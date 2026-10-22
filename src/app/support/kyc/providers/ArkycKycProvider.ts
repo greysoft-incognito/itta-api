@@ -319,13 +319,13 @@ export class ArkycKycProvider extends KycProvider {
       nationality: identity?.nationality ?? null,
       address: address
         ? {
-          line1: address.line1 ?? null,
-          line2: address.line2 ?? null,
-          city: address.city ?? null,
-          state: address.region ?? null,
-          postalCode: address.postal_code ?? null,
-          country: address.country ?? null,
-        }
+            line1: address.line1 ?? null,
+            line2: address.line2 ?? null,
+            city: address.city ?? null,
+            state: address.region ?? null,
+            postalCode: address.postal_code ?? null,
+            country: address.country ?? null,
+          }
         : null,
     }
   }

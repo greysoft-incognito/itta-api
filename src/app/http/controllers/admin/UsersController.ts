@@ -135,12 +135,12 @@ export default class AdminUsersController extends BaseController {
     ).all()
     const disputes = profileIds.length
       ? (
-        await Dispute.query()
-          .whereIn('openedById', profileIds as never)
-          .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
-          .limit(25)
-          .get()
-      ).all()
+          await Dispute.query()
+            .whereIn('openedById', profileIds as never)
+            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+            .limit(25)
+            .get()
+        ).all()
       : []
 
     user.setAttribute('avatarUrl', avatarUrlOf(primary ?? null))

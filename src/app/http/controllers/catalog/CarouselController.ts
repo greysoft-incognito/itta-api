@@ -4,6 +4,7 @@ import { BaseController } from '@controllers/BaseController'
 import CarouselSlideCollection from '../../resources/CarouselSlideCollection'
 import CarouselSlideResource from '../../resources/CarouselSlideResource'
 import { Collection } from '@app/models/Collection'
+import { Media } from '@app/models/Media'
 import { GenericResource } from 'resora'
 import { QueryBuilder } from 'arkormx'
 import { RequestException } from '@arkstack/common'
@@ -25,6 +26,7 @@ export default class CarouselController extends BaseController {
         q.whereNull('startsAt').orWhere('startsAt', '<=', now),
       )
       .where((q: QueryBuilder<CarouselSlide>) => q.whereNull('endsAt').orWhere('endsAt', '>', now))
+      .with('imageMedia')
       .orderBy([{ position: 'asc' }, { createdAt: 'asc' }])
       .get()
 
@@ -38,6 +40,7 @@ export default class CarouselController extends BaseController {
   /** GET /admin/carousel — every slide, including inactive and scheduled ones. */
   async adminIndex() {
     const slides = await CarouselSlide.query()
+      .with('imageMedia')
       .orderBy([{ position: 'asc' }, { createdAt: 'asc' }])
       .get()
 
@@ -51,6 +54,8 @@ export default class CarouselController extends BaseController {
   /** GET /admin/carousel/:slide — one slide, for its edit page. */
   async show() {
     const slide = await CarouselSlide.query().findOrFail(String(this.params.slide))
+
+    await slide.load('imageMedia')
 
     return new CarouselSlideResource(slide).additional({
       status: 'success',
@@ -67,6 +72,9 @@ export default class CarouselController extends BaseController {
       .fill({ position: Number(last?.position ?? 0) + 1, ...data })
       .save()
 
+    await this.keepImage(slide.imageMediaId)
+    await slide.load('imageMedia')
+
     return new CarouselSlideResource(slide)
       .additional({ status: 'success', message: 'Slide added', code: 201 })
       .response()
@@ -76,8 +84,15 @@ export default class CarouselController extends BaseController {
   /** PATCH /admin/carousel/:slide — edit a slide. */
   async update() {
     const slide = await CarouselSlide.query().findOrFail(String(this.params.slide))
+    const previousImage = slide.imageMediaId
 
     await slide.fill(await this.slideInput(false, slide)).save()
+
+    if (slide.imageMediaId !== previousImage) {
+      await this.keepImage(slide.imageMediaId)
+      await this.releaseImage(previousImage)
+    }
+    await slide.load('imageMedia')
 
     return new CarouselSlideResource(slide).additional({
       status: 'success',
@@ -91,6 +106,7 @@ export default class CarouselController extends BaseController {
     const slide = await CarouselSlide.query().findOrFail(String(this.params.slide))
 
     await slide.delete()
+    await this.releaseImage(slide.imageMediaId)
 
     return new GenericResource({ id: slide.id }).additional({
       status: 'success',
@@ -117,8 +133,29 @@ export default class CarouselController extends BaseController {
     return this.adminIndex()
   }
 
+  /** Mark a slide's image as in use, so the sweep of unattached uploads keeps it. */
+  private async keepImage(mediaId: string | null | undefined): Promise<void> {
+    if (!mediaId) return
+
+    const media = await Media.query().find(mediaId)
+
+    if (media && media.status !== 'attached') await media.fill({ status: 'attached' }).save()
+  }
+
+  /** Delete an image (and its file) once no slide uses it any more. */
+  private async releaseImage(mediaId: string | null | undefined): Promise<void> {
+    if (!mediaId) return
+
+    if (await CarouselSlide.query().where({ imageMediaId: mediaId }).first()) return
+
+    const media = await Media.query().find(mediaId)
+
+    if (media) await media.delete()
+  }
+
   /**
-   * Validated slide attributes. On create `imageUrl` is required. The link is
+   * Validated slide attributes. On create `imageMediaId` (an uploaded image) is
+   * required. The link is
    * checked as a whole: a collection link needs an existing collection slug, a
    * URL link an app path (`/…`) or http(s) URL, and "none" clears the target.
    */
@@ -131,7 +168,7 @@ export default class CarouselController extends BaseController {
       subtitle: ['nullable', 'string', 'max:300'],
       tagLabel: ['nullable', 'string', 'max:40'],
       tagTone: ['nullable', 'string', 'max:20'],
-      imageUrl: [creating ? 'required' : 'nullable', 'string'],
+      imageMediaId: [creating ? 'required' : 'nullable', 'string'],
       linkType: ['nullable', `in:${CAROUSEL_LINK_TYPES.join(',')}`],
       linkTarget: ['nullable', 'string'],
       position: ['nullable', 'integer', 'min:0'],
@@ -145,6 +182,14 @@ export default class CarouselController extends BaseController {
 
     for (const key of Object.keys(data)) {
       if (key in this.body) out[key] = data[key as keyof typeof data] ?? null
+    }
+
+    if (out.imageMediaId != null) {
+      const media = await Media.query().find(String(out.imageMediaId))
+
+      if (!media || !String(media.mimeType ?? '').startsWith('image/')) {
+        throw new RequestException('Upload an image for this slide', 422)
+      }
     }
 
     const linkType = (out.linkType ?? current?.linkType ?? 'none') as CarouselLinkType

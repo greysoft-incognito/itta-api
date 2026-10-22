@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { CarouselSlide } from 'src/app/models/CarouselSlide'
 import { Collection } from 'src/app/models/Collection'
 import { Hash } from '@arkstack/common'
+import { Media } from 'src/app/models/Media'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
@@ -12,6 +13,29 @@ import { randomUUID } from 'node:crypto'
 const userIds: string[] = []
 const slideIds: string[] = []
 const collectionSlugs: string[] = []
+const mediaIds: string[] = []
+
+/** A stand-in uploaded image (no file needed: the API only signs its key). */
+async function image(ownerId: string | null = null) {
+  const media = await new Media()
+    .fill({
+      ownerId,
+      disk: 'local',
+      objectKey: `carousel-test/${randomUUID()}.png`,
+      url: 'unused',
+      mimeType: 'image/png',
+      byteSize: 1,
+      checksum: 'x',
+      purpose: 'attachment',
+      status: 'pending',
+      variants: {},
+    })
+    .save()
+
+  mediaIds.push(media.id)
+
+  return media.id
+}
 
 async function admin() {
   const model = await new User()
@@ -31,6 +55,7 @@ async function admin() {
 
 afterEach(async () => {
   for (const id of slideIds.splice(0)) await CarouselSlide.query().where({ id }).delete()
+  for (const id of mediaIds.splice(0)) await Media.query().where({ id }).delete()
   for (const slug of collectionSlugs.splice(0)) await Collection.query().where({ slug }).delete()
   for (const id of userIds.splice(0)) await User.query().where({ id }).delete()
 })
@@ -45,11 +70,11 @@ describe('Carousel HTTP', () => {
       .fill({ slug, title: 'Edit', items: [], position: 0, published: true })
       .save()
 
-    const add = (body: Record<string, unknown>) =>
+    const add = async (body: Record<string, unknown>) =>
       apiRequest(app)
         .post('/api/admin/carousel')
         .auth(token)
-        .send({ imageUrl: 'https://x/s.png', ...body })
+        .send({ imageMediaId: await image(), ...body })
 
     // Links are checked: an unknown collection or a bare word is refused.
     expect((await add({ linkType: 'collection', linkTarget: 'no-such-collection' })).status).toBe(
@@ -70,6 +95,9 @@ describe('Carousel HTTP', () => {
       slideIds.push(res.body.data.id)
     }
     expect(linked.body.data.href).toBe(`/c/${slug}`)
+    // The image is served through a freshly signed URL, and kept from the upload sweep.
+    expect(linked.body.data.imageUrl).toEqual(expect.any(String))
+    expect((await Media.query().findOrFail(linked.body.data.imageMediaId)).status).toBe('attached')
 
     // Reorder: path first, then linked.
     const reordered = await apiRequest(app)
@@ -120,7 +148,7 @@ describe('Carousel HTTP', () => {
     const slide = await apiRequest(app)
       .post('/api/admin/carousel')
       .auth(token)
-      .send({ imageUrl: 'https://x/s.png' })
+      .send({ imageMediaId: await image() })
 
     slideIds.push(slide.body.data.id)
 
@@ -128,5 +156,9 @@ describe('Carousel HTTP', () => {
 
     expect(shown.status).toBe(200)
     expect(shown.body.data.id).toBe(slide.body.data.id)
+
+    // Deleting the slide removes its image too.
+    await apiRequest(app).delete(`/api/admin/carousel/${slide.body.data.id}`).auth(token)
+    expect(await Media.query().find(slide.body.data.imageMediaId)).toBeNull()
   })
 })

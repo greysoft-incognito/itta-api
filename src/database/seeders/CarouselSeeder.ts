@@ -1,8 +1,10 @@
 import { CarouselSlide } from 'src/app/models/CarouselSlide'
 import { Collection } from 'src/app/models/Collection'
+import { Media } from 'src/app/models/Media'
 import { Seeder } from '@arkstack/database'
 import { Storage } from '@arkstack/filesystem'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
 /** This seeder's images ship beside it: src/database/seeders/CarouselSeeder/. */
@@ -60,8 +62,10 @@ const SPOTLIGHTS = [
 /**
  * CarouselSeeder
  *
- * Seeds the home hero carousel with the launch banners (uploaded to the default
- * storage disk) and the spotlight collections they link to. Runs only on an
+ * Seeds the home hero carousel with the launch banners and the spotlight
+ * collections they link to. Each banner is uploaded to the default storage disk
+ * as a platform-owned Media record (no owner); slides reference it and the API
+ * serves it through a signed URL, since the bucket is private. Runs only on an
  * empty carousel, so re-running never duplicates slides or overrides what
  * admins have set up; a spotlight collection that already exists is linked as
  * it is, not changed.
@@ -74,9 +78,9 @@ export class CarouselSeeder extends Seeder {
 
     for (const spotlight of SPOTLIGHTS) {
       position++
-      const imageUrl = await this.upload(spotlight.image)
+      const media = await this.upload(spotlight.image)
 
-      await this.ensureCollection(spotlight, imageUrl, position)
+      await this.ensureCollection(spotlight, position)
 
       await new CarouselSlide()
         .fill({
@@ -84,7 +88,7 @@ export class CarouselSeeder extends Seeder {
           subtitle: spotlight.subtitle,
           tagLabel: 'Spotlight',
           tagTone: 'gold',
-          imageUrl,
+          imageMediaId: media.id,
           linkType: 'collection',
           linkTarget: spotlight.slug,
           position,
@@ -94,10 +98,13 @@ export class CarouselSeeder extends Seeder {
     }
   }
 
-  /** Create the spotlight's collection unless it already exists. */
+  /**
+   * Create the spotlight's collection unless it already exists. Collections
+   * store a hero image URL, which a private bucket can't serve, so the seeded
+   * ones use a dark gradient; admins can set an image later.
+   */
   private async ensureCollection(
     spotlight: (typeof SPOTLIGHTS)[number],
-    heroImageUrl: string,
     position: number,
   ): Promise<void> {
     if (await Collection.query().where({ slug: spotlight.slug }).first()) return
@@ -107,7 +114,7 @@ export class CarouselSeeder extends Seeder {
         slug: spotlight.slug,
         title: spotlight.title,
         subtitle: spotlight.subtitle,
-        heroImageUrl,
+        heroBg: 'linear-gradient(135deg, #000000, #1A1A1A, #2A2A2A)',
         tagLabel: 'Spotlight',
         tagTone: 'gold',
         items: [],
@@ -118,16 +125,33 @@ export class CarouselSeeder extends Seeder {
       .save()
   }
 
-  /** Upload one of this seeder's images and return its public URL. */
-  private async upload(file: string): Promise<string> {
+  /** Upload one of this seeder's images and record it as platform-owned media. */
+  private async upload(file: string): Promise<Media> {
     const disk = Storage.disk()
     const key = `carousel/${file}`
+    const contents = await readFile(path.join(IMAGE_DIR, file))
 
-    await disk.put(key, await readFile(path.join(IMAGE_DIR, file)), {
-      contentType: 'image/png',
-      visibility: 'public',
-    })
+    await disk.put(key, contents, { contentType: 'image/png' })
 
-    return disk.getUrl(key)
+    // A re-seed after the slides were removed reuses the existing record.
+    const existing = await Media.query().where({ objectKey: key }).first()
+
+    if (existing) return existing
+
+    return new Media()
+      .fill({
+        ownerId: null,
+        disk: disk.diskName,
+        objectKey: key,
+        // Stored for reference only; reads go through a signed URL.
+        url: await disk.getUrl(key),
+        mimeType: 'image/png',
+        byteSize: contents.byteLength,
+        checksum: createHash('sha256').update(contents).digest('hex'),
+        purpose: 'carousel',
+        status: 'attached',
+        variants: {},
+      })
+      .save()
   }
 }
