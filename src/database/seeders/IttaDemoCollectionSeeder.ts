@@ -131,11 +131,7 @@ export class IttaDemoCollectionSeeder extends Seeder {
     let position = 0
 
     for (const seed of EDITORIAL) {
-      if (await Collection.query().where({ slug: seed.slug }).first()) {
-        position++
-        continue
-      }
-
+      const existing = await Collection.query().where({ slug: seed.slug }).first()
       const chosen = pool.slice(cursor, cursor + (seed.picks ?? 4))
 
       cursor += seed.picks ?? 4
@@ -150,6 +146,13 @@ export class IttaDemoCollectionSeeder extends Seeder {
           rating: faker.number.float({ min: 4.4, max: 5, fractionDigits: 1 }),
         },
       }))
+
+      // Already there (e.g. a CarouselSeeder spotlight): only add the demo picks.
+      if (existing) {
+        if (!existing.items?.length) await existing.fill({ items }).save()
+        position++
+        continue
+      }
 
       await new Collection()
         .fill({

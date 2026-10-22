@@ -18,6 +18,7 @@ export default class CollectionResource extends Resource {
       items: this.items ?? [],
       relatedSlugs: this.relatedSlugs ?? undefined,
       expiresAt: this.expiresAt ?? undefined,
+      published: Boolean(this.published),
     }
   }
 }

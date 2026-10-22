@@ -75,6 +75,10 @@ export default (): FilesystemConfig => {
         Arkstack.rootDir(),
         './storage/app/public/uploads',
       ),
+      [path.join(Arkstack.rootDir(), './public/carousel')]: path.join(
+        Arkstack.rootDir(),
+        './storage/app/carousel',
+      ),
     },
 
     /**

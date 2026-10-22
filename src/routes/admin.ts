@@ -1,6 +1,7 @@
 import AdminAccessController from '@controllers/admin/AccessController'
 import AdminAuditController from '@controllers/admin/AuditController'
 import AdminCollectionController from '@controllers/catalog/CollectionController'
+import CarouselController from '@controllers/catalog/CarouselController'
 import AdminContentController from '@controllers/admin/ContentController'
 import AdminDispatchController from '@controllers/admin/DispatchController'
 import AdminDisputeController from '@controllers/admin/DisputeController'
@@ -108,9 +109,18 @@ Router.group(
     // Curated collection management (spotlights / flash sales / feeds).
     const collections = [requirePermission('marketplace.manage')]
 
+    Router.get('/collections', [AdminCollectionController, 'adminIndex'], collections)
     Router.post('/collections', [AdminCollectionController, 'store'], collections)
     Router.patch('/collections/:collection', [AdminCollectionController, 'update'], collections)
     Router.delete('/collections/:collection', [AdminCollectionController, 'destroy'], collections)
+
+    // Home hero carousel slides. Static `reorder` precedes the `:slide` param.
+    Router.get('/carousel', [CarouselController, 'adminIndex'], collections)
+    Router.post('/carousel', [CarouselController, 'store'], collections)
+    Router.patch('/carousel/reorder', [CarouselController, 'reorder'], collections)
+    Router.get('/carousel/:slide', [CarouselController, 'show'], collections)
+    Router.patch('/carousel/:slide', [CarouselController, 'update'], collections)
+    Router.delete('/carousel/:slide', [CarouselController, 'destroy'], collections)
 
     // Versioned rental terms — re-publish the renter-facing contract.
     Router.put('/settings/rental-terms', [AdminRentalTermsController, 'setTerms'], collections)

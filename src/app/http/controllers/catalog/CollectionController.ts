@@ -2,7 +2,8 @@ import { BaseController } from '@controllers/BaseController'
 import { Collection } from '@app/models/Collection'
 import CollectionCollection from '../../resources/CollectionCollection'
 import CollectionResource from '../../resources/CollectionResource'
-import { RequestException } from '@arkstack/common'
+import { GenericResource } from 'resora'
+import { RequestException, perPage } from '@arkstack/common'
 
 /**
  * CollectionController
@@ -21,6 +22,24 @@ export default class CollectionController extends BaseController {
     ).all()
 
     return new CollectionCollection(items).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
+  /**
+   * GET /admin/collections — every collection (published or not), paged, with
+   * `?q=` matching the title or slug. Backs the admin collection picker.
+   */
+  async adminIndex() {
+    const q = this.query.q ? `%${String(this.query.q).trim()}%` : null
+    const paginator = await Collection.query()
+      .when(q, (query) => query.whereRaw('(title ILIKE ? OR slug ILIKE ?)', [q, q]))
+      .orderBy([{ position: 'asc' }, { createdAt: 'asc' }])
+      .paginate(perPage(this.query))
+
+    return new CollectionCollection(paginator).additional({
       status: 'success',
       message: 'OK',
       code: 200,
@@ -83,12 +102,11 @@ export default class CollectionController extends BaseController {
     if (!collection) throw new RequestException('Collection not found', 404)
     await collection.delete()
 
-    return {
+    return new GenericResource({ slug: collection.slug }).additional({
       status: 'success',
       message: 'Collection deleted',
       code: 200,
-      data: { slug: collection.slug },
-    }
+    })
   }
 
   /** Validated, normalised collection attributes. `slug` required on create. */

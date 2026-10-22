@@ -69,6 +69,10 @@ jobs:
             echo "── Migrate"
             npx ark migrate --all --deploy
 
+            echo "── Admin roles"
+            # Idempotent: adds missing roles and permissions.
+            npx ark seed RbacSeeder -n
+
             echo "── Reload"
             pm2 startOrReload serve.config.json --env production --update-env
             pm2 save
