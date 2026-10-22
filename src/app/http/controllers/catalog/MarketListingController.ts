@@ -99,7 +99,7 @@ export default class MarketListingController extends BaseController {
         variants: data.variants ?? [],
         sellerLocation: data.sellerLocation,
         // Only ready-made details carry sizes.
-        ...(detail instanceof ReadyMadeProduct ? { sizes: data.sizes ?? [] } : {}),
+        ...(data.kind === 'ready-made' ? { sizes: data.sizes ?? [] } : {}),
       })
       await detail.save()
       await detail.makeFashionId()
@@ -163,7 +163,7 @@ export default class MarketListingController extends BaseController {
 
     // `data` only carries the keys the request actually sent, so filling the
     // detail with it leaves untouched fields alone. Accessories have no sizes.
-    if (!(detail instanceof ReadyMadeProduct)) delete (data as { sizes?: unknown }).sizes
+    if (marketListing.kind !== 'ready-made') delete (data as { sizes?: unknown }).sizes
     // targetGender lives on the listing index, not the per-kind detail.
     const { targetGender: _, ...detailData } = data as Record<string, unknown>
 

@@ -110,7 +110,7 @@ export default class FollowController extends BaseController {
 
   private async emitFollowEvents(target: FollowTarget, followerId: string): Promise<void> {
     const type = target.constructor.name
-    const label = target instanceof TailorProfile ? 'tailor' : 'client'
+    const label = type === 'TailorProfile' ? 'tailor' : 'client'
     const follower = await User.query().find(followerId)
     const followerName = String(follower?.getAttribute('name') ?? 'Someone')
 
