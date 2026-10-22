@@ -112,7 +112,7 @@ export default class NewPasswordController extends BaseController {
       { ...this.params, ...this.body },
       {
         token: ['required', 'string', 'size:6'],
-        password: ['required', 'string', 'confirmed'],
+        password: ['required', 'string', 'min:8', 'confirmed'],
       },
     ).validate()
 
