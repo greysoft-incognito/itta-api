@@ -66,5 +66,6 @@ jobs:
             pm2 save
 
             echo "── Health check"
-            curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/ready
+            # The app restarts on reload: retry through refused/reset connections.
+            curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/api/ready
             echo
