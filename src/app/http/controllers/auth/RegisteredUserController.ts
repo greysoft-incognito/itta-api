@@ -41,7 +41,8 @@ export default class RegisteredUserController extends BaseController {
           lastName,
           email: data.email,
           phone: data.phone,
-          role: data.role,
+          // Self-registration is a client unless the person signs up as a tailor.
+          role: data.role ?? 'client',
           password,
         })
         .save()
