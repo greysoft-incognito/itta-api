@@ -2,6 +2,7 @@ import { BaseController } from '@controllers/BaseController'
 import ProfileResource from '../../resources/ProfileResource'
 import { RequestException } from '@arkstack/common'
 import { SellerProfile } from '@app/models/SellerProfile'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 
 export default class ProfileController extends BaseController {
@@ -23,6 +24,7 @@ export default class ProfileController extends BaseController {
       user.role === 'tailor'
         ? await this.validate({
             name: ['nullable', 'string', 'min:2'],
+            username: ['nullable', 'string', 'min:3', 'max:30'],
             location: ['nullable', 'string'],
             specialisms: ['nullable', 'array'],
             'specialisms.*': ['string'],
@@ -53,8 +55,12 @@ export default class ProfileController extends BaseController {
       const currentProfile = (await user.loadProfile()).getAttribute('profile')!
       const { name, onboardingCompleted, ...profileData } = data
 
-      // A seller's handle is their storefront address (/sellers/@handle): unique.
-      if (user.role === 'seller' && 'username' in profileData && profileData.username) {
+      // A tailor's or seller's handle is their public address (/tailors/@handle,
+      // /sellers/@handle): unique within that profile kind.
+      const HandleOwner =
+        user.role === 'tailor' ? TailorProfile : user.role === 'seller' ? SellerProfile : null
+
+      if (HandleOwner && 'username' in profileData && profileData.username) {
         if (!/^[a-z0-9][a-z0-9_.-]{2,29}$/.test(String(profileData.username))) {
           throw new RequestException(
             'Handles are 3–30 lowercase letters, numbers, dots, dashes or underscores',
@@ -62,7 +68,7 @@ export default class ProfileController extends BaseController {
           )
         }
 
-        const taken = await SellerProfile.query()
+        const taken = await HandleOwner.query()
           .where({ username: String(profileData.username) })
           .where('id', '!=', currentProfile.id)
           .first()
