@@ -5,7 +5,7 @@ import { HttpContext } from 'clear-router/types/express'
 import type { TailorProfile } from '@app/models/TailorProfile'
 import type { UserRole } from 'src/app/support/roles'
 import { tailorProfileFor } from '@app/support/active-profile'
-import { RequestException } from '@arkstack/common'
+import { KycRequiredException } from 'src/app/support/kyc/KycRequiredException'
 import { User } from '@app/models/User'
 import { actingProfile, profileKycTier } from 'src/app/support/kyc/tier'
 
@@ -56,7 +56,8 @@ export class BaseController extends Controller<HttpContext> {
     const user = await User.query().findOrFail(this.ctx.req.user!.id)
     const profile = await actingProfile(user, this.activeProfileId())
 
-    if (!profile || (await profileKycTier(profile)) < tier) throw new RequestException(message, 403)
+    if (!profile || (await profileKycTier(profile)) < tier)
+      throw new KycRequiredException(message, tier)
   }
 
   async validate<D extends Record<string, any>, R extends RulesForData<D>>(

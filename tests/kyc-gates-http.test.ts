@@ -100,6 +100,8 @@ describe('KYC tier gates', () => {
 
     expect(refused.status).toBe(403)
     expect(refused.body.message).toBe('Verify your identity to bid on sew posts.')
+    // The app opens its verification prompt for the tier named here.
+    expect(refused.body).toMatchObject({ reason: 'kyc_required', requiredTier: 1 })
 
     const verified = await account('tailor', 1)
     const placed = await apiRequest(app)
@@ -173,6 +175,7 @@ describe('KYC tier gates', () => {
 
     expect(tailorPayout.status).toBe(403)
     expect(tailorPayout.body.message).toBe('Verify your address to withdraw payouts.')
+    expect(tailorPayout.body).toMatchObject({ reason: 'kyc_required', requiredTier: 2 })
 
     const seller = await account('seller', 1)
     const sellerPayout = await apiRequest(app)
