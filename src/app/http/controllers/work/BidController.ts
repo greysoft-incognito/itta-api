@@ -16,7 +16,7 @@ import { SewRequest } from '@app/models/SewRequest'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
 import { createOrder } from 'src/app/support/create-order'
-import { hasPro } from 'src/app/support/entitlements'
+import { FEATURE_KEYS, hasFeature } from 'src/app/support/features'
 
 /**
  * BidController
@@ -103,7 +103,9 @@ export default class BidController extends BaseController {
 
     if (!profile) throw new RequestException('You need a tailor profile to bid', 422)
     await this.assertKycTier(1, 'Verify your identity to bid on sew posts.')
-    const pro = await hasPro(user.id)
+    // `pro` gates upgraded-only posts; the plan badge is snapshotted onto the bid.
+    const pro = await hasFeature(user.id, FEATURE_KEYS.PREMIUM_REQUESTS, 'tailor')
+    const badge = await hasFeature(user.id, FEATURE_KEYS.VERIFIED_BADGE, 'tailor')
 
     const eligibility: TailorEligibility = {
       rating: Number(profile.rating ?? 0),
@@ -135,7 +137,7 @@ export default class BidController extends BaseController {
         providerId: profile.id,
         providerName: String(user.getAttribute('name') ?? ''),
         providerRating: eligibility.rating,
-        providerProSubscriber: pro,
+        providerProSubscriber: badge,
         providerAvatarSwatch: avatarSwatchFor(profile.id),
         portfolioSampleSwatches: [avatarSwatchFor(profile.id), avatarSwatchFor(`${profile.id}-x`)],
         amount: data.amount,

@@ -8,7 +8,7 @@ import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import MarketplaceOrderCollection from '../../resources/MarketplaceOrderCollection'
 import { OrderLine } from '@app/models/OrderLine'
 import { RequestException } from '@arkstack/common'
-import { commissionBps } from '@app/support/settings'
+import { buyerFeeBps } from '@app/support/settings'
 
 interface ResolvedItem {
   listing: MarketListing
@@ -49,7 +49,7 @@ export default class CheckoutController extends BaseController {
 
     // Buy-side commission is charged on top of the subtotal, by the buyer's
     // account type (`commission_bps:{role}:buy`). 0 unless a rate is set.
-    const buyBps = await commissionBps(this.ctx.req.user!.role, 'buy')
+    const buyBps = await buyerFeeBps(this.ctx.req.user!.role)
 
     const orders = await MarketplaceOrder.transaction(async () => {
       const created: MarketplaceOrder[] = []

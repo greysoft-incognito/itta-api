@@ -52,10 +52,9 @@ async function listing(sellerId: string, price: number) {
   return { listingId: model.id, detailId: detail.id }
 }
 
-describe('Commission matrix HTTP', () => {
+describe('Commission settings HTTP', () => {
   afterEach(async () => {
     await Setting.query().whereLike('key', 'commission_bps:%').delete()
-    await Setting.query().where({ key: 'platform_fee_bps' }).delete()
     for (const id of listingIds) {
       const l = await MarketListing.query().find(id)
 
@@ -71,59 +70,54 @@ describe('Commission matrix HTTP', () => {
     listingIds.length = userIds.length = 0
   })
 
-  it('exposes the per-account commission matrix, defaulting sell to 10% and everything else to 0', async () => {
+  it('exposes the default provider rates by kind and zero buyer fees', async () => {
     const admin = await makeUser('admin')
 
     const res = await apiRequest(app).get('/api/admin/settings/commissions').auth(admin.token)
 
     expect(res.status, res.text).toBe(200)
-    const m = res.body.data.commissions
-
-    // Selling defaults to 10% for the two seller-side roles.
-    expect(m.seller.sell).toBe(1000)
-    expect(m.tailor.sell).toBe(1000)
-    // Everything else — all buy-side, client, curator — defaults to 0.
-    expect(m.client.buy).toBe(0)
-    expect(m.client.sell).toBe(0)
-    expect(m.seller.buy).toBe(0)
-    expect(m.tailor.buy).toBe(0)
-    expect(m.curator.buy).toBe(0)
-    expect(m.curator.sell).toBe(0)
+    // 2026 pricing defaults: sew jobs 15%, marketplace 12%, fabric 10%, rentals 12%.
+    expect(res.body.data.defaults).toEqual({
+      sew_job: 1500,
+      marketplace: 1200,
+      fabric: 1000,
+      rental: 1200,
+    })
+    // Providers pay commission; buyers pay nothing on top by default.
+    expect(res.body.data.buyerFees).toEqual({ client: 0, tailor: 0, seller: 0, curator: 0 })
   })
 
-  it('updates cells via PUT, rejects unknown cells, and gates non-admins', async () => {
+  it('updates defaults and buyer fees via PUT, validating every cell first', async () => {
     const admin = await makeUser('admin')
     const member = await makeUser('client')
 
     const put = await apiRequest(app)
       .put('/api/admin/settings/commissions')
       .auth(admin.token)
-      .send({ rates: { 'client:buy': 250, 'seller:sell': 800 } })
+      .send({ defaults: { fabric: 800 }, buyerFees: { client: 250 } })
 
     expect(put.status, put.text).toBe(200)
-    expect(put.body.data.commissions.client.buy).toBe(250)
-    expect(put.body.data.commissions.seller.sell).toBe(800)
+    expect(put.body.data.defaults.fabric).toBe(800)
+    expect(put.body.data.buyerFees.client).toBe(250)
 
-    // Persisted: a fresh GET reflects it.
-    const get = await apiRequest(app).get('/api/admin/settings/commissions').auth(admin.token)
-
-    expect(get.body.data.commissions.client.buy).toBe(250)
-
-    // Unknown cell → 422.
+    // Unknown kind or out-of-range value → 422, and nothing is applied.
     const bad = await apiRequest(app)
       .put('/api/admin/settings/commissions')
       .auth(admin.token)
-      .send({ rates: { 'client:gift': 100 } })
+      .send({ defaults: { gift: 100, fabric: 500 } })
 
     expect(bad.status).toBe(422)
 
-    // Out-of-range → 422.
     const oor = await apiRequest(app)
       .put('/api/admin/settings/commissions')
       .auth(admin.token)
-      .send({ rates: { 'client:buy': 99999 } })
+      .send({ buyerFees: { client: 99999 } })
 
     expect(oor.status).toBe(422)
+
+    const get = await apiRequest(app).get('/api/admin/settings/commissions').auth(admin.token)
+
+    expect(get.body.data.defaults.fabric).toBe(800)
 
     // Non-admin is gated.
     expect(

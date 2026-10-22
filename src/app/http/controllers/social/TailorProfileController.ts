@@ -1,5 +1,11 @@
 import { BaseController } from '@controllers/BaseController'
+import { GenericResource } from 'resora'
+import { placementLevelSql } from 'src/app/support/placement'
 import { TailorProfile } from 'src/app/models/TailorProfile'
+import { View } from '@app/models/View'
+import { FEATURE_KEYS, featureLevel } from 'src/app/support/features'
+import { PlanLimitException } from 'src/app/support/PlanLimitException'
+import { basicAnalytics, fullAnalytics } from 'src/app/support/tailor-analytics'
 import { Follow } from '@app/models/Follow'
 import { OrderReview } from '@app/models/OrderReview'
 import PublicTailorProfileCollection from 'src/app/http/resources/PublicTailorProfileCollection'
@@ -10,6 +16,7 @@ import { RequestException, perPage } from '@arkstack/common'
 export default class TailorProfileController extends BaseController {
   async index() {
     const viewerId = this.ctx.req.user?.id
+    const placement = await placementLevelSql('tailor_profiles')
 
     const query = TailorProfile.query()
       .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
@@ -20,6 +27,10 @@ export default class TailorProfileController extends BaseController {
         'jobs as completedJobsCount': (q) => q.where({ status: 'completed' }),
       })
       .scope('withFollowStats', viewerId)
+      // Plan placement: upgraded tailors rank above others in every ordering.
+      .addSelect(`${placement} as "placement"`)
+      // `featured=1`: the homepage rail — tailors whose plan gives top placement (2+).
+      .when(this.query.featured, (q) => q.whereRaw(`${placement} >= 2`))
       .when(this.query.search, (q) =>
         q.whereHas('user', (uq) =>
           uq.whereFullText(['firstName', 'lastName'], String(this.query.search)),
@@ -33,15 +44,16 @@ export default class TailorProfileController extends BaseController {
       .when(
         this.query.filter === 'top',
         (q) => {
-          return q.orderBy({
-            rating: 'desc',
-            reliabilityScore: 'desc',
-            reviewCount: 'desc',
-            id: 'asc',
-          })
+          return q.orderBy([
+            { placement: 'desc' },
+            { rating: 'desc' },
+            { reliabilityScore: 'desc' },
+            { reviewCount: 'desc' },
+            { id: 'asc' },
+          ] as never)
         },
         (q) => {
-          return q.orderBy({ createdAt: 'asc', id: 'asc' })
+          return q.orderBy([{ placement: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }] as never)
         },
       )
 
@@ -73,6 +85,13 @@ export default class TailorProfileController extends BaseController {
       })
       .scope('withFollowStats', viewerId)
       .firstOrFail()
+
+    // Profile views feed the tailor's analytics; the owner's own visits don't count.
+    if (viewerId !== profile.userId) {
+      await new View()
+        .fill({ userId: viewerId ?? null, viewableType: 'TailorProfile', viewableId: profile.id })
+        .save()
+    }
 
     return new PublicTailorProfileResource(profile).additional({
       status: 'success',
@@ -124,6 +143,39 @@ export default class TailorProfileController extends BaseController {
     })
   }
 
+  /**
+   * GET /me/tailor/analytics — the tailor's analytics, by plan level: level 1
+   * (basic) is views, conversion and monthly earnings; level 2 adds the full
+   * suite. `days` sets the basic period (7–365, default 30).
+   */
+  async analytics() {
+    const profile = await this.activeTailorProfile()
+
+    if (!profile) throw new RequestException('No tailor profile', 404)
+
+    const level = await featureLevel(profile.userId, FEATURE_KEYS.ANALYTICS, 'tailor')
+
+    if (level < 1) {
+      throw new PlanLimitException(
+        'Analytics are included in upgraded plans.',
+        FEATURE_KEYS.ANALYTICS,
+        0,
+      )
+    }
+
+    const days = Math.min(365, Math.max(7, Number(this.query.days) || 30))
+
+    return new GenericResource({
+      level: Number.isFinite(level) ? level : 2,
+      basic: await basicAnalytics(profile, days),
+      full: level >= 2 ? await fullAnalytics(profile) : null,
+    }).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
+  }
+
   /** Public reputation stats and the 5→1 star rating breakdown. */
   async stats() {
     const profile = await TailorProfile.query().findOrFail(String(this.params.tailor))
@@ -139,19 +191,18 @@ export default class TailorProfileController extends BaseController {
       ),
     )
 
-    return {
+    return new GenericResource({
+      rating: Number(profile.rating ?? 0),
+      reviewCount: Number(profile.reviewCount ?? 0),
+      completedJobs: Number(profile.completedJobs ?? 0),
+      avgTurnaroundDays: Number(profile.avgTurnaroundDays ?? 0),
+      reliabilityScore: Number(profile.reliabilityScore ?? 0),
+      followerCount,
+      ratingBreakdown,
+    }).additional({
       status: 'success',
       message: 'OK',
       code: 200,
-      data: {
-        rating: Number(profile.rating ?? 0),
-        reviewCount: Number(profile.reviewCount ?? 0),
-        completedJobs: Number(profile.completedJobs ?? 0),
-        avgTurnaroundDays: Number(profile.avgTurnaroundDays ?? 0),
-        reliabilityScore: Number(profile.reliabilityScore ?? 0),
-        followerCount,
-        ratingBreakdown,
-      },
-    }
+    })
   }
 }

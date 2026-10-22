@@ -125,7 +125,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
 
     await verifyKyc(u.model.id)
 
-    // Each studio earns on its own completed jobs (net of the 10% sell commission).
+    // Each studio earns on its own completed jobs (net of the Free plan’s 15% commission).
     await new Job()
       .fill({
         title: 'Job A',
@@ -159,7 +159,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
 
     const balA = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token).set(H, tailorA)
 
-    expect(balA.body.data.available).toBe(90000)
+    expect(balA.body.data.available).toBe(85000)
 
     const payout = await apiRequest(app)
       .post('/api/me/tailor/payouts')
@@ -175,11 +175,11 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
       .auth(u.token)
       .set(H, tailorA)
 
-    expect(balAafter.body.data.available).toBe(40000)
+    expect(balAafter.body.data.available).toBe(35000)
 
     // …but studio B is untouched — the ledger is keyed per profile, not per user.
     const balB = await apiRequest(app).get('/api/me/tailor/balance').auth(u.token).set(H, tailorB)
 
-    expect(balB.body.data.available).toBe(45000)
+    expect(balB.body.data.available).toBe(42500)
   })
 })

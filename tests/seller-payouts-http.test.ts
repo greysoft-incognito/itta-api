@@ -6,7 +6,7 @@ import { Hash } from '@arkstack/common'
 import { MarketplaceOrder } from 'src/app/models/MarketplaceOrder'
 import { SellerPayout } from 'src/app/models/SellerPayout'
 import { SellerProfile } from 'src/app/models/SellerProfile'
-import { Setting } from 'src/app/models/Setting'
+import { OrderLine } from 'src/app/models/OrderLine'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
@@ -70,9 +70,11 @@ describe('Seller payouts HTTP', () => {
   afterEach(async () => {
     vi.restoreAllMocks()
     clearPaystack()
-    await Setting.query().where({ key: 'platform_fee_bps' }).delete()
     for (const id of userIds) {
       await SellerPayout.query().where({ sellerId: id }).delete()
+      for (const order of (await MarketplaceOrder.query().where({ sellerId: id }).get()).all()) {
+        await OrderLine.query().where({ orderId: order.id }).delete()
+      }
       await MarketplaceOrder.query().where({ sellerId: id }).delete()
       await MarketplaceOrder.query().where({ buyerId: id }).delete()
       await SellerProfile.query().where({ userId: id }).delete()
@@ -81,7 +83,7 @@ describe('Seller payouts HTTP', () => {
     userIds.length = 0
   })
 
-  it('accrues balance net of the 10% default fee, runs a payout, and settles it via webhook', async () => {
+  it('accrues balance net of the Free plan’s 12% marketplace commission, runs a payout, and settles it via webhook', async () => {
     stubPaystack()
     const { model: sellerUser, token } = await seller()
     const buyer = await new User()
@@ -97,13 +99,13 @@ describe('Seller payouts HTTP', () => {
     userIds.push(buyer.id)
     await deliveredOrder(buyer.id, sellerUser.id, 100000)
 
-    // Balance = 100000 − 10% = 90000 available.
+    // Balance = 100000 − 12% = 88000 available.
     const balance = await apiRequest(app).get('/api/me/seller/balance').auth(token)
 
     expect(balance.status, balance.text).toBe(200)
     expect(balance.body.data).toMatchObject({
-      available: 90000,
-      lifetime: 90000,
+      available: 88000,
+      lifetime: 88000,
       pendingClearance: 0,
     })
 
@@ -142,10 +144,10 @@ describe('Seller payouts HTTP', () => {
     expect(requested.body.data).toMatchObject({ amount: 50000, status: 'pending' })
     const payoutId = requested.body.data.id
 
-    // The pending payout reserves balance: available drops to 40000.
+    // The pending payout reserves balance: available drops to 38000.
     const after = await apiRequest(app).get('/api/me/seller/balance').auth(token)
 
-    expect(after.body.data.available).toBe(40000)
+    expect(after.body.data.available).toBe(38000)
 
     // transfer.success webhook settles it.
     const hook = signedTransferWebhook('payout_ref_test')
@@ -171,7 +173,7 @@ describe('Seller payouts HTTP', () => {
     ).toBe(true)
   })
 
-  it('honours an admin-configured platform fee in the balance', async () => {
+  it('charges fabric lines at the fabric rate and the rest at the marketplace rate', async () => {
     stubPaystack()
     const { model: sellerUser, token } = await seller()
     const buyer = await new User()
@@ -185,13 +187,28 @@ describe('Seller payouts HTTP', () => {
       .save()
 
     userIds.push(buyer.id)
-    await deliveredOrder(buyer.id, sellerUser.id, 100000)
+    const order = await deliveredOrder(buyer.id, sellerUser.id, 100000)
 
-    // Admin sets the fee to 5% (500 bps) → seller nets 95000.
-    await new Setting().fill({ key: 'platform_fee_bps', value: '500' }).save()
+    for (const [listableType, lineTotal] of [
+      ['Fabric', 60000],
+      ['ReadyMadeProduct', 40000],
+    ] as const) {
+      await new OrderLine()
+        .fill({
+          orderId: order.id,
+          listableType,
+          listableId: randomUUID(),
+          name: listableType,
+          quantity: 1,
+          unitPrice: lineTotal,
+          lineTotal,
+        })
+        .save()
+    }
 
+    // Fabric 10% of 60000 = 6000; ready-to-wear 12% of 40000 = 4800 → nets 89200.
     const balance = await apiRequest(app).get('/api/me/seller/balance').auth(token)
 
-    expect(balance.body.data.lifetime).toBe(95000)
+    expect(balance.body.data.lifetime).toBe(89200)
   })
 })

@@ -73,7 +73,7 @@ describe('Premium subscriptions HTTP', () => {
     const plus = (res.body.data as any[]).find((p) => p.code === 'itta_plus')
 
     expect(plus).toBeTruthy()
-    expect(plus.amount).toBe(2500)
+    expect(plus).toMatchObject({ name: 'Premium', amount: 15000, annualAmount: 150000 })
     expect(plus.features.map((f: any) => f.key)).toContain('premium_catalogs')
   })
 
@@ -93,7 +93,7 @@ describe('Premium subscriptions HTTP', () => {
 
     expect(start.body.data.authorizationUrl).toBe('https://paystack.test/pay/abc')
     // Paystack charged the plan amount in kobo, as a string.
-    expect(stub.transaction.initialize.mock.calls[0][0].amount).toBe('250000')
+    expect(stub.transaction.initialize.mock.calls[0][0].amount).toBe('1500000')
 
     const pending = await Subscription.query().where({ userId: model.id }).firstOrFail()
 
@@ -136,6 +136,34 @@ describe('Premium subscriptions HTTP', () => {
     ).all()
 
     expect(entitlements.length).toBe(1)
+  })
+
+  it('bills yearly at the annual price, and refuses plans whose billing is off', async () => {
+    const stub = stubPaystack()
+    const client = await makeUser('client')
+    const premium = await Plan.query().where({ code: 'itta_plus' }).firstOrFail()
+
+    const yearly = await apiRequest(app)
+      .post('/api/subscriptions')
+      .auth(client.token)
+      .send({ planId: premium.id, billingCycle: 'yearly' })
+
+    expect(yearly.status, yearly.text).toBe(201)
+    expect(stub.transaction.initialize.mock.calls[0][0].amount).toBe('15000000')
+    expect(
+      (await Subscription.query().where({ userId: client.model.id }).firstOrFail()).interval,
+    ).toBe('yearly')
+
+    // Tailor plans are priced but free during launch: billing is off, so no checkout.
+    const tailor = await makeUser('tailor')
+    const plus = await Plan.query().where({ code: 'tailor_plus' }).firstOrFail()
+    const refused = await apiRequest(app)
+      .post('/api/subscriptions')
+      .auth(tailor.token)
+      .send({ planId: plus.id })
+
+    expect(refused.status).toBe(422)
+    expect(refused.body.message).toBe('This plan isn’t open for purchase yet')
   })
 
   it('rejects subscribing to a plan whose audience does not match the role', async () => {

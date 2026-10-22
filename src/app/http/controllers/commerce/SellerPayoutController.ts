@@ -6,6 +6,7 @@ import {
 } from '@app/support/seller-payouts'
 
 import { BaseController } from '@controllers/BaseController'
+import { GenericResource } from 'resora'
 import { SellerPayout } from '@app/models/SellerPayout'
 import SellerPayoutCollection from '../../resources/SellerPayoutCollection'
 import SellerPayoutResource from '../../resources/SellerPayoutResource'
@@ -21,15 +22,14 @@ import { perPage } from '@arkstack/common'
 export default class SellerPayoutController extends BaseController {
   /** GET /me/seller/balance — available, pending-clearance, lifetime. */
   async balance() {
-    return {
+    return new GenericResource({
+      ...(await computeSellerBalance(this.userId())),
+      payoutAccount: await sellerPayoutAccountSummary(this.userId()),
+    }).additional({
       status: 'success',
       message: 'OK',
       code: 200,
-      data: {
-        ...(await computeSellerBalance(this.userId())),
-        payoutAccount: await sellerPayoutAccountSummary(this.userId()),
-      },
-    }
+    })
   }
 
   /** GET /me/seller/payouts — withdrawal history, newest first. */
@@ -76,17 +76,16 @@ export default class SellerPayoutController extends BaseController {
       accountName: String(data.accountName),
     })
 
-    return {
+    return new GenericResource({
+      bankCode: profile.bankCode,
+      accountName: profile.accountName,
+      accountNumber: `••••${String(profile.accountNumber ?? '').slice(-4)}`,
+      recipientSet: Boolean(profile.paystackRecipientCode),
+    }).additional({
       status: 'success',
       message: 'Payout account saved',
       code: 200,
-      data: {
-        bankCode: profile.bankCode,
-        accountName: profile.accountName,
-        accountNumber: `••••${String(profile.accountNumber ?? '').slice(-4)}`,
-        recipientSet: Boolean(profile.paystackRecipientCode),
-      },
-    }
+    })
   }
 
   private userId(): string {

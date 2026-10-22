@@ -1,5 +1,6 @@
-import { FEATURE_KEYS, hasFeature } from 'src/app/support/features'
+import { FEATURE_KEYS, assertWithinQuota, hasFeature } from 'src/app/support/features'
 import { engagementScore, sqlLiteral } from 'src/app/support/engagement'
+import { promotedSql } from 'src/app/support/placement'
 import { hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 
 import { BaseController } from '@controllers/BaseController'
@@ -52,7 +53,9 @@ export default class DesignController extends BaseController {
       .when(this.query.isBookmarked, (q) =>
         q.whereHas('likes', (lq) => lq.whereKey('userId', userId)),
       )
-      .orderBy({ id: 'asc' })
+      // Promoted listings (plan promoted slots) lead the feed.
+      .addSelect(`${promotedSql('designs', 'Design')} as "promoted"`)
+      .orderBy([{ promoted: 'desc' }, { id: 'asc' }] as never)
 
     return new DesignCollection(await query.paginate(perPage(this.query))).additional({
       status: 'success',
@@ -75,7 +78,8 @@ export default class DesignController extends BaseController {
       .when(category && category !== 'kids', (q) => q.whereIn('audience', [category, 'unisex']))
       .when(category && category === 'kids', (q) => q.where({ audience: 'kids' }))
       .addSelect(`${engagementScore('designs', 'Design', { likeable: true })} as "engagement"`)
-      .orderBy([{ engagement: 'desc' }, { id: 'asc' }] as never)
+      .addSelect(`${promotedSql('designs', 'Design')} as "promoted"`)
+      .orderBy([{ promoted: 'desc' }, { engagement: 'desc' }, { id: 'asc' }] as never)
       .limit(railLimit(this.query.limit, 12))
       .get()
 
@@ -211,6 +215,16 @@ export default class DesignController extends BaseController {
       images: ['nullable', 'array'],
     })
     const user = req.user!
+
+    // Live (unarchived) designs count against the tailor plan's listing cap.
+    await assertWithinQuota(
+      user.id,
+      FEATURE_KEYS.LISTINGS,
+      'tailor',
+      Number(await Design.query().where({ userId: user.id, archived: false }).count()),
+      'listings',
+    )
+
     // `images` are uploaded-media ids, attached separately (not a column).
     const { images, ...attrs } = data
 

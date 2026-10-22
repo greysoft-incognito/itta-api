@@ -1,4 +1,5 @@
 import { Entitlement, EntitlementPlan } from '@app/models/Entitlement'
+import { Plan } from '@app/models/Plan'
 
 /**
  * Whether a user holds an active entitlement for the given plan. `active` is the
@@ -15,14 +16,11 @@ export async function hasActiveEntitlement(
   return entitlements.all().some((entitlement) => Boolean(entitlement.getAttribute('active')))
 }
 
-export const hasPlus = (userId?: string): Promise<boolean> =>
-  hasActiveEntitlement(userId, 'itta_plus')
-export const hasPro = (userId?: string): Promise<boolean> =>
-  hasActiveEntitlement(userId, 'tailor_pro')
+/** The audience a plan applies to, read from its plan row (client when unknown). */
+export async function planAudience(plan: EntitlementPlan): Promise<string> {
+  const row = await Plan.query().where({ entitlementPlan: plan }).first()
 
-/** The audience a plan applies to (Plus → client, Pro → tailor). */
-export function planAudience(plan: EntitlementPlan): 'client' | 'tailor' {
-  return plan === 'tailor_pro' ? 'tailor' : 'client'
+  return row?.audience ?? 'client'
 }
 
 interface GrantOptions {
@@ -49,7 +47,7 @@ export async function grantEntitlement(
     .fill({
       userId,
       plan,
-      audience: planAudience(plan),
+      audience: await planAudience(plan),
       status: 'active',
       source: options.source ?? 'admin',
       activatedAt: new Date(),

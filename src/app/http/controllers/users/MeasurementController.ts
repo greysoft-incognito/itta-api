@@ -4,6 +4,8 @@ import {
   zoneRangeError,
 } from 'src/app/support/measurement-zones'
 
+import { FEATURE_KEYS, assertWithinQuota } from 'src/app/support/features'
+
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Measurement } from '@app/models/Measurement'
@@ -74,6 +76,14 @@ export default class MeasurementController extends BaseController {
       unitPreference: ['nullable', 'in:cm,in'],
     })
     const userId = this.userId()
+
+    await assertWithinQuota(
+      userId,
+      FEATURE_KEYS.MEASUREMENT_PROFILES,
+      'client',
+      Number(await this.ownedQuery().count()),
+      'measurement profiles',
+    )
 
     const measurement = await Measurement.transaction(async () => {
       const isFirst = (await this.ownedQuery().count()) === 0

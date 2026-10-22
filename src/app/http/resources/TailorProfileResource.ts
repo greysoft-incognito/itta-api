@@ -1,4 +1,5 @@
 import { Resource } from 'resora'
+import { planSummaryFromEntitlements } from 'src/app/support/features'
 
 export default class TailorProfileResource extends Resource {
   data() {
@@ -33,9 +34,9 @@ export default class TailorProfileResource extends Resource {
       reliabilityScore: Number(this.reliabilityScore ?? 100),
       followerCount: Number(this.followerCount ?? 0),
       verified: Boolean(this.verified),
-      proSubscriber: entitlements.some((item: any) => {
-        return item.plan === 'tailor_pro' && item.active
-      }),
+      // Paid plan summary; `proSubscriber` = the plan shows a badge (kept for older clients).
+      plan: planSummaryFromEntitlements(entitlements, 'tailor'),
+      proSubscriber: Boolean(planSummaryFromEntitlements(entitlements, 'tailor')?.badge),
       onboardingCompleted: Boolean(this.onboardingCompletedAt),
       onboardingCompletedAt: this.onboardingCompletedAt ?? null,
       createdAt: this.createdAt,

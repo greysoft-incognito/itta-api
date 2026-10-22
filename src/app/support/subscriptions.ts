@@ -1,4 +1,4 @@
-import { Plan, PlanInterval } from '@app/models/Plan'
+import { BillingCycle, Plan, PlanInterval } from '@app/models/Plan'
 
 import { Entitlement } from '@app/models/Entitlement'
 import { RequestException } from '@arkstack/common'
@@ -38,7 +38,7 @@ export interface StartSubscriptionResult {
 export async function startSubscription(
   user: User,
   plan: Plan,
-  options: { callbackUrl?: string } = {},
+  options: { callbackUrl?: string; billingCycle?: BillingCycle } = {},
 ): Promise<StartSubscriptionResult> {
   if (plan.status !== 'active') throw new RequestException('This plan is not available', 422)
 
@@ -46,14 +46,29 @@ export async function startSubscription(
     throw new RequestException(`This plan is for ${plan.audience}s`, 422)
   }
 
+  if (plan.isDefault) throw new RequestException('You’re already on this plan', 422)
+
+  // Billing off = listed (often free for a launch period) but granted by the team.
+  if (!plan.billingEnabled) {
+    throw new RequestException('This plan isn’t open for purchase yet', 422)
+  }
+
+  const cycle: BillingCycle = options.billingCycle ?? 'monthly'
+  const price = cycle === 'yearly' ? plan.priceFor('yearly') : Number(plan.amount ?? 0)
+  const interval: PlanInterval = cycle === 'yearly' ? 'yearly' : plan.interval
+
+  if (price == null) throw new RequestException('This plan isn’t sold yearly', 422)
+
+  if (!(price > 0)) throw new RequestException('This plan has no price to pay', 422)
+
   const subscription = await new Subscription()
     .fill({
       userId: user.id,
       planId: plan.id,
       status: 'pending',
-      amount: plan.amount,
+      amount: price,
       currency: plan.currency,
-      interval: plan.interval,
+      interval,
       autoRenew: true,
       cancelAtPeriodEnd: false,
       customerEmail: user.email,
@@ -67,7 +82,7 @@ export async function startSubscription(
   try {
     init = await initializeTransaction({
       email: user.email,
-      amountSubunit: toSubunit(plan.amount),
+      amountSubunit: toSubunit(price),
       reference,
       currency: plan.currency,
       callbackUrl: options.callbackUrl,
@@ -92,7 +107,7 @@ export async function startSubscription(
       reference,
       status: 'pending',
       purpose: 'initial',
-      amount: plan.amount,
+      amount: price,
       currency: plan.currency,
       authorizationUrl: init.authorizationUrl,
     })

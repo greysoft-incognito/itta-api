@@ -1,4 +1,5 @@
 import { GenericResource, Resource, ResourceCollection } from 'resora'
+import { planCatalog } from 'src/app/support/features'
 import express, { Express } from 'express'
 import { formdata, requestLogger } from '@arkstack/driver-express/middlewares'
 
@@ -60,6 +61,12 @@ const config = (_app: Express): MiddlewareConfig => {
         ResourceCollection.setCtx({ res, req })
         useExpressUploadContext(req as never)
         next()
+      },
+      // Keep the plan catalog warm for synchronous serializers (no query while fresh).
+      (_req, _res, next) => {
+        planCatalog()
+          .catch(() => undefined)
+          .finally(() => next())
       },
     ],
     after: [],

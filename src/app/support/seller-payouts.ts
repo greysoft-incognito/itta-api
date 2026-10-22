@@ -8,7 +8,7 @@ import { RequestException } from '@arkstack/common'
 import { SellerPayout } from '@app/models/SellerPayout'
 import { SellerProfile } from '@app/models/SellerProfile'
 import { notify } from './events'
-import { commissionBps } from './settings'
+import { commissionKindForListable, netOf, providerCommissionBps } from './commission'
 import { toSubunit } from './payments'
 
 export interface SellerBalance {
@@ -18,16 +18,44 @@ export interface SellerBalance {
   currency: string
 }
 
-/**
- * A seller's net earning on one order: subtotal minus the platform fee. The fee
- * is waived for that order when its buyer holds the `reduced_fees` entitlement.
- */
-async function netEarning(order: MarketplaceOrder, feeBps: number): Promise<number> {
-  const subtotal = Number(order.getAttribute('subtotal') ?? 0)
-  const reduced = await hasFeature(String(order.getAttribute('buyerId')), FEATURE_KEYS.REDUCED_FEES)
-  const effectiveBps = reduced ? 0 : feeBps
+interface SellerRates {
+  marketplace: number
+  fabric: number
+  rental: number
+}
 
-  return Math.round((subtotal * (10_000 - effectiveBps)) / 10_000)
+/** The seller's commission rates, from their plan (see support/commission.ts). */
+async function sellerRates(userId: string): Promise<SellerRates> {
+  return {
+    marketplace: await providerCommissionBps(userId, 'seller', 'marketplace'),
+    fabric: await providerCommissionBps(userId, 'seller', 'fabric'),
+    rental: await providerCommissionBps(userId, 'seller', 'rental'),
+  }
+}
+
+/**
+ * A seller's net earning on one order: subtotal minus commission, charged per
+ * line at the fabric or marketplace rate. Waived for the order when its buyer
+ * holds the `reduced_fees` feature.
+ */
+async function netEarning(order: MarketplaceOrder, rates: SellerRates): Promise<number> {
+  const subtotal = Number(order.getAttribute('subtotal') ?? 0)
+
+  if (await hasFeature(String(order.getAttribute('buyerId')), FEATURE_KEYS.REDUCED_FEES)) {
+    return subtotal
+  }
+
+  const lines = (await order.lines().getResults()).all()
+
+  if (!lines.length) return netOf(subtotal, rates.marketplace)
+
+  const commission = lines.reduce((sum, line) => {
+    const bps = rates[commissionKindForListable(line.listableType)]
+
+    return sum + Math.round((Number(line.lineTotal ?? 0) * bps) / 10_000)
+  }, 0)
+
+  return Math.max(0, subtotal - commission)
 }
 
 // Rental bookings whose (non-refundable) fee is earned but not yet final sit in
@@ -49,7 +77,7 @@ const RENTAL_PENDING_STATUSES: RentalStatus[] = [
  */
 async function rentalEarnings(
   userId: string,
-  feeBps: number,
+  rentalBps: number,
 ): Promise<{ lifetime: number; pendingClearance: number }> {
   const rentals = (
     await Rental.query()
@@ -63,7 +91,7 @@ async function rentalEarnings(
 
   for (const rental of rentals) {
     const fee = Number(rental.getAttribute('rentalFee') ?? 0)
-    const net = Math.round((fee * (10_000 - feeBps)) / 10_000)
+    const net = netOf(fee, rentalBps)
 
     if (String(rental.getAttribute('status')) === 'completed') lifetime += net
     else pendingClearance += net
@@ -111,7 +139,7 @@ function bankSummaryOf(profile: SellerProfile): string {
  * `pendingClearance`. `available` is lifetime minus already pending/paid payouts.
  */
 export async function computeSellerBalance(userId: string): Promise<SellerBalance> {
-  const feeBps = await commissionBps('seller', 'sell')
+  const rates = await sellerRates(userId)
   const orders = (
     await MarketplaceOrder.query()
       .where({ sellerId: userId })
@@ -123,14 +151,14 @@ export async function computeSellerBalance(userId: string): Promise<SellerBalanc
   let pendingClearance = 0
 
   for (const order of orders) {
-    const net = await netEarning(order, feeBps)
+    const net = await netEarning(order, rates)
 
     if (String(order.getAttribute('status')) === 'delivered') lifetime += net
     else pendingClearance += net
   }
 
   // Rental income (fee net of commission) clears alongside marketplace sales.
-  const rentals = await rentalEarnings(userId, feeBps)
+  const rentals = await rentalEarnings(userId, rates.rental)
 
   lifetime += rentals.lifetime
   pendingClearance += rentals.pendingClearance

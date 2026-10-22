@@ -259,7 +259,7 @@ describe('Rentals HTTP', () => {
       .send(itemPayload)
     const itemId = created.body.data.id
 
-    // 3-day booking: fee = 8500 × 3 = 25500. Default seller:sell = 10% → net 22950.
+    // 3-day booking: fee = 8500 × 3 = 25500. Free seller rental rate 12% → net 22440.
     const book = await apiRequest(app)
       .post('/api/me/rentals')
       .auth(c.token)
@@ -271,7 +271,7 @@ describe('Rentals HTTP', () => {
     const midway = await apiRequest(app).get('/api/me/seller/balance').auth(s.token)
 
     expect(midway.status, midway.text).toBe(200)
-    expect(midway.body.data).toMatchObject({ available: 0, pendingClearance: 22950 })
+    expect(midway.body.data).toMatchObject({ available: 0, pendingClearance: 22440 })
 
     // Drive to completed (clean return) → clears into lifetime/available.
     await apiRequest(app).post(`/api/me/rentals/${rentalId}/collect`).auth(c.token)
@@ -283,9 +283,9 @@ describe('Rentals HTTP', () => {
     const settled = await apiRequest(app).get('/api/me/seller/balance').auth(s.token)
 
     expect(settled.body.data).toMatchObject({
-      available: 22950,
+      available: 22440,
       pendingClearance: 0,
-      lifetime: 22950,
+      lifetime: 22440,
     })
   })
 

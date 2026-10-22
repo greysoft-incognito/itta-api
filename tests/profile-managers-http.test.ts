@@ -112,7 +112,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .set(H, owner.profile.id)
 
     expect(balance.status, balance.text).toBe(200)
-    expect(balance.body.data.available).toBe(90000)
+    expect(balance.body.data.available).toBe(85000)
 
     // …sets a payout account (allowed — scope has payouts)…
     const acct = await apiRequest(app)
@@ -143,7 +143,7 @@ describe('Profile-management grants (Phase 15D)', () => {
       .auth(curator.token)
       .set(H, owner.profile.id)
 
-    expect(after.body.data.available).toBe(40000)
+    expect(after.body.data.available).toBe(35000)
   })
 
   it('lists a curator’s managed profiles with their scope and owner', async () => {

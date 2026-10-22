@@ -49,6 +49,7 @@ Router.middleware([auth], () => {
   // Premium subscriptions: list plans, subscribe (→ Paystack), verify, manage.
   // Static segments precede the `:subscription` param.
   Router.get('/plans', [SubscriptionController, 'plans'])
+  Router.get('/me/plan', [SubscriptionController, 'myPlan'])
   Router.get('/me/subscriptions', [SubscriptionController, 'mine'])
   Router.post('/subscriptions', [SubscriptionController, 'subscribe'])
   Router.get('/subscriptions/verify/:reference', [SubscriptionController, 'verify'])

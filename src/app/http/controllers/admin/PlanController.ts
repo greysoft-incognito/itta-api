@@ -1,6 +1,8 @@
+import { COMMISSION_KINDS, CommissionRates, Plan } from '@app/models/Plan'
+import { FEATURE_CATALOG, invalidatePlanCatalog } from '@app/support/features'
+
 import { BaseController } from '@controllers/BaseController'
-import { FEATURE_CATALOG } from '@app/support/features'
-import { Plan } from '@app/models/Plan'
+import { GenericResource } from 'resora'
 import PlanCollection from 'src/app/http/resources/PlanCollection'
 import { PlanFeature } from '@app/models/PlanFeature'
 import PlanResource from 'src/app/http/resources/PlanResource'
@@ -8,10 +10,21 @@ import { RequestException } from '@arkstack/common'
 import { Subscription } from '@app/models/Subscription'
 import { recordAdminAction } from '@app/support/admin-audit'
 
-const AUDIENCES = ['client', 'tailor']
+const AUDIENCES = ['client', 'tailor', 'seller']
 const INTERVALS = ['monthly', 'quarterly', 'yearly']
 const STATUSES = ['active', 'inactive']
-const ENTITLEMENT_PLANS = ['itta_plus', 'tailor_pro']
+
+/** Validation shared by create and update (everything optional on update). */
+const PLAN_RULES = {
+  description: ['nullable', 'string'],
+  annualAmount: ['nullable', 'integer', 'min:0'],
+  currency: ['nullable', 'string'],
+  billingEnabled: ['nullable', 'boolean'],
+  isDefault: ['nullable', 'boolean'],
+  rank: ['nullable', 'integer', 'min:0'],
+  status: ['nullable', `in:${STATUSES.join(',')}`],
+  sortOrder: ['nullable', 'integer'],
+}
 
 interface FeatureInput {
   key?: unknown
@@ -33,7 +46,11 @@ interface FeatureInput {
 export default class AdminPlanController extends BaseController {
   /** GET /admin/plans/feature-catalog — the assignable feature-key vocabulary. */
   async featureCatalog() {
-    return { status: 'success', message: 'OK', code: 200, data: FEATURE_CATALOG }
+    return new GenericResource(FEATURE_CATALOG).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
   }
 
   /** GET /admin/plans — every plan with its features, display order. */
@@ -61,17 +78,18 @@ export default class AdminPlanController extends BaseController {
   /** POST /admin/plans — create a plan (+ optional features). */
   async store() {
     const data = await this.validate({
+      ...PLAN_RULES,
       code: ['required', 'string'],
       name: ['required', 'string'],
-      description: ['nullable', 'string'],
       audience: ['required', `in:${AUDIENCES.join(',')}`],
-      entitlementPlan: ['required', `in:${ENTITLEMENT_PLANS.join(',')}`],
-      amount: ['required', 'integer'],
-      currency: ['nullable', 'string'],
+      entitlementPlan: ['nullable', 'string'],
+      amount: ['required', 'integer', 'min:0'],
       interval: ['required', `in:${INTERVALS.join(',')}`],
-      status: ['nullable', `in:${STATUSES.join(',')}`],
-      sortOrder: ['nullable', 'integer'],
     })
+
+    if (!/^[a-z0-9_]+$/.test(String(data.code))) {
+      throw new RequestException('Plan codes use lowercase letters, numbers and underscores', 422)
+    }
 
     if (
       await Plan.query()
@@ -87,16 +105,25 @@ export default class AdminPlanController extends BaseController {
         name: String(data.name),
         description: data.description ?? null,
         audience: data.audience,
-        entitlementPlan: data.entitlementPlan,
+        // The entitlement a subscription grants; the plan's own code unless set.
+        entitlementPlan: data.entitlementPlan ?? String(data.code),
         amount: Number(data.amount),
+        annualAmount: data.annualAmount ?? null,
         currency: data.currency ?? 'NGN',
         interval: data.interval,
+        billingEnabled: data.billingEnabled ?? true,
+        isDefault: data.isDefault ?? false,
+        rank: data.rank ?? 0,
+        commissionBps: this.commissionInput(),
         status: data.status ?? 'active',
         sortOrder: data.sortOrder ?? 0,
       })
       .save()
 
+    await this.keepSingleDefault(plan)
+
     await this.syncFeatures(plan)
+    invalidatePlanCatalog()
     await recordAdminAction(this.ctx, {
       action: 'plan.create',
       targetType: 'Plan',
@@ -118,15 +145,12 @@ export default class AdminPlanController extends BaseController {
   async update() {
     const plan = await Plan.query().findOrFail(String(this.params.plan))
     const data = await this.validate({
+      ...PLAN_RULES,
       name: ['nullable', 'string'],
-      description: ['nullable', 'string'],
       audience: ['nullable', `in:${AUDIENCES.join(',')}`],
-      entitlementPlan: ['nullable', `in:${ENTITLEMENT_PLANS.join(',')}`],
-      amount: ['nullable', 'integer'],
-      currency: ['nullable', 'string'],
+      entitlementPlan: ['nullable', 'string'],
+      amount: ['nullable', 'integer', 'min:0'],
       interval: ['nullable', `in:${INTERVALS.join(',')}`],
-      status: ['nullable', `in:${STATUSES.join(',')}`],
-      sortOrder: ['nullable', 'integer'],
     })
 
     // Apply only the fields actually present in the request body.
@@ -136,8 +160,12 @@ export default class AdminPlanController extends BaseController {
       'audience',
       'entitlementPlan',
       'amount',
+      'annualAmount',
       'currency',
       'interval',
+      'billingEnabled',
+      'isDefault',
+      'rank',
       'status',
       'sortOrder',
     ] as const
@@ -146,9 +174,13 @@ export default class AdminPlanController extends BaseController {
     for (const field of fields) {
       if (field in this.body) patch[field] = data[field as keyof typeof data]
     }
+    if ('commissionBps' in this.body) patch.commissionBps = this.commissionInput()
+
     if (Object.keys(patch).length) await plan.fill(patch).save()
+    await this.keepSingleDefault(plan)
 
     await this.syncFeatures(plan)
+    invalidatePlanCatalog()
     await recordAdminAction(this.ctx, {
       action: 'plan.update',
       targetType: 'Plan',
@@ -178,6 +210,7 @@ export default class AdminPlanController extends BaseController {
       await feature.delete()
     }
     await plan.delete()
+    invalidatePlanCatalog()
     await recordAdminAction(this.ctx, {
       action: 'plan.delete',
       targetType: 'Plan',
@@ -185,7 +218,49 @@ export default class AdminPlanController extends BaseController {
       meta: { code: plan.code },
     })
 
-    return { status: 'success', message: 'Plan deleted', code: 200, data: { id: plan.id } }
+    return new GenericResource({ id: plan.id }).additional({
+      status: 'success',
+      message: 'Plan deleted',
+      code: 200,
+    })
+  }
+
+  /**
+   * The request's `commissionBps` ({ kind: bps }) — unknown kinds dropped, values
+   * clamped to 0–10000. Null/absent kinds fall back to the global defaults.
+   */
+  private commissionInput(): CommissionRates | null {
+    const raw = (this.body as { commissionBps?: unknown }).commissionBps
+
+    if (!raw || typeof raw !== 'object') return null
+
+    const rates: CommissionRates = {}
+
+    for (const kind of COMMISSION_KINDS) {
+      const value = (raw as Record<string, unknown>)[kind]
+
+      if (value == null || value === '') continue
+      const bps = Number(value)
+
+      if (!Number.isFinite(bps)) {
+        throw new RequestException(`Commission "${kind}" must be a number of bps`, 422)
+      }
+      rates[kind] = Math.max(0, Math.min(10_000, Math.round(bps)))
+    }
+
+    return Object.keys(rates).length ? rates : null
+  }
+
+  /** One default (Free) plan per audience: making this the default unsets the others. */
+  private async keepSingleDefault(plan: Plan): Promise<void> {
+    if (!plan.isDefault) return
+
+    const others = await Plan.query()
+      .where({ audience: plan.audience, isDefault: true })
+      .where('id', '!=', plan.id)
+      .get()
+
+    for (const other of others.all()) await other.fill({ isDefault: false }).save()
   }
 
   /**

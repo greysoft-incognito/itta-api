@@ -1,4 +1,5 @@
 import { Resource } from 'resora'
+import { planSummaryFromEntitlements } from 'src/app/support/features'
 
 export default class ClientProfileResource extends Resource {
   data() {
@@ -16,9 +17,9 @@ export default class ClientProfileResource extends Resource {
       location: this.location ?? null,
       gender: this.gender ?? null,
       followerCount: Number(this.followerCount ?? 0),
-      plusSubscriber: entitlements.some((item: any) => {
-        return item.plan === 'itta_plus' && item.active
-      }),
+      // Paid plan summary; `plusSubscriber` = on any paid client plan (kept for older clients).
+      plan: planSummaryFromEntitlements(entitlements, 'client'),
+      plusSubscriber: Boolean(planSummaryFromEntitlements(entitlements, 'client')),
       onboardingCompleted: Boolean(this.onboardingCompletedAt),
       onboardingCompletedAt: this.onboardingCompletedAt ?? null,
       createdAt: this.createdAt,

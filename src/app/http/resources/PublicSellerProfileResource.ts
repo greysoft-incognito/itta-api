@@ -1,4 +1,5 @@
 import { Resource } from 'resora'
+import { planSummaryFromEntitlements } from 'src/app/support/features'
 
 export default class PublicSellerProfileResource extends Resource {
   data() {
@@ -26,9 +27,9 @@ export default class PublicSellerProfileResource extends Resource {
       ),
       following: Boolean(this.resource.getAttribute?.('following')),
       verified: Boolean(this.verified),
-      proSubscriber: entitlements.some((item: any) => {
-        return item.plan === 'seller_pro' && item.active
-      }),
+      // Paid plan summary; `proSubscriber` = the plan shows a badge (kept for older clients).
+      plan: planSummaryFromEntitlements(entitlements, 'seller'),
+      proSubscriber: Boolean(planSummaryFromEntitlements(entitlements, 'seller')?.badge),
       createdAt: this.createdAt,
     }
   }

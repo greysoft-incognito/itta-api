@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { clearPaystack, stubPaystack } from './setup/paystack'
 import { createHmac, randomUUID } from 'node:crypto'
 
+import { Entitlement } from 'src/app/models/Entitlement'
 import { Hash } from '@arkstack/common'
 import { Job } from 'src/app/models/Job'
 import { Setting } from 'src/app/models/Setting'
@@ -11,6 +12,7 @@ import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { grantEntitlement } from 'src/app/support/entitlements'
 import { verifyKyc } from './helpers/kyc'
 
 const SECRET = 'sk_test_tailor_payouts'
@@ -82,12 +84,11 @@ describe('Tailor payouts HTTP', () => {
   afterEach(async () => {
     vi.restoreAllMocks()
     clearPaystack()
-    await Setting.query().where({ key: 'platform_fee_bps' }).delete()
-    await Setting.query().where({ key: 'commission_bps:tailor:sell' }).delete()
     await Setting.query().whereLike('key', 'payout_%').delete()
     for (const id of profileIds) await Job.query().where({ providerId: id }).delete()
     for (const id of userIds) {
       await TailorPayout.query().where({ tailorId: id }).delete()
+      await Entitlement.query().where({ userId: id }).delete()
       await TailorProfile.query().where({ userId: id }).delete()
       await User.query().where({ id }).delete()
     }
@@ -95,21 +96,21 @@ describe('Tailor payouts HTTP', () => {
     profileIds.length = 0
   })
 
-  it('accrues balance net of the 10% default fee, runs a payout, and settles it via webhook', async () => {
+  it('accrues balance net of the Free plan’s 15% sew-job commission, runs a payout, and settles it via webhook', async () => {
     stubTailorTransfer()
     const { model, profile, token } = await tailor()
 
     await completedJob(profile.id, 100000) // completed → lifetime/available
     await completedJob(profile.id, 40000, 'active') // active → pending clearance
 
-    // Available = 100000 − 10% = 90000; pending = 40000 − 10% = 36000.
+    // Available = 100000 − 15% = 85000; pending = 40000 − 15% = 34000.
     const balance = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
 
     expect(balance.status, balance.text).toBe(200)
     expect(balance.body.data).toMatchObject({
-      available: 90000,
-      lifetime: 90000,
-      pendingClearance: 36000,
+      available: 85000,
+      lifetime: 85000,
+      pendingClearance: 34000,
     })
 
     // Cannot pay out before a payout account is set.
@@ -147,10 +148,10 @@ describe('Tailor payouts HTTP', () => {
     expect(requested.body.data).toMatchObject({ amount: 50000, status: 'pending' })
     const payoutId = requested.body.data.id
 
-    // The pending payout reserves balance: available drops to 40000.
+    // The pending payout reserves balance: available drops to 35000.
     const after = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
 
-    expect(after.body.data.available).toBe(40000)
+    expect(after.body.data.available).toBe(35000)
     // Balance now carries the saved payout account for the UI.
     expect(after.body.data.payoutAccount).toMatchObject({
       recipientSet: true,
@@ -183,25 +184,25 @@ describe('Tailor payouts HTTP', () => {
     void model
   })
 
-  it('honours an admin-configured platform fee in the balance', async () => {
+  it('charges the commission of the tailor’s plan', async () => {
     stubTailorTransfer()
-    const { profile, token } = await tailor()
+    const { model, profile, token } = await tailor()
 
     await completedJob(profile.id, 100000)
 
-    // Admin sets the tailor selling commission to 5% (500 bps) → tailor nets 95000.
-    await new Setting().fill({ key: 'commission_bps:tailor:sell', value: '500' }).save()
+    // Pro carries a 10% sew-job rate → the tailor nets 90000.
+    await grantEntitlement(model.id, 'tailor_pro')
 
     const balance = await apiRequest(app).get('/api/me/tailor/balance').auth(token)
 
-    expect(balance.body.data.lifetime).toBe(95000)
+    expect(balance.body.data.lifetime).toBe(90000)
   })
 
   it('enforces the payout policy: minimum and processing fee', async () => {
     stubTailorTransfer()
     const { model, profile, token } = await tailor()
 
-    await completedJob(profile.id, 100000) // available 90000 (10% sell commission)
+    await completedJob(profile.id, 100000) // available 85000 (15% Free-plan commission)
     await apiRequest(app)
       .post('/api/me/tailor/payout-account')
       .auth(token)

@@ -5,7 +5,8 @@ import { RequestException } from '@arkstack/common'
 import { TailorPayout } from '@app/models/TailorPayout'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { notify } from './events'
-import { commissionBps, payoutPolicy, payoutProcessingFee } from './settings'
+import { netOf, providerCommissionBps } from './commission'
+import { payoutPolicy, payoutProcessingFee } from './settings'
 import { tailorProfileFor } from './active-profile'
 import { toSubunit } from './payments'
 
@@ -17,15 +18,11 @@ export interface TailorBalance {
 }
 
 /**
- * A tailor's net earning on one job: the agreed price minus the tailor selling
- * commission (`commission_bps:tailor:sell`, admin-tunable). Unlike marketplace
- * orders there is no per-order buyer waiver, since the bespoke client is not a
- * marketplace buyer.
+ * A tailor's net earning on one job: the agreed price minus the sew-job
+ * commission of the tailor's plan (see support/commission.ts).
  */
 function netEarning(job: Job, feeBps: number): number {
-  const price = Number(job.getAttribute('price') ?? 0)
-
-  return Math.round((price * (10_000 - feeBps)) / 10_000)
+  return netOf(Number(job.getAttribute('price') ?? 0), feeBps)
 }
 
 /** A masked, human-readable summary of the tailor's payout account. */
@@ -83,7 +80,8 @@ export async function computeTailorBalance(
 
   if (!profile) return { available: 0, pendingClearance: 0, lifetime: 0, currency: 'NGN' }
 
-  const feeBps = await commissionBps('tailor', 'sell')
+  // The profile owner's plan sets the rate (a curator operating it doesn't change it).
+  const feeBps = await providerCommissionBps(profile.userId, 'tailor', 'sew_job')
   const jobs = (
     await Job.query()
       .where({ providerType: 'TailorProfile', providerId: profile.id })

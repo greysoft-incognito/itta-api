@@ -7,7 +7,7 @@ import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
-import { hasPlus } from 'src/app/support/entitlements'
+import { hasActiveEntitlement } from 'src/app/support/entitlements'
 import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
@@ -42,7 +42,7 @@ describe('Admin entitlement administration HTTP', () => {
     const admin = await makeUser('admin')
     const member = await makeUser('client')
 
-    expect(await hasPlus(member.model.id)).toBe(false)
+    expect(await hasActiveEntitlement(member.model.id, 'itta_plus')).toBe(false)
 
     const grant = await apiRequest(app)
       .post(`/api/admin/users/${member.model.id}/entitlements`)
@@ -51,7 +51,7 @@ describe('Admin entitlement administration HTTP', () => {
 
     expect([200, 201]).toContain(grant.status)
     expect(grant.body.data).toMatchObject({ plan: 'itta_plus', audience: 'client', active: true })
-    expect(await hasPlus(member.model.id)).toBe(true)
+    expect(await hasActiveEntitlement(member.model.id, 'itta_plus')).toBe(true)
 
     // granting again doesn't stack a second active entitlement
     await apiRequest(app)
@@ -82,7 +82,7 @@ describe('Admin entitlement administration HTTP', () => {
 
     expect([200, 201]).toContain(revoke.status)
     expect(revoke.body.data.revoked).toBe(1)
-    expect(await hasPlus(member.model.id)).toBe(false)
+    expect(await hasActiveEntitlement(member.model.id, 'itta_plus')).toBe(false)
   })
 
   it('validates the plan and gates on entitlements.manage', async () => {

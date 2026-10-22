@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { Entitlement } from 'src/app/models/Entitlement'
 import { Hash } from '@arkstack/common'
 import { Measurement } from 'src/app/models/Measurement'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
+import { grantEntitlement } from 'src/app/support/entitlements'
 import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
@@ -30,13 +32,38 @@ describe('Measurement profiles HTTP', () => {
   afterEach(async () => {
     for (const id of userIds) {
       await Measurement.query().where({ userId: id }).delete()
+      await Entitlement.query().where({ userId: id }).delete()
       await User.query().where({ id }).delete()
     }
     userIds.length = 0
   })
 
+  it('limits a Free client to one profile; Premium lifts the cap', async () => {
+    const { user, token } = await client()
+    const create = (label: string) =>
+      apiRequest(app).post('/api/measurements').auth(token).send({ label })
+
+    expect((await create('Current')).status).toBe(201)
+
+    const blocked = await create('Formal')
+
+    expect(blocked.status).toBe(403)
+    expect(blocked.body).toMatchObject({
+      reason: 'plan_limit',
+      feature: 'measurement_profiles',
+      limit: 1,
+    })
+
+    await grantEntitlement(user.id, 'itta_plus')
+
+    expect((await create('Formal')).status).toBe(201)
+  })
+
   it('manages a client profile lifecycle with a single default', async () => {
-    const { token } = await client()
+    const { user, token } = await client()
+
+    // Several profiles need an upgraded plan (Free keeps one).
+    await grantEntitlement(user.id, 'itta_plus')
 
     // first profile becomes the default automatically
     const first = await apiRequest(app)

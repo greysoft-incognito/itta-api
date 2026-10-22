@@ -129,7 +129,7 @@ export function bidGateFailure(
   }
 
   if (gates.proOnly && !tailor.pro) {
-    return 'This post is open to Itta Pro tailors only'
+    return 'This post is open to tailors on an upgraded plan only'
   }
 
   if (gates.specialismMatchRequired) {

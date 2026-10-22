@@ -152,10 +152,16 @@ describe('Discovery rails HTTP', () => {
     // withCount alias, which isn't a real column and 500'd at the SQL layer.
     expect(response.status, response.text).toBe(200)
 
-    const data = response.body.data as Array<{ id: string; rating: number }>
+    const data = response.body.data as Array<{
+      id: string
+      rating: number
+      plan: { code: string } | null
+    }>
 
-    // Best-first: ratings are non-increasing across the whole page.
+    // Best-first within a plan: upgraded plans' placement ranks above rating, so
+    // compare ratings among tailors on the same plan.
     for (let i = 1; i < data.length; i++) {
+      if ((data[i].plan?.code ?? null) !== (data[i - 1].plan?.code ?? null)) continue
       expect(data[i].rating ?? 0).toBeLessThanOrEqual(data[i - 1].rating ?? 0)
     }
     // Our higher-rated tailor outranks our lower-rated one.

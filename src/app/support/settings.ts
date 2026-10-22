@@ -1,6 +1,5 @@
+import { COMMISSION_KINDS, CommissionKind } from '@app/models/Plan'
 import { Setting } from '@app/models/Setting'
-
-export const PLATFORM_FEE_KEY = 'platform_fee_bps'
 
 /** Read a raw setting value, or null when unset. */
 export async function getSetting(key: string): Promise<string | null> {
@@ -17,80 +16,85 @@ export async function setSetting(key: string, value: string): Promise<void> {
   else await new Setting().fill({ key, value }).save()
 }
 
-// ─── Commission matrix ───────────────────────────────────────────────────────
+// ─── Commissions ─────────────────────────────────────────────────────────────
 //
-// Every account type collects (or doesn't) a commission on each side of a
-// transaction. Rates are basis points (1% = 100 bps), admin-tunable per cell via
-// the `commission_bps:{role}:{side}` setting. Defaults are 0 — collect nothing —
-// except the marketplace/bespoke selling fee, which keeps the existing 10%.
-// `commissionBps` resolves: explicit setting → (seller-sell only) legacy
-// `platform_fee_bps` → built-in default.
+// Providers (tailors, sellers) pay commission on completed transactions, by
+// transaction kind. The rate comes from the provider's plan (`Plan.commissionBps`,
+// see support/commission.ts); a kind the plan leaves unset uses the global
+// default below, admin-tunable via `commission_bps:kind:{kind}`.
+//
+// Buyers pay nothing on top by default. The buyer fee per account type
+// (`commission_bps:{role}:buy`) stays available for admins who want one.
+// Rates are basis points (1% = 100 bps).
 
-export type CommissionSide = 'buy' | 'sell'
 export const COMMISSION_ROLES = ['client', 'tailor', 'seller', 'curator'] as const
-export const COMMISSION_SIDES: readonly CommissionSide[] = ['buy', 'sell']
 export type CommissionRole = (typeof COMMISSION_ROLES)[number]
 
-/** Built-in defaults; any cell not listed is 0 (no commission). */
-const COMMISSION_DEFAULTS: Record<string, number> = {
-  'seller:sell': 1000,
-  'tailor:sell': 1000,
-}
-
-export function commissionKey(role: string, side: CommissionSide): string {
-  return `commission_bps:${role}:${side}`
+/** Built-in provider defaults per kind (2026 pricing structure). */
+export const COMMISSION_KIND_DEFAULTS: Record<CommissionKind, number> = {
+  sew_job: 1500,
+  marketplace: 1200,
+  fabric: 1000,
+  rental: 1200,
 }
 
 function clampBps(bps: number): number {
   return Math.max(0, Math.min(10_000, Math.round(bps)))
 }
 
-/**
- * The commission rate (bps) for a role on one side of a transaction. Falls back
- * to the legacy global platform fee for seller selling so any previously-set
- * marketplace fee carries over, then to the built-in default.
- */
-export async function commissionBps(role: string, side: CommissionSide): Promise<number> {
-  const stored = await getSetting(commissionKey(role, side))
+const kindKey = (kind: CommissionKind) => `commission_bps:kind:${kind}`
+const buyerKey = (role: string) => `commission_bps:${role}:buy`
+
+/** The global default commission for a transaction kind. */
+export async function defaultCommissionBps(kind: CommissionKind): Promise<number> {
+  const stored = await getSetting(kindKey(kind))
 
   if (stored != null && stored !== '') return Number(stored)
 
-  if (role === 'seller' && side === 'sell') {
-    const legacy = await getSetting(PLATFORM_FEE_KEY)
-
-    if (legacy != null && legacy !== '') return Number(legacy)
-
-    if (process.env.PLATFORM_FEE_BPS) return Number(process.env.PLATFORM_FEE_BPS)
-  }
-
-  return COMMISSION_DEFAULTS[`${role}:${side}`] ?? 0
+  return COMMISSION_KIND_DEFAULTS[kind]
 }
 
-/** Persist a single commission cell (clamped to 0–10000 bps). */
-export async function setCommissionBps(
-  role: string,
-  side: CommissionSide,
-  bps: number,
-): Promise<number> {
+/** Every kind's global default commission. */
+export async function allDefaultCommissions(): Promise<Record<CommissionKind, number>> {
+  const out = {} as Record<CommissionKind, number>
+
+  for (const kind of COMMISSION_KINDS) out[kind] = await defaultCommissionBps(kind)
+
+  return out
+}
+
+/** Persist a kind's global default commission (clamped to 0–10000 bps). */
+export async function setDefaultCommissionBps(kind: CommissionKind, bps: number): Promise<number> {
   const clamped = clampBps(bps)
 
-  await setSetting(commissionKey(role, side), String(clamped))
+  await setSetting(kindKey(kind), String(clamped))
 
   return clamped
 }
 
-/** The full role × side commission matrix (resolved, including defaults). */
-export async function allCommissions(): Promise<Record<string, Record<CommissionSide, number>>> {
-  const matrix: Record<string, Record<CommissionSide, number>> = {}
+/** The fee a buyer of this account type pays on top at checkout (default 0). */
+export async function buyerFeeBps(role: string): Promise<number> {
+  const stored = await getSetting(buyerKey(role))
 
-  for (const role of COMMISSION_ROLES) {
-    matrix[role] = { buy: 0, sell: 0 }
-    for (const side of COMMISSION_SIDES) {
-      matrix[role][side] = await commissionBps(role, side)
-    }
-  }
+  return stored != null && stored !== '' ? Number(stored) : 0
+}
 
-  return matrix
+/** Every account type's buyer fee. */
+export async function allBuyerFees(): Promise<Record<CommissionRole, number>> {
+  const out = {} as Record<CommissionRole, number>
+
+  for (const role of COMMISSION_ROLES) out[role] = await buyerFeeBps(role)
+
+  return out
+}
+
+/** Persist one account type's buyer fee (clamped to 0–10000 bps). */
+export async function setBuyerFeeBps(role: string, bps: number): Promise<number> {
+  const clamped = clampBps(bps)
+
+  await setSetting(buyerKey(role), String(clamped))
+
+  return clamped
 }
 
 // ─── Payout policy ───────────────────────────────────────────────────────────
@@ -168,15 +172,15 @@ export function payoutProcessingFee(amount: number, policy: PayoutPolicy): numbe
 }
 
 // ─── Legacy marketplace platform fee ─────────────────────────────────────────
-// Thin aliases for the seller selling commission so the existing admin
-// platform-fee endpoint and callers keep working.
+// Aliases for the marketplace default commission, so the existing admin
+// platform-fee endpoint keeps working.
 
-/** Marketplace platform fee (bps) — alias for the seller selling commission. */
+/** The marketplace default commission (bps). */
 export async function platformFeeBps(): Promise<number> {
-  return commissionBps('seller', 'sell')
+  return defaultCommissionBps('marketplace')
 }
 
-/** Persist the marketplace platform fee — alias for the seller selling commission. */
+/** Persist the marketplace default commission. */
 export async function setPlatformFeeBps(bps: number): Promise<number> {
-  return setCommissionBps('seller', 'sell', bps)
+  return setDefaultCommissionBps('marketplace', bps)
 }

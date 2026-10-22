@@ -1,18 +1,20 @@
 import {
   COMMISSION_ROLES,
-  COMMISSION_SIDES,
-  CommissionSide,
   PayoutPolicy,
-  allCommissions,
+  allBuyerFees,
+  allDefaultCommissions,
   payoutPolicy,
   platformFeeBps,
-  setCommissionBps,
+  setBuyerFeeBps,
+  setDefaultCommissionBps,
   setPayoutPolicy,
   setPlatformFeeBps,
 } from '@app/support/settings'
+import { COMMISSION_KINDS, CommissionKind } from '@app/models/Plan'
 import { RequestException, perPage } from '@arkstack/common'
 
 import { BaseController } from '@controllers/BaseController'
+import { GenericResource } from 'resora'
 import { SellerPayout } from '@app/models/SellerPayout'
 import SellerPayoutCollection from 'src/app/http/resources/SellerPayoutCollection'
 
@@ -40,12 +42,11 @@ export default class AdminPayoutController extends BaseController {
 
   /** GET /admin/settings/platform-fee — the current marketplace fee (bps). */
   async platformFee() {
-    return {
+    return new GenericResource({ bps: await platformFeeBps() }).additional({
       status: 'success',
       message: 'OK',
       code: 200,
-      data: { bps: await platformFeeBps() },
-    }
+    })
   }
 
   /** PUT /admin/settings/platform-fee — set the marketplace fee (bps, 0–10000). */
@@ -56,57 +57,85 @@ export default class AdminPayoutController extends BaseController {
     return { status: 'success', message: 'Platform fee updated', code: 200, data: { bps } }
   }
 
-  /** GET /admin/settings/commissions — the full per-account commission matrix. */
+  /**
+   * GET /admin/settings/commissions — global commission settings: the default
+   * provider rate per transaction kind (used where a plan leaves a kind unset)
+   * and the fee each buyer account type pays on top (default 0). Per-plan rates
+   * live on the plans themselves.
+   */
   async commissions() {
-    return {
+    return new GenericResource(await this.commissionSettings()).additional({
       status: 'success',
       message: 'OK',
       code: 200,
-      data: { commissions: await allCommissions() },
-    }
+    })
   }
 
   /**
-   * PUT /admin/settings/commissions — update one or more commission cells.
-   * Body: `{ rates: { "seller:sell": 1000, "client:buy": 250, ... } }`.
+   * PUT /admin/settings/commissions — update defaults and/or buyer fees.
+   * Body: `{ defaults?: { sew_job: 1500, ... }, buyerFees?: { client: 0, ... } }` (bps).
    */
   async setCommissions() {
-    const rates = (this.body as { rates?: Record<string, unknown> }).rates
+    const body = this.body as { defaults?: unknown; buyerFees?: unknown }
 
-    if (!rates || typeof rates !== 'object') {
-      throw new RequestException('`rates` must be an object of "role:side" → bps', 422)
+    if (!this.isObject(body.defaults) && !this.isObject(body.buyerFees)) {
+      throw new RequestException('Send `defaults` and/or `buyerFees` as objects of bps', 422)
     }
 
-    for (const [cell, value] of Object.entries(rates)) {
-      const [role, side] = cell.split(':') as [string, CommissionSide]
+    const defaults = this.isObject(body.defaults) ? body.defaults : {}
+    const buyerFees = this.isObject(body.buyerFees) ? body.buyerFees : {}
 
-      if (!COMMISSION_ROLES.includes(role as never) || !COMMISSION_SIDES.includes(side)) {
-        throw new RequestException(`Unknown commission cell "${cell}"`, 422)
+    // Validate everything first so a bad cell doesn't leave a half-applied update.
+    for (const kind of Object.keys(defaults)) {
+      if (!COMMISSION_KINDS.includes(kind as CommissionKind)) {
+        throw new RequestException(`Unknown commission kind "${kind}"`, 422)
       }
-      const bps = Number(value)
-
-      if (!Number.isInteger(bps) || bps < 0 || bps > 10_000) {
-        throw new RequestException(`"${cell}" must be an integer 0–10000 bps`, 422)
+      this.assertBps(kind, defaults[kind])
+    }
+    for (const role of Object.keys(buyerFees)) {
+      if (!COMMISSION_ROLES.includes(role as never)) {
+        throw new RequestException(`Unknown account type "${role}"`, 422)
       }
-      await setCommissionBps(role, side, bps)
+      this.assertBps(role, buyerFees[role])
     }
 
-    return {
+    for (const [kind, bps] of Object.entries(defaults)) {
+      await setDefaultCommissionBps(kind as CommissionKind, Number(bps))
+    }
+    for (const [role, bps] of Object.entries(buyerFees)) {
+      await setBuyerFeeBps(role, Number(bps))
+    }
+
+    return new GenericResource(await this.commissionSettings()).additional({
       status: 'success',
       message: 'Commissions updated',
       code: 200,
-      data: { commissions: await allCommissions() },
+    })
+  }
+
+  private async commissionSettings() {
+    return { defaults: await allDefaultCommissions(), buyerFees: await allBuyerFees() }
+  }
+
+  private isObject(value: unknown): value is Record<string, unknown> {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+  }
+
+  private assertBps(label: string, value: unknown): void {
+    const bps = Number(value)
+
+    if (!Number.isInteger(bps) || bps < 0 || bps > 10_000) {
+      throw new RequestException(`"${label}" must be an integer 0–10000 bps`, 422)
     }
   }
 
   /** GET /admin/settings/payout-policy — the withdrawal fee/clearing/min policy. */
   async payoutPolicy() {
-    return {
+    return new GenericResource({ policy: await payoutPolicy() }).additional({
       status: 'success',
       message: 'OK',
       code: 200,
-      data: { policy: await payoutPolicy() },
-    }
+    })
   }
 
   /** PUT /admin/settings/payout-policy — update any of feeBps/feeThreshold/clearingDays/minAmount. */
@@ -128,11 +157,10 @@ export default class AdminPayoutController extends BaseController {
 
     if (data.minAmount != null) patch.minAmount = Number(data.minAmount)
 
-    return {
+    return new GenericResource({ policy: await setPayoutPolicy(patch) }).additional({
       status: 'success',
       message: 'Payout policy updated',
       code: 200,
-      data: { policy: await setPayoutPolicy(patch) },
-    }
+    })
   }
 }

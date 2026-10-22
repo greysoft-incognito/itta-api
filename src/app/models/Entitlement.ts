@@ -2,14 +2,15 @@ import { Model } from 'arkormx'
 import { User } from './User'
 import { EntitlementFactory } from 'src/database/factories/EntitlementFactory'
 
-export type EntitlementPlan = 'itta_plus' | 'tailor_pro'
+/** A plan code (`Plan.entitlementPlan`); plans are admin-managed, so any string. */
+export type EntitlementPlan = string
 
 export class Entitlement extends Model {
   declare id: string
   declare userId: string
   declare active: boolean
   declare plan: EntitlementPlan
-  declare audience: 'client' | 'tailor'
+  declare audience: string
   declare status: 'active' | 'expired' | 'revoked'
   declare source: 'admin' | 'billing' | 'promotion'
   declare activatedAt: Date

@@ -25,8 +25,13 @@ export default class PlanResource extends Resource {
       audience: this.audience,
       entitlementPlan: this.entitlementPlan,
       amount: Number(this.amount ?? 0),
+      annualAmount: this.annualAmount == null ? null : Number(this.annualAmount),
       currency: this.currency ?? 'NGN',
       interval: this.interval,
+      billingEnabled: Boolean(this.billingEnabled),
+      isDefault: Boolean(this.isDefault),
+      rank: Number(this.rank ?? 0),
+      commissionBps: this.commissionBps ?? null,
       status: this.status,
       sortOrder: Number(this.sortOrder ?? 0),
       features: features

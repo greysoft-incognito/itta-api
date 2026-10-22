@@ -1,3 +1,5 @@
+import { FEATURE_KEYS, assertWithinQuota } from 'src/app/support/features'
+
 import { BaseController } from '@controllers/BaseController'
 import PortfolioCollection from 'src/app/http/resources/PortfolioCollection'
 import { PortfolioItem } from '@app/models/PortfolioItem'
@@ -32,8 +34,17 @@ export default class PortfolioController extends BaseController {
   async create() {
     const profile = await this.profile()
     const data = await this.validatePiece()
-    const position =
-      data.position ?? Number(await PortfolioItem.query().where({ providerId: profile.id }).count())
+    const count = Number(await PortfolioItem.query().where({ providerId: profile.id }).count())
+
+    await assertWithinQuota(
+      profile.userId,
+      FEATURE_KEYS.PORTFOLIO_ITEMS,
+      'tailor',
+      count,
+      'portfolio photos',
+    )
+
+    const position = data.position ?? count
 
     const item = await new PortfolioItem()
       .fill({ ...data, providerId: profile.id, position })
