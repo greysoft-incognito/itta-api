@@ -156,6 +156,27 @@ export class ArkycKycProvider extends KycProvider {
     }
   }
 
+  async sessionAssets(providerSessionId: string): Promise<Record<string, string>> {
+    if (!this.secretKey()) return {}
+
+    try {
+      return ((await this.client().sessions.retrieve(providerSessionId)).assets ?? {}) as Record<
+        string,
+        string
+      >
+    } catch {
+      return {}
+    }
+  }
+
+  sessionUrl(providerSessionId: string): string | null {
+    const base = config('kyc.providers.arkyc.dashboard_url')
+
+    if (!base || !String(base).trim()) return null
+
+    return `${String(base).trim().replace(/\/$/, '')}/sessions/${encodeURIComponent(providerSessionId)}`
+  }
+
   async getSessionPii(providerSessionId: string): Promise<KycSessionPii> {
     if (!this.secretKey()) return {}
 

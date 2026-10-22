@@ -252,4 +252,42 @@ describe('Arkyc v2 provider', () => {
 
     expect(() => provider.parseWebhook({ ...delivery, headers: {} })).toThrow(/headers are missing/)
   })
+
+  it('links a session to the organization dashboard when one is configured', () => {
+    const provider = new ArkycKycProvider()
+
+    try {
+      OVERRIDES['kyc.providers.arkyc.dashboard_url'] = ''
+      expect(provider.sessionUrl('ses_1')).toBeNull()
+
+      OVERRIDES['kyc.providers.arkyc.dashboard_url'] = 'https://app.arkyc.test/o/itta/'
+      expect(provider.sessionUrl('ses_1')).toBe('https://app.arkyc.test/o/itta/sessions/ses_1')
+    } finally {
+      delete OVERRIDES['kyc.providers.arkyc.dashboard_url']
+    }
+  })
+
+  it('fetches a session’s images fresh, since their links expire', async () => {
+    const provider = new ArkycKycProvider()
+
+    fetchMock.mockResolvedValueOnce(
+      respond(200, {
+        data: session({
+          assets: {
+            selfie: 'https://arkyc.test/a/selfie?expires=1',
+            document_front: 'https://arkyc.test/a/front?expires=1',
+          },
+        }),
+      }),
+    )
+
+    expect(await provider.sessionAssets('ses_1')).toEqual({
+      selfie: 'https://arkyc.test/a/selfie?expires=1',
+      document_front: 'https://arkyc.test/a/front?expires=1',
+    })
+
+    // A provider failure shows no images rather than breaking the page.
+    fetchMock.mockResolvedValueOnce(respond(500, { message: 'down' }))
+    expect(await provider.sessionAssets('ses_1')).toEqual({})
+  })
 })

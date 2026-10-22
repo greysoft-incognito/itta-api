@@ -41,6 +41,20 @@ export abstract class KycProvider {
   async cancelSession(_providerSessionId: string): Promise<void> {}
 
   /**
+   * The session's captured images (selfie, document sides, proof of address), as
+   * links valid now. Providers sign these with an expiry, so fetch them when they're
+   * shown rather than storing them. Empty when the provider has none.
+   */
+  async sessionAssets(_providerSessionId: string): Promise<Record<string, string>> {
+    return {}
+  }
+
+  /** Where an operator can open the session at the provider, or null when there's no such page. */
+  sessionUrl(_providerSessionId: string): string | null {
+    return null
+  }
+
+  /**
    * Extracted PII (identity + verified address) for a completed session. Best-effort:
    * returns an empty object when unsupported or the data is unavailable.
    */

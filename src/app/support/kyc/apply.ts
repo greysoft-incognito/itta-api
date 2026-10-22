@@ -9,9 +9,6 @@ import { User } from '@app/models/User'
 
 type Profile = ClientProfile | TailorProfile | SellerProfile
 
-// Asset keys a provider uses for the captured selfie/liveness image, in preference order.
-const SELFIE_KEYS = ['selfie', 'liveness', 'portrait', 'live_photo', 'face']
-
 /**
  * Apply an APPROVED verification session to the person's KYC tier. Identity sessions
  * grant Tier 1 (person-level, §8.w — written to one canonical profile, then derived
@@ -57,7 +54,9 @@ async function applyIdentity(
       dateOfBirth: pii.dateOfBirth ?? kyc.dateOfBirth ?? null,
       nin: pii.documentNumber ?? kyc.nin ?? null,
       ninStatus: 'verified',
-      selfieUrl: selfieAsset(verification) ?? kyc.selfieUrl ?? null,
+      // Provider image links are signed and expire, so none is stored here: the admin
+      // page fetches them fresh from the session (KycProvider.sessionAssets).
+      selfieUrl: kyc.selfieUrl ?? null,
       tier: Math.max(Number(kyc.tier ?? 0), 1) as never,
       status: 'verified',
       verifiedAt: kyc.verifiedAt ?? now,
@@ -183,17 +182,4 @@ export async function sessionPii(verification: KycVerification): Promise<KycSess
   } catch {
     return {}
   }
-}
-
-function selfieAsset(verification: KycVerification): string | null {
-  const assets = (verification.metadata?.assets ?? {}) as Record<string, string>
-  const entries = Object.entries(assets)
-
-  for (const fragment of SELFIE_KEYS) {
-    const hit = entries.find(([key, url]) => Boolean(url) && key.toLowerCase().includes(fragment))
-
-    if (hit) return hit[1]
-  }
-
-  return null
 }

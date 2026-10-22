@@ -21,6 +21,12 @@ export default class AdminKycDetailResource extends Resource {
       city: this.city ?? null,
       state: this.state ?? null,
       selfieUrl: this.selfieUrl ?? null,
+      /** The owner's verification sessions, with links to the provider. */
+      sessions: this.sessions ?? [],
+      /** All of the owner's KYC records (one per profile), this one included. */
+      records: this.records ?? [],
+      /** The verification images, as links valid now (they expire; never stored). */
+      media: this.media ?? {},
     }
   }
 }

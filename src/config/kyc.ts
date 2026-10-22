@@ -22,6 +22,9 @@ export default () => {
         secret_key: env('ARKYC_SECRET_KEY', env('KYC_API_KEY')),
         api_url: env('ARKYC_API_URL', 'https://api.arkyc.toneflix.net'),
         webhook_secret: env('ARKYC_WEBHOOK_SECRET', env('KYC_WEBHOOK_SECRET')),
+        // The organization's dashboard (https://app.arkyc.toneflix.net/o/<org-slug>):
+        // admin KYC pages link each session there. Unset, sessions show without links.
+        dashboard_url: env('ARKYC_DASHBOARD_URL', 'https://app.arkyc.toneflix.net/o/greysoft-technologies'),
         // Dev convenience: when the server starts behind a tunnel (`ark dev -t`),
         // point the Arkyc webhook endpoint at it. Off unless explicitly enabled.
         // String(): `env()` may already have cast "true" to a boolean.

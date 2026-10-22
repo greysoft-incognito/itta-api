@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { Hash } from '@arkstack/common'
 import { KycProfile } from 'src/app/models/KycProfile'
+import { KycVerification } from 'src/app/models/KycVerification'
+import { TailorProfile } from 'src/app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
@@ -95,6 +97,133 @@ describe('Admin KYC review queue HTTP', () => {
     const me = await apiRequest(app).get('/api/me/kyc').auth(member.token)
 
     expect(me.body.data).toMatchObject({ tier: 1, status: 'verified' })
+  })
+
+  it('shows the owner’s verification sessions on the detail', async () => {
+    const member = await makeUser('client')
+    const admin = await makeUser('admin')
+    const kyc = await seedPendingKyc(member.profileId!)
+
+    await new KycVerification()
+      .fill(
+        KycVerification.providerSessionPayload({
+          userId: member.user.id,
+          step: 'identity',
+          vendorData: member.user.id,
+          callback: 'https://x/cb',
+          session: {
+            provider: 'local',
+            providerSessionId: `local-identity-${kyc.id}`,
+            sessionToken: 'tok',
+            verificationUrl: null,
+            status: 'in_progress',
+          },
+        }) as never,
+      )
+      .save()
+
+    const detail = await apiRequest(app).get(`/api/admin/kyc/${kyc.id}`).auth(admin.token)
+
+    expect(detail.status, detail.text).toBe(200)
+    expect(detail.body.data.sessions).toEqual([
+      expect.objectContaining({
+        step: 'identity',
+        provider: 'local',
+        providerSessionId: `local-identity-${kyc.id}`,
+        // The built-in demo provider has no page to link to.
+        providerUrl: null,
+      }),
+    ])
+    // The demo provider keeps no images; a real one's are fetched fresh on each view.
+    expect(detail.body.data.media).toEqual({
+      selfie: null,
+      documentFront: null,
+      documentBack: null,
+      proofOfAddress: null,
+    })
+  })
+
+  it('refuses to approve or reject a submission that isn’t awaiting review', async () => {
+    const member = await makeUser('client')
+    const admin = await makeUser('admin')
+    const kyc = await seedPendingKyc(member.profileId!)
+
+    await kyc
+      .fill({ status: 'verified', tier: 1 as never, verifiedAt: new Date().toISOString() })
+      .save()
+
+    const approve = await apiRequest(app)
+      .post(`/api/admin/kyc/${kyc.id}/approve`)
+      .auth(admin.token)
+      .send({ tier: 2 })
+
+    expect(approve.status).toBe(409)
+    expect(approve.body.message).toBe('This submission isn’t awaiting review.')
+
+    const reject = await apiRequest(app)
+      .post(`/api/admin/kyc/${kyc.id}/reject`)
+      .auth(admin.token)
+      .send({ reason: 'Blurry' })
+
+    expect(reject.status).toBe(409)
+
+    // The verified record is untouched.
+    const after = await KycProfile.query().where({ id: kyc.id }).firstOrFail()
+
+    expect(after.status).toBe('verified')
+    expect(Number(after.tier)).toBe(1)
+  })
+
+  it('groups the queue by person, and lists all of their records on the detail', async () => {
+    const member = await makeUser('client')
+    const admin = await makeUser('admin')
+    const pending = await seedPendingKyc(member.profileId!)
+    // The same person's tailor profile, already verified.
+    const tailor = await new TailorProfile()
+      .fill({ userId: member.user.id, specialisms: [], rating: 0, reviewCount: 0 })
+      .save()
+    const verified = await new KycProfile()
+      .fill({
+        ownerType: 'TailorProfile',
+        ownerId: tailor.id,
+        tier: 1 as never,
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 60_000).toISOString(),
+        verifiedAt: new Date().toISOString(),
+      } as never)
+      .save()
+
+    try {
+      const people = await apiRequest(app)
+        .get('/api/admin/kyc/people?status=pending&perPage=100')
+        .auth(admin.token)
+
+      expect(people.status, people.text).toBe(200)
+      const person = people.body.data.find((p: { userId: string }) => p.userId === member.user.id)
+
+      // One row for the person, not one per profile; it opens the pending record.
+      expect(person).toMatchObject({ records: 2, pending: 1, kycId: pending.id, name: 'Ky client' })
+      expect(people.body.meta.total).toBeGreaterThanOrEqual(1)
+
+      // A person with nothing rejected isn't listed under "rejected".
+      const rejected = await apiRequest(app)
+        .get('/api/admin/kyc/people?status=rejected&perPage=100')
+        .auth(admin.token)
+
+      expect(rejected.body.data.some((p: { userId: string }) => p.userId === member.user.id)).toBe(
+        false,
+      )
+
+      const detail = await apiRequest(app).get(`/api/admin/kyc/${pending.id}`).auth(admin.token)
+
+      expect(detail.body.data.records).toEqual([
+        expect.objectContaining({ id: pending.id, role: 'client', status: 'pending' }),
+        expect.objectContaining({ id: verified.id, role: 'tailor', status: 'verified', tier: 1 }),
+      ])
+    } finally {
+      await KycProfile.query().where({ id: verified.id }).delete()
+      await TailorProfile.query().where({ id: tailor.id }).delete()
+    }
   })
 
   it('rejects a submission with a reason', async () => {

@@ -176,6 +176,7 @@ Router.group(
     const kyc = [requirePermission('kyc.review')]
 
     Router.get('/kyc', [AdminKycController, 'index'], kyc)
+    Router.get('/kyc/people', [AdminKycController, 'people'], kyc)
     Router.get('/kyc/:kyc', [AdminKycController, 'show'], kyc)
     Router.post('/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
     Router.post('/kyc/:kyc/reject', [AdminKycController, 'reject'], kyc)
