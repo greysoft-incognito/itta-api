@@ -15,7 +15,7 @@ name: Deploy staging
 
 on:
   push:
-    branches: [staging]
+    branches: [staging, production]
   workflow_dispatch:
 
 # One deploy at a time; a newer push waits for the running one instead of
