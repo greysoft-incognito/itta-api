@@ -1,0 +1,84 @@
+name: Deploy staging
+
+# Every push to `staging` deploys to the API server (api.itta.ng):
+# reset the checkout to origin/staging, install, build, migrate, then reload
+# the API and queue worker under pm2 and wait for /api/ready.
+#
+# Repository secrets:
+#   DEPLOY_HOST         server address
+#   DEPLOY_USER         SSH user (owns the app directory and pm2)
+#   DEPLOY_SSH_KEY      private key whose public half is in the user's authorized_keys
+#   DEPLOY_KNOWN_HOSTS  the server's host key line(s) (ssh-keyscan output)
+# Repository variable (optional):
+#   DEPLOY_PATH         app directory, default /var/www/api.itta.ng
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of
+# racing it mid-migration.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/api.itta.ng' }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+
+          echo "::group::Update code"
+          git fetch --prune origin staging
+          # The server checkout is deploy-only: match origin/staging exactly.
+          # Untracked files (.env, uploads) are left alone.
+          git checkout -B staging origin/staging
+          git log --oneline -1
+          echo "::endgroup::"
+
+          echo "::group::Install and build"
+          pnpm install --frozen-lockfile
+          pnpm build
+          echo "::endgroup::"
+
+          echo "::group::Migrate"
+          npx ark migrate --all --deploy
+          echo "::endgroup::"
+
+          echo "::group::Reload"
+          pm2 startOrReload serve.config.json --env production --update-env
+          pm2 save
+          echo "::endgroup::"
+
+          echo "::group::Health check"
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/ready
+          echo
+          echo "::endgroup::"
+          REMOTE
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
