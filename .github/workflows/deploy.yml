@@ -67,7 +67,7 @@ jobs:
             pnpm build
 
             echo "── Migrate"
-            npx ark migrate --all --deploy
+            npx ark migrate --all
 
             echo "── Admin roles"
             # Idempotent: adds missing roles and permissions.
