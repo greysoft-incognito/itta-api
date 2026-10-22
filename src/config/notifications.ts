@@ -26,7 +26,7 @@ export default (): NotificationConfig => {
             })
             : env('MAIL_TRANSPORT', 'smtp'),
         from: {
-          name: env('MAIL_FROM_NAME', 'Arcstack'),
+          name: env('MAIL_FROM_NAME', env('APP_NAME', 'Arkstack')),
           address: env('MAIL_FROM_ADDRESS', 'no-reply@example.com'),
         },
         test_address: env('MAIL_TEST_ADDRESS'),
