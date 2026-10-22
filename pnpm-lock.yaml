@@ -98,6 +98,9 @@ importers:
       kysely:
         specifier: ^0.28.17
         version: 0.28.17
+      nodemailer-sendpulse-transport:
+        specifier: ^0.1.0
+        version: 0.1.0
       paystack-sdk:
         specifier: ^4.0.0
         version: 4.0.0
@@ -2946,6 +2949,9 @@ packages:
   node-forge@1.4.0:
     resolution: {integrity: sha512-LarFH0+6VfriEhqMMcLX2F7SwSXeWwnEAJEsYm5QKWchiVYVvJyV9v7UDvUv+w5HO23ZpQTXDv/GxdDdMyOuoQ==}
     engines: {node: '>= 6.13.0'}
+
+  nodemailer-sendpulse-transport@0.1.0:
+    resolution: {integrity: sha512-MZG7bWg+CfMkSHKbcNN8xAkdFLCNIUQHaxyWdm8HAlZVNrzcYMneUJqyWlCKGcaXnkSnyr96gdHRpaYh+3gHBg==}
 
   nodemailer@9.1.1:
     resolution: {integrity: sha512-izw9mVKFix6YSnC9eLgV6g1opl9DUlRio9ZNcq+Wu9Ujn2UwF+8Nl0B8nz22kEC+CTZCvinkxwJ0DeFbb6NwcQ==}
@@ -6824,6 +6830,10 @@ snapshots:
       whatwg-url: 5.0.0
 
   node-forge@1.4.0: {}
+
+  nodemailer-sendpulse-transport@0.1.0:
+    dependencies:
+      nodemailer: 9.1.1
 
   nodemailer@9.1.1: {}
 
