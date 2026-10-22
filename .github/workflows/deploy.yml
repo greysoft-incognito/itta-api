@@ -1,8 +1,9 @@
-name: Deploy staging
+name: Deploy
 
-# Every push to `staging` deploys to the API server (api.itta.ng):
-# reset the checkout to origin/staging, install, build, migrate, then reload
-# the API and queue worker under pm2 and wait for /api/ready.
+# Every push to `staging` or `production` deploys that branch to the API server
+# (api.itta.ng): reset the checkout to origin/<branch>, install, build, migrate,
+# then reload the API and queue worker under pm2 and wait for /api/ready.
+# A manual run deploys the branch it was started from (staging or production).
 #
 # Repository secrets:
 #   DEPLOY_HOST         server address
@@ -21,7 +22,7 @@ on:
 # One deploy at a time; a newer push waits for the running one instead of
 # racing it mid-migration.
 concurrency:
-  group: deploy-staging
+  group: deploy-api-server
   cancel-in-progress: false
 
 jobs:
@@ -36,22 +37,29 @@ jobs:
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/www/api.itta.ng' }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           fingerprint: ${{ secrets.DEPLOY_FINGERPRINT }}
-          envs: DEPLOY_PATH
+          envs: DEPLOY_PATH,DEPLOY_BRANCH
           command_timeout: 15m
           script: |
             set -euo pipefail
+
+            case "$DEPLOY_BRANCH" in
+              staging | production) ;;
+              *) echo "Refusing to deploy branch '$DEPLOY_BRANCH'"; exit 1 ;;
+            esac
+
             cd "$DEPLOY_PATH"
 
-            echo "── Update code"
-            git fetch --prune origin staging
-            # The server checkout is deploy-only: match origin/staging exactly.
+            echo "── Update code ($DEPLOY_BRANCH)"
+            git fetch --prune origin "$DEPLOY_BRANCH"
+            # The server checkout is deploy-only: match origin/<branch> exactly.
             # Untracked files (.env, uploads) are left alone.
-            git checkout -B staging origin/staging
+            git checkout -B "$DEPLOY_BRANCH" "origin/$DEPLOY_BRANCH"
             git log --oneline -1
 
             echo "── Install and build"
