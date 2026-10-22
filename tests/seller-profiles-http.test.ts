@@ -59,6 +59,37 @@ describe('Seller account type HTTP', () => {
     userIds.length = 0
   })
 
+  it('lets a seller edit their store details, keeping handles unique', async () => {
+    const other = await sellerUser()
+    const { token, profile } = await sellerUser()
+    const handle = `store${randomUUID().slice(0, 8)}`
+
+    const res = await apiRequest(app)
+      .put('/api/me/profile')
+      .auth(token)
+      .send({
+        businessName: 'Kano Prints',
+        username: handle,
+        bio: 'Hand-dyed adire',
+        categories: ['Fabrics'],
+      })
+
+    expect(res.status, res.text).toBe(202)
+
+    const saved = await SellerProfile.query().where({ id: profile.id }).firstOrFail()
+
+    expect(saved.businessName).toBe('Kano Prints')
+    expect(saved.username).toBe(handle)
+    expect(saved.categories).toEqual(['Fabrics'])
+
+    const taken = await apiRequest(app)
+      .put('/api/me/profile')
+      .auth(other.token)
+      .send({ username: handle })
+
+    expect(taken.status).toBe(422)
+  })
+
   it('links a seller profile, lists it, and switches active', async () => {
     const { token } = await clientUser()
 

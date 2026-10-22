@@ -1,3 +1,4 @@
+import type { PayoutAccountSummary } from './tailor-payouts'
 import { FEATURE_KEYS, hasFeature } from './features'
 import { createTransferRecipient, initiateTransfer } from './paystack'
 
@@ -69,6 +70,32 @@ async function rentalEarnings(
   }
 
   return { lifetime, pendingClearance }
+}
+
+/**
+ * The seller's saved payout account (masked) for display, or null when none is on
+ * file. `recipientSet` means a Paystack transfer recipient exists, so payouts can be
+ * requested. Same shape as the tailor's (`PayoutAccountSummary`).
+ */
+export async function sellerPayoutAccountSummary(
+  userId: string,
+): Promise<PayoutAccountSummary | null> {
+  const profile = await SellerProfile.query().where({ userId }).first()
+
+  if (!profile) return null
+
+  const recipientSet = Boolean(profile.paystackRecipientCode)
+
+  if (!profile.accountNumber && !recipientSet) return null
+
+  return {
+    accountName: profile.accountName ?? null,
+    accountNumberMasked: profile.accountNumber
+      ? `••••${String(profile.accountNumber).slice(-4)}`
+      : null,
+    bankCode: profile.bankCode ?? null,
+    recipientSet,
+  }
 }
 
 /** A masked, human-readable summary of the seller's payout account. */

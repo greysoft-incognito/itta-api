@@ -1,5 +1,7 @@
 import { BaseController } from '@controllers/BaseController'
 import ProfileResource from '../../resources/ProfileResource'
+import { RequestException } from '@arkstack/common'
+import { SellerProfile } from '@app/models/SellerProfile'
 import { User } from 'src/app/models/User'
 
 export default class ProfileController extends BaseController {
@@ -29,16 +31,44 @@ export default class ProfileController extends BaseController {
             tailorType: ['nullable', 'in:tailor,designer,seller,stylist,fabric-vendor'],
             onboardingCompleted: ['nullable', 'boolean'],
           })
-        : await this.validate({
-            name: ['nullable', 'string', 'min:2'],
-            location: ['nullable', 'string'],
-            gender: ['nullable', 'in:female,male,other'],
-            onboardingCompleted: ['nullable', 'boolean'],
-          })
+        : user.role === 'seller'
+          ? await this.validate({
+              name: ['nullable', 'string', 'min:2'],
+              businessName: ['nullable', 'string', 'min:2', 'max:120'],
+              username: ['nullable', 'string', 'min:3', 'max:30'],
+              location: ['nullable', 'string'],
+              bio: ['nullable', 'string', 'max:1000'],
+              categories: ['nullable', 'array'],
+              'categories.*': ['string'],
+              onboardingCompleted: ['nullable', 'boolean'],
+            })
+          : await this.validate({
+              name: ['nullable', 'string', 'min:2'],
+              location: ['nullable', 'string'],
+              gender: ['nullable', 'in:female,male,other'],
+              onboardingCompleted: ['nullable', 'boolean'],
+            })
 
     await User.transaction(async () => {
       const currentProfile = (await user.loadProfile()).getAttribute('profile')!
       const { name, onboardingCompleted, ...profileData } = data
+
+      // A seller's handle is their storefront address (/sellers/@handle): unique.
+      if (user.role === 'seller' && 'username' in profileData && profileData.username) {
+        if (!/^[a-z0-9][a-z0-9_.-]{2,29}$/.test(String(profileData.username))) {
+          throw new RequestException(
+            'Handles are 3–30 lowercase letters, numbers, dots, dashes or underscores',
+            422,
+          )
+        }
+
+        const taken = await SellerProfile.query()
+          .where({ username: String(profileData.username) })
+          .where('id', '!=', currentProfile.id)
+          .first()
+
+        if (taken) throw new RequestException('That handle is taken', 422)
+      }
 
       if (name) {
         const [firstName, ...lastName] = String(name).trim().split(/\s+/)

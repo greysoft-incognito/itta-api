@@ -1,4 +1,9 @@
-import { computeSellerBalance, requestPayout, setPayoutAccount } from '@app/support/seller-payouts'
+import {
+  computeSellerBalance,
+  sellerPayoutAccountSummary,
+  requestPayout,
+  setPayoutAccount,
+} from '@app/support/seller-payouts'
 
 import { BaseController } from '@controllers/BaseController'
 import { SellerPayout } from '@app/models/SellerPayout'
@@ -20,7 +25,10 @@ export default class SellerPayoutController extends BaseController {
       status: 'success',
       message: 'OK',
       code: 200,
-      data: await computeSellerBalance(this.userId()),
+      data: {
+        ...(await computeSellerBalance(this.userId())),
+        payoutAccount: await sellerPayoutAccountSummary(this.userId()),
+      },
     }
   }
 
