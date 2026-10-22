@@ -23,6 +23,10 @@ export default class RiderResource extends Resource {
       completedRuns: Number(this.completedRuns ?? 0),
       failedRuns: Number(this.failedRuns ?? 0),
       rating: Number(this.rating ?? 0),
+      // Contact details and earnings: present when loaded for the admin console.
+      email: (user?.getAttribute?.('email') as string) ?? null,
+      phone: (user?.getAttribute?.('phone') as string) ?? null,
+      earnings: this.resource.getAttribute?.('earnings') ?? undefined,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

@@ -10,7 +10,9 @@ import { Shipment } from '@app/models/Shipment'
 import ShipmentCollection from 'src/app/http/resources/ShipmentCollection'
 import ShipmentResource from 'src/app/http/resources/ShipmentResource'
 import { perPage } from '@arkstack/common'
-import { transition } from 'src/app/support/shipments'
+import { release, transition } from 'src/app/support/shipments'
+import { Rider } from '@app/models/Rider'
+import { can } from 'src/app/support/permissions'
 
 /** The milestone a garment collection implies has been completed. */
 const SEWING_STAGE = 'sewing-in-progress'
@@ -127,14 +129,22 @@ export default class ShipmentController extends BaseController {
       )
     }
 
+    const byOps = ![shipment.pickup?.id, shipment.dropoff?.id].includes(this.userId())
+    // An assigned run frees its rider, or they could never take another.
+    const rider = shipment.riderId
+      ? await Rider.query().where({ id: shipment.riderId }).first()
+      : null
+
     await transition(
       shipment,
       'cancelled',
-      { role: 'system' },
+      { role: byOps ? 'admin' : 'system' },
       {
-        note: reason ? String(reason) : 'Cancelled by a counterparty',
+        note: reason ? String(reason) : byOps ? 'Cancelled by ops' : 'Cancelled by a counterparty',
       },
     )
+
+    if (rider) await release(rider, 'released')
     await shipment.load(['events', 'fashionId'])
 
     return new ShipmentResource(shipment).additional({
@@ -222,9 +232,14 @@ export default class ShipmentController extends BaseController {
     const userId = this.userId()
     const parties = [shipment.pickup?.id, shipment.dropoff?.id]
 
-    if (!parties.includes(userId)) {
+    // Dispatch staff see (and can cancel) every run from the ops board.
+    if (!parties.includes(userId) && !(await this.isDispatcher())) {
       throw new RequestException('You are not a party to this shipment', 403)
     }
+  }
+
+  private isDispatcher(): Promise<boolean> {
+    return can(this.ctx.req.user!, 'delivery.manage')
   }
 
   private userId(): string {

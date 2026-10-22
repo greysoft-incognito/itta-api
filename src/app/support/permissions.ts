@@ -25,6 +25,7 @@ export const PERMISSIONS: { key: string; description: string }[] = [
   { key: 'entitlements.manage', description: 'Manage subscriptions/entitlements' },
   { key: 'plans.manage', description: 'Manage subscription plans and member subscriptions' },
   { key: 'marketplace.manage', description: 'Oversee marketplace listings and orders' },
+  { key: 'delivery.manage', description: 'Dispatch shipments and manage riders' },
   { key: 'metrics.view', description: 'View admin metrics' },
   { key: 'audit.view', description: 'View the admin-action audit trail' },
   { key: 'admin.manage', description: 'Manage admin roles and permissions' },
@@ -39,6 +40,11 @@ export const DEFAULT_ROLES: { key: string; description: string; permissions: str
     permissions: ['support.manage', 'reports.moderate', 'content.takedown', 'disputes.resolve'],
   },
   { key: 'finance', description: 'Refunds and reconciliation', permissions: ['refunds.manage'] },
+  {
+    key: 'dispatch',
+    description: 'Dispatch runs and manage riders',
+    permissions: ['delivery.manage'],
+  },
 ]
 
 export interface ResolvedPermissions {

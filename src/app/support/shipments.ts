@@ -98,10 +98,17 @@ export function proofFrom(data: Record<string, unknown>): ProofOfDelivery | null
  * outcomes rather than faults, so each returns a message the app can show before
  * refreshing the offer list.
  */
-export async function claim(shipment: Shipment, rider: Rider): Promise<Shipment> {
+export async function claim(
+  shipment: Shipment,
+  rider: Rider,
+  by: TransitionActor | null = null,
+): Promise<Shipment> {
+  // `by` set = ops assigning the run; otherwise the rider is accepting an offer.
   if (rider.activeShipmentId) {
     throw new RequestException(
-      'You are already carrying a run. Finish it before taking another.',
+      by
+        ? 'This rider is already carrying a run.'
+        : 'You are already carrying a run. Finish it before taking another.',
       409,
     )
   }
@@ -110,35 +117,60 @@ export async function claim(shipment: Shipment, rider: Rider): Promise<Shipment>
   const fresh = await Shipment.query().findOrFail(shipment.id)
 
   if (fresh.status !== 'unassigned') {
-    throw new RequestException('Another rider has already taken this run.', 409)
+    throw new RequestException(
+      by
+        ? 'This run is no longer waiting for a rider.'
+        : 'Another rider has already taken this run.',
+      409,
+    )
   }
 
   const name = await riderName(rider)
 
   return Shipment.transaction(async () => {
-    const claimed = await transition(
-      fresh,
-      'assigned',
-      { role: 'rider', name },
-      {
-        attributes: {
-          riderId: rider.id,
-          assignedAt: new Date().toISOString(),
-          rider: {
-            role: 'rider',
-            id: rider.id,
-            name,
-            phone: null,
-            address: null,
-            directions: null,
-          },
+    const claimed = await transition(fresh, 'assigned', by ?? { role: 'rider', name }, {
+      attributes: {
+        riderId: rider.id,
+        assignedAt: new Date().toISOString(),
+        rider: {
+          role: 'rider',
+          id: rider.id,
+          name,
+          phone: null,
+          address: null,
+          directions: null,
         },
       },
-    )
+    })
 
     await rider.fill({ activeShipmentId: claimed.id }).save()
 
     return claimed
+  })
+}
+
+/**
+ * Take a run back off its rider before pickup (unresponsive, wrong area), so it
+ * returns to the pool for another rider.
+ */
+export async function unassign(
+  shipment: Shipment,
+  reason: string,
+  by: TransitionActor,
+): Promise<Shipment> {
+  const rider = shipment.riderId
+    ? await Rider.query().where({ id: shipment.riderId }).first()
+    : null
+
+  return Shipment.transaction(async () => {
+    const released = await transition(shipment, 'unassigned', by, {
+      note: reason,
+      attributes: { riderId: null, assignedAt: null, rider: null },
+    })
+
+    if (rider) await release(rider, 'released')
+
+    return released
   })
 }
 

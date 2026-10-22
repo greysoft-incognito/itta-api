@@ -2,6 +2,7 @@ import AdminAccessController from '@controllers/admin/AccessController'
 import AdminAuditController from '@controllers/admin/AuditController'
 import AdminCollectionController from '@controllers/catalog/CollectionController'
 import AdminContentController from '@controllers/admin/ContentController'
+import AdminDispatchController from '@controllers/admin/DispatchController'
 import AdminDisputeController from '@controllers/admin/DisputeController'
 import AdminEntitlementController from '@controllers/admin/EntitlementController'
 import AdminGamificationController from '@controllers/admin/GamificationController'
@@ -15,6 +16,7 @@ import AdminRentalController from '@controllers/admin/RentalController'
 import AdminRentalTermsController from '@controllers/catalog/RentalController'
 import AdminSubscriptionController from '@controllers/admin/SubscriptionController'
 import AdminReportController from '@controllers/admin/ReportController'
+import AdminRiderController from '@controllers/admin/RiderController'
 import AdminSupportTicketController from '@controllers/admin/SupportTicketController'
 import AdminUsersController from '@controllers/admin/UsersController'
 import { Router } from '@arkstack/driver-express'
@@ -171,6 +173,18 @@ Router.group(
       [AdminUsersController, 'revokeProfile'],
       users,
     )
+
+    // Dispatch (§8.z): the ops board and the rider roster.
+    const delivery = [requirePermission('delivery.manage')]
+
+    Router.get('/shipments', [AdminDispatchController, 'index'], delivery)
+    Router.post('/shipments/:shipment/assign', [AdminDispatchController, 'assign'], delivery)
+    Router.post('/shipments/:shipment/unassign', [AdminDispatchController, 'unassign'], delivery)
+    Router.get('/riders', [AdminRiderController, 'index'], delivery)
+    Router.post('/riders', [AdminRiderController, 'store'], delivery)
+    Router.get('/riders/:rider', [AdminRiderController, 'show'], delivery)
+    Router.get('/riders/:rider/runs', [AdminRiderController, 'runs'], delivery)
+    Router.patch('/riders/:rider/active', [AdminRiderController, 'setActive'], delivery)
 
     // KYC review queue: list submissions, inspect, approve/reject.
     const kyc = [requirePermission('kyc.review')]
