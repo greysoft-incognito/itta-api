@@ -5,7 +5,7 @@ import type { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 
 describe('auth contract', () => {
-  it('returns the stable authenticated user shape without password data', () => {
+  it('returns the stable authenticated user shape without password data', async () => {
     const user = {
       id: 'user-1',
       firstName: 'Amina',
@@ -21,7 +21,7 @@ describe('auth contract', () => {
       updatedAt: new Date('2026-06-02T10:00:00.000Z'),
     } as unknown as User
 
-    const data = new AuthUserDataResource(user).data()
+    const data = await new AuthUserDataResource(user).data()
 
     expect(data).toMatchObject({
       id: 'user-1',

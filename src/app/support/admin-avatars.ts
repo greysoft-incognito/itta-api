@@ -1,6 +1,7 @@
 import { ClientProfile } from '@app/models/ClientProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { MarketListing } from '@app/models/MarketListing'
+import { avatarUrlOf } from './media'
 
 /** Map of userId → avatar URL (client or tailor profile), for admin listings/users. */
 export async function avatarUrlsForUsers(userIds: string[]): Promise<Map<string, string>> {
@@ -14,7 +15,7 @@ export async function avatarUrlsForUsers(userIds: string[]): Promise<Map<string,
   ]
 
   for (const profile of profiles) {
-    const url = (profile.getAttribute('avatarMedia') as { url?: string } | null)?.url
+    const url = await avatarUrlOf(profile)
 
     if (url) map.set(String(profile.getAttribute('userId')), url)
   }

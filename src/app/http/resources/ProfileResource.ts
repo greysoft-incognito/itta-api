@@ -14,18 +14,18 @@ import { User } from 'src/app/models/User'
  * so the two always agree.
  */
 export default class ProfileResource extends Resource {
-  data() {
+  async data() {
     const profile = this.resource as ClientProfile | TailorProfile | SellerProfile
     const user: User = profile.getAttribute('user') as never
 
     if (user.role === 'tailor') {
-      return new TailorProfileResource(profile).data()
+      return await new TailorProfileResource(profile).data()
     }
 
     if (user.role === 'seller') {
-      return new PublicSellerProfileResource(profile).data()
+      return await new PublicSellerProfileResource(profile).data()
     }
 
-    return new ClientProfileResource(profile).data()
+    return await new ClientProfileResource(profile).data()
   }
 }

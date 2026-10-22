@@ -22,7 +22,7 @@ export default class CarouselSlideResource extends Resource {
       tagLabel: this.whenNotNull(this.tagLabel),
       tagTone: this.whenNotNull(this.tagTone),
       imageMediaId: this.imageMediaId,
-      imageUrl: await this.when(media, async () => await media!.signedUrl()),
+      imageUrl: await this.when(media, async () => await media!.resolveUrl()),
       linkType: this.linkType ?? 'none',
       linkTarget: this.whenNotNull(this.linkTarget),
       href: slide.href(),

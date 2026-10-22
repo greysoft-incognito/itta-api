@@ -22,8 +22,8 @@ function expectContract(name: string, data: Record<string, unknown>) {
 }
 
 describe('Phase 0 resource contracts', () => {
-  it('locks authenticated user fields and timestamp/null normalization', () => {
-    const data = new AuthUserDataResource({
+  it('locks authenticated user fields and timestamp/null normalization', async () => {
+    const data = await new AuthUserDataResource({
       id: 'user-1',
       name: 'Amina Okoye',
       firstName: 'Amina',
@@ -185,14 +185,14 @@ describe('Phase 0 resource contracts', () => {
         updatedAt: timestamp,
       },
     ],
-  ] as const)('matches the frontend %s fixture', (name, ResourceClass, resource) => {
-    const data = new ResourceClass(resource).data()
+  ] as const)('matches the frontend %s fixture', async (name, ResourceClass, resource) => {
+    const data = await new ResourceClass(resource).data()
 
     expectContract(name, data)
   })
 
-  it('normalizes JSON, booleans, and missing optional values', () => {
-    const tailor = new TailorProfileResource({
+  it('normalizes JSON, booleans, and missing optional values', async () => {
+    const tailor = await new TailorProfileResource({
       id: 'tailor-1',
       userId: 'user-2',
       name: 'Tola',

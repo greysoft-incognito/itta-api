@@ -22,12 +22,9 @@ import { RequestException } from '@arkstack/common'
 import { SupportTicket } from '@app/models/SupportTicket'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
+import { avatarUrlOf } from '@app/support/media'
 import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
-
-function avatarUrlOf(profile: { getAttribute(k: string): unknown } | null): string | null {
-  return (profile?.getAttribute('avatarMedia') as { url?: string } | null)?.url ?? null
-}
 
 /**
  * Admin/UsersController
@@ -79,7 +76,7 @@ export default class AdminUsersController extends BaseController {
     const avatarOf = new Map<string, string>()
 
     for (const profile of profiles) {
-      const url = avatarUrlOf(profile)
+      const url = await avatarUrlOf(profile)
 
       if (url) avatarOf.set(String(profile.getAttribute('userId')), url)
     }
@@ -109,14 +106,14 @@ export default class AdminUsersController extends BaseController {
     const accounts: Array<Record<string, unknown>> = []
 
     if (client) {
-      accounts.push({ type: 'client', id: client.id, avatarUrl: avatarUrlOf(client) })
+      accounts.push({ type: 'client', id: client.id, avatarUrl: await avatarUrlOf(client) })
     }
 
     if (tailor) {
       accounts.push({
         type: 'tailor',
         id: tailor.id,
-        avatarUrl: avatarUrlOf(tailor),
+        avatarUrl: await avatarUrlOf(tailor),
         rating: Number(tailor.getAttribute('rating') ?? 0),
         specialisms: (tailor.getAttribute('specialisms') ?? []) as unknown,
       })
@@ -125,25 +122,22 @@ export default class AdminUsersController extends BaseController {
     const primary = user.role === 'tailor' ? (tailor ?? client) : (client ?? tailor)
     const profileIds = accounts.map((a) => String(a.id))
 
-    const entitlements = (await Entitlement.query().where({ userId: user.id }).get()).all()
-    const tickets = (
-      await SupportTicket.query()
-        .where({ userId: user.id })
+    const entitlements = await Entitlement.query().where({ userId: user.id }).get()
+    const tickets = await SupportTicket.query()
+      .where({ userId: user.id })
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+      .limit(25)
+      .get()
+
+    const disputes = profileIds.length
+      ? await Dispute.query()
+        .whereIn('openedById', profileIds as never)
         .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
         .limit(25)
         .get()
-    ).all()
-    const disputes = profileIds.length
-      ? (
-          await Dispute.query()
-            .whereIn('openedById', profileIds as never)
-            .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
-            .limit(25)
-            .get()
-        ).all()
       : []
 
-    user.setAttribute('avatarUrl', avatarUrlOf(primary ?? null))
+    user.setAttribute('avatarUrl', await avatarUrlOf(primary ?? null))
     user.setAttribute('profileId', primary?.id ?? null)
     user.setAttribute('accounts', accounts)
     user.setAttribute(
@@ -200,7 +194,9 @@ export default class AdminUsersController extends BaseController {
   /** Suspend an account: record the reason, revoke its sessions, block logins. */
   async suspend() {
     const user = await this.resolveUser()
-    const { reason } = await this.validate({ reason: ['nullable', 'string', 'max:500'] })
+    const { reason } = await this.validate({
+      reason: ['nullable', 'string', 'max:500']
+    })
 
     if (user.id === this.ctx.req.user!.id)
       throw new RequestException('You cannot suspend your own account', 422)
@@ -263,8 +259,6 @@ export default class AdminUsersController extends BaseController {
       status: 'success',
       message: 'Curator provisioned',
       code: 200,
-      // Surfaced so the operator can relay it; otherwise the curator reads it
-      // from their own /me/profiles.
       curationCode: user.getAttribute('curationCode') as string,
     })
   }

@@ -4,6 +4,7 @@ packages:
 allowBuilds:
   '@swc/core': true
   esbuild: true
+  sharp: true
   cpu-features: false
   ssh2: false
 

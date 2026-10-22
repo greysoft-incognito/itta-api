@@ -3,6 +3,7 @@ import { HttpContext } from 'clear-router/types/express'
 import MediaResource from 'src/app/http/resources/MediaResource'
 import { Storage } from '@arkstack/filesystem'
 import { storageKeyFor } from 'src/app/support/media'
+import { toOptimizedUpload } from 'src/app/support/images'
 import type { User } from 'src/app/models/User'
 import { createHash } from 'node:crypto'
 
@@ -23,9 +24,11 @@ interface UploadedFile {
 export default class UploadController extends BaseController {
   /** Upload one image → persisted to disk → returns the stored Media (with `url`). */
   async image({ req }: HttpContext) {
-    const { file }: { file: UploadedFile } = await this.validate({
+    const { file: upload }: { file: UploadedFile } = await this.validate({
       file: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
     })
+    // Stored as optimized WebP (checked by content, rotated, size-capped).
+    const file = await toOptimizedUpload(upload)
     const user = req.user as User
 
     const disk = Storage.disk()

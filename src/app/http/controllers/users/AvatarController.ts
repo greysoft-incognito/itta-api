@@ -4,6 +4,7 @@ import { Media } from 'src/app/models/Media'
 import MediaResource from 'src/app/http/resources/MediaResource'
 import { Storage } from '@arkstack/filesystem'
 import { storageKeyFor } from 'src/app/support/media'
+import { toOptimizedUpload } from 'src/app/support/images'
 import type { User } from 'src/app/models/User'
 import { createHash } from 'node:crypto'
 
@@ -16,9 +17,17 @@ interface UploadedFile {
 
 export default class AvatarController extends BaseController {
   async create({ req }: HttpContext) {
-    const { avatar }: { avatar: UploadedFile } = await this.validate({
-      avatar: ['required', 'file', 'image', 'mimetypes:image/jpeg,image/png', 'max:5120'],
+    const { avatar: upload }: { avatar: UploadedFile } = await this.validate({
+      avatar: [
+        'required',
+        'file',
+        'image',
+        'mimetypes:image/jpeg,image/png,image/webp',
+        'max:5120',
+      ],
     })
+    // Stored as optimized WebP; avatars render small (512px covers 3x screens).
+    const avatar = await toOptimizedUpload(upload, { maxWidth: 512, maxBytes: 60 * 1024 })
     const user = req.user!
     const profile = (await user.loadProfile()).getAttribute('profile')!
 

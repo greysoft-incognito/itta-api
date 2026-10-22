@@ -1,3 +1,4 @@
+import { avatarUrlOf } from '@app/support/media'
 import {
   DELIVERED_STAGE,
   PROVIDER_ADVANCEABLE,
@@ -86,10 +87,9 @@ export default class OrderController extends BaseController {
       await TailorProfile.query().whereIn('id', providerIds).with('avatarMedia').get()
     ).all()
     const avatarOf = new Map(
-      profiles.map((profile) => [
-        String(profile.id),
-        (profile.getAttribute('avatarMedia') as { url?: string } | null)?.url ?? null,
-      ]),
+      await Promise.all(
+        profiles.map(async (profile) => [String(profile.id), await avatarUrlOf(profile)] as const),
+      ),
     )
 
     for (const order of orders) {

@@ -1,6 +1,5 @@
 import { Media } from '@app/models/Media'
 import { MediaAttachment } from '@app/models/MediaAttachment'
-import { Storage } from '@arkstack/filesystem'
 
 /** Uploads not attached to anything within this window are swept. */
 const PENDING_TTL_MS = 24 * 60 * 60 * 1000
@@ -20,9 +19,21 @@ export function storageKeyFor(directory: string, savedKey: string): string {
   return `${directory.replace(/^\/+|\/+$/g, '')}/${name}`
 }
 
-/** Build a media's public URL fresh from its disk + objectKey (host-agnostic). */
-export async function resolveMediaUrl(media: Media): Promise<string> {
-  return Storage.disk(media.disk).getUrl(media.objectKey)
+/**
+ * A profile's avatar URL (signed on private disks), from its loaded
+ * `avatarMedia` relation; null when it has none.
+ */
+export async function avatarUrlOf(profile: unknown): Promise<string | null> {
+  const holder = profile as
+    { getAttribute?: (key: string) => unknown; avatarMedia?: unknown } | null | undefined
+  const media = (holder?.getAttribute?.('avatarMedia') ?? holder?.avatarMedia) as
+    { resolveUrl?: () => Promise<string>; url?: string } | null | undefined
+
+  if (!media) return null
+
+  if (typeof media.resolveUrl === 'function') return media.resolveUrl()
+
+  return media.url ?? null
 }
 
 /** Ordered media attached to a resource within a collection. */
@@ -52,7 +63,7 @@ export async function attachedMediaUrls(
 ): Promise<string[]> {
   const media = await loadAttachedMedia(attachableType, attachableId, collection)
 
-  return Promise.all(media.map(resolveMediaUrl))
+  return Promise.all(media.map((item) => item.resolveUrl()))
 }
 
 type Attachable = {
@@ -86,7 +97,7 @@ export async function attachedMediaUrlsForMany(
     const key = String(row.getAttribute('attachableId'))
     const list = grouped.get(key) ?? []
 
-    list.push(await resolveMediaUrl(media))
+    list.push(await media.resolveUrl())
     grouped.set(key, list)
   }
 
@@ -142,7 +153,7 @@ export async function attachedMediaRefsForMany(
     const key = String(row.getAttribute('attachableId'))
     const list = grouped.get(key) ?? []
 
-    list.push({ id: String(media.id), url: await resolveMediaUrl(media) })
+    list.push({ id: String(media.id), url: await media.resolveUrl() })
     grouped.set(key, list)
   }
 

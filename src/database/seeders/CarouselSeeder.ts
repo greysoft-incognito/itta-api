@@ -5,6 +5,7 @@ import { Seeder } from '@arkstack/database'
 import { Storage } from '@arkstack/filesystem'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import { optimizeImage } from 'src/app/support/images'
 import { readFile } from 'node:fs/promises'
 
 /** This seeder's images ship beside it: src/database/seeders/CarouselSeeder/. */
@@ -125,13 +126,18 @@ export class CarouselSeeder extends Seeder {
       .save()
   }
 
-  /** Upload one of this seeder's images and record it as platform-owned media. */
+  /**
+   * Optimize one of this seeder's images to WebP, upload it, and record it as
+   * platform-owned media.
+   */
   private async upload(file: string): Promise<Media> {
     const disk = Storage.disk()
-    const key = `carousel/${file}`
-    const contents = await readFile(path.join(IMAGE_DIR, file))
+    const key = `carousel/${file.replace(/\.[^.]+$/u, '')}.webp`
+    const { buffer: contents, mimeType } = await optimizeImage(
+      await readFile(path.join(IMAGE_DIR, file)),
+    )
 
-    await disk.put(key, contents, { contentType: 'image/png' })
+    await disk.put(key, contents, { contentType: mimeType })
 
     // A re-seed after the slides were removed reuses the existing record.
     const existing = await Media.query().where({ objectKey: key }).first()
@@ -145,7 +151,7 @@ export class CarouselSeeder extends Seeder {
         objectKey: key,
         // Stored for reference only; reads go through a signed URL.
         url: await disk.getUrl(key),
-        mimeType: 'image/png',
+        mimeType,
         byteSize: contents.byteLength,
         checksum: createHash('sha256').update(contents).digest('hex'),
         purpose: 'carousel',

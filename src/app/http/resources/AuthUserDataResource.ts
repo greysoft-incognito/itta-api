@@ -2,7 +2,7 @@ import ProfileResource from './ProfileResource'
 import { Resource } from 'resora'
 
 export default class AuthUserDataResource extends Resource {
-  data() {
+  async data() {
     return {
       id: this.id,
       name: this.name,
@@ -13,7 +13,7 @@ export default class AuthUserDataResource extends Resource {
       role: this.role,
       emailVerifiedAt: this.emailVerifiedAt ?? null,
       phoneVerifiedAt: this.phoneVerifiedAt ?? null,
-      profile: this.when(this.profile, () => new ProfileResource(this.profile).data()),
+      profile: this.profile ? await new ProfileResource(this.profile).data() : undefined,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

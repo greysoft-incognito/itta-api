@@ -1,12 +1,15 @@
 import { Resource } from 'resora'
 
 export default class MediaResource extends Resource {
-  data() {
+  async data() {
     return {
       id: this.id,
-      // `signedUrl()` is a Media model method; resources built over a plain
-      // object (unit tests, assembled payloads) fall back to the stored URL.
-      url: typeof this.resource.signedUrl === 'function' ? this.resource.signedUrl() : this.url,
+      // `resolveUrl()` is a Media model method (a signed URL on private disks);
+      // resources built over a plain object (tests, assembled payloads) use the stored URL.
+      url:
+        typeof this.resource.resolveUrl === 'function'
+          ? await this.resource.resolveUrl()
+          : this.url,
       mimeType: this.mimeType,
       byteSize: this.byteSize,
       checksum: this.checksum,

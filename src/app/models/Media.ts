@@ -60,7 +60,23 @@ export class Media extends Model {
     return this.hasMany(MediaAttachment, 'mediaId', 'id')
   }
 
-  async signedUrl() {
-    return await Storage.disk(this.disk).getSignedUrl(this.objectKey)
+  /**
+   * A URL that loads this file right now. Buckets are private, so on a remote
+   * disk the key is signed fresh (falling back to the stored URL if signing
+   * fails). On a local disk files are served directly: the stored URL when it's
+   * absolute (uploads, demo avatars pointing elsewhere), else one built from the key.
+   */
+  async resolveUrl(): Promise<string> {
+    const disk = Storage.disk(this.disk)
+
+    if (disk.getDriverName() === 'local') {
+      return /^https?:\/\//.test(this.url ?? '') ? this.url : await disk.getUrl(this.objectKey)
+    }
+
+    try {
+      return await disk.getSignedUrl(this.objectKey)
+    } catch {
+      return this.url ?? (await disk.getUrl(this.objectKey))
+    }
   }
 }

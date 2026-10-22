@@ -41,8 +41,8 @@ export default class FashionIdController extends BaseController {
 
       resolvedResource =
         user.role === 'tailor'
-          ? new PublicTailorProfileResource(profile).data()
-          : new PublicClientProfileResource(profile).data()
+          ? await new PublicTailorProfileResource(profile).data()
+          : await new PublicClientProfileResource(profile).data()
     } else if (resourceType === 'design') {
       const design = await Design.query().find(reservation.resourceId)
 

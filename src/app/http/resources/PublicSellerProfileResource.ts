@@ -1,8 +1,9 @@
 import { Resource } from 'resora'
+import { avatarUrlOf } from 'src/app/support/media'
 import { planSummaryFromEntitlements } from 'src/app/support/features'
 
 export default class PublicSellerProfileResource extends Resource {
-  data() {
+  async data() {
     const user = this.user
     const entitlements = user?.getAttribute('entitlements')?.all?.() ?? []
 
@@ -13,7 +14,7 @@ export default class PublicSellerProfileResource extends Resource {
       fashionId: user?.getAttribute('fashionId')?.value ?? null,
       name: user?.getAttribute('name') ?? null,
       businessName: this.businessName ?? null,
-      avatarUrl: this.avatarMedia?.url ?? null,
+      avatarUrl: await avatarUrlOf(this.resource),
       location: this.location ?? null,
       bio: this.bio ?? null,
       categories: this.categories ?? [],
