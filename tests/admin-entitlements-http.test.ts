@@ -71,9 +71,11 @@ describe('Admin entitlement administration HTTP', () => {
       .get(`/api/admin/users/${member.model.id}`)
       .auth(admin.token)
 
-    expect(
-      detail.body.data.entitlements.some((e: { status: string }) => e.status === 'active'),
-    ).toBe(true)
+    expect(detail.body.data.entitlements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ plan: 'itta_plus', planName: 'Premium', active: true }),
+      ]),
+    )
 
     // revoke → derivation flips back
     const revoke = await apiRequest(app)
@@ -93,6 +95,22 @@ describe('Admin entitlement administration HTTP', () => {
       .post(`/api/admin/users/${member.model.id}/entitlements`)
       .auth(admin.token)
       .send({ plan: 'gold_tier' })
+
+    // Any active paid plan from the catalog can be granted (tailor Plus too),
+    // but not a role's default Free plan.
+    const plus = await apiRequest(app)
+      .post(`/api/admin/users/${member.model.id}/entitlements`)
+      .auth(admin.token)
+      .send({ plan: 'tailor_plus' })
+
+    expect(plus.status, plus.text).toBe(201)
+
+    const free = await apiRequest(app)
+      .post(`/api/admin/users/${member.model.id}/entitlements`)
+      .auth(admin.token)
+      .send({ plan: 'client_free' })
+
+    expect(free.status).toBe(422)
 
     expect(bad.status).toBe(422)
 

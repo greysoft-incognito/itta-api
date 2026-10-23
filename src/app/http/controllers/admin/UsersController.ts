@@ -23,6 +23,7 @@ import { SupportTicket } from '@app/models/SupportTicket'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
 import { avatarUrlOf } from '@app/support/media'
+import { planCatalog } from '@app/support/features'
 import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
 
@@ -131,20 +132,31 @@ export default class AdminUsersController extends BaseController {
 
     const disputes = profileIds.length
       ? await Dispute.query()
-        .whereIn('openedById', profileIds as never)
-        .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
-        .limit(25)
-        .get()
+          .whereIn('openedById', profileIds as never)
+          .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+          .limit(25)
+          .get()
       : []
 
     user.setAttribute('avatarUrl', await avatarUrlOf(primary ?? null))
     user.setAttribute('profileId', primary?.id ?? null)
     user.setAttribute('accounts', accounts)
+    // Plan names come from the (admin-managed) catalog; a retired plan falls back to its code.
+    const planNames = new Map(
+      (await planCatalog()).map((plan) => [plan.entitlementPlan, plan.name] as const),
+    )
+
     user.setAttribute(
       'entitlements',
       entitlements.map((e) => ({
+        id: e.id,
+        plan: e.plan,
+        planName: planNames.get(e.plan) ?? e.plan,
         audience: e.getAttribute('audience'),
         status: e.getAttribute('status'),
+        active: Boolean(e.getAttribute('active')),
+        source: e.getAttribute('source') ?? null,
+        activatedAt: e.getAttribute('activatedAt') ?? null,
         expiresAt: e.getAttribute('expiresAt') ?? null,
       })),
     )
@@ -195,7 +207,7 @@ export default class AdminUsersController extends BaseController {
   async suspend() {
     const user = await this.resolveUser()
     const { reason } = await this.validate({
-      reason: ['nullable', 'string', 'max:500']
+      reason: ['nullable', 'string', 'max:500'],
     })
 
     if (user.id === this.ctx.req.user!.id)
