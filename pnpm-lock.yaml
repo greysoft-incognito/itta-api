@@ -54,8 +54,8 @@ importers:
         specifier: ^0.20.2
         version: 0.20.2(@arkstack/common@0.20.2(@arkstack/contract@0.20.2)(@arkstack/foundry@0.20.2)(@h3ravel/support@2.2.7(@types/node@25.9.5)(h3@2.0.1-rc.26))(arkormx@2.12.13(@types/node@25.9.5)(h3@2.0.1-rc.26)(tsdown@0.22.14(tsx@4.23.1)(typescript@6.0.3)(unrun@0.3.1))))(@arkstack/foundry@0.20.2)(@h3ravel/musket@2.2.14(@types/node@25.9.5)(tsdown@0.22.14(tsx@4.23.1)(typescript@6.0.3)(unrun@0.3.1)))(clear-router@2.9.3(@h3ravel/support@2.2.7(@types/node@25.9.5)(h3@2.0.1-rc.26))(express@5.2.1)(h3@2.0.1-rc.26)(reflect-metadata@0.2.2))
       '@arkyc/sdk':
-        specifier: ^2.5.2
-        version: 2.5.2
+        specifier: ^2.5.3
+        version: 2.5.3
       '@h3ravel/musket':
         specifier: ^2.2.14
         version: 2.2.14(@types/node@25.9.5)(tsdown@0.22.14(tsx@4.23.1)(typescript@6.0.3)(unrun@0.3.1))
@@ -330,17 +330,17 @@ packages:
       clear-router:
         optional: true
 
-  '@arkyc/core@2.5.2':
-    resolution: {integrity: sha512-Xg8LxZzPAbKrz2gfIbRvsx2kqo+E4r7An+bmMsdtROisusiqTMAJpnrJaiUPzfgMynv2H4OwkhotGdzktrl+Wg==}
+  '@arkyc/core@2.5.3':
+    resolution: {integrity: sha512-ydCr05Y/9XE0X+Epy1LXVSHnuUu6qmAEbQ6l4IkTWdThOCixk6XdP8IEwFXNv1VuI/TDB1CrM9ctDrsrcXHUQQ==}
 
-  '@arkyc/sdk@2.5.2':
-    resolution: {integrity: sha512-p27mSqvo9Ln1IBmCtK3NDShB8omolreYs+THpARVbfT+qyJwEodxQ52GdNUXYXNIIZl9ro6jnWln1AluRBohsw==}
+  '@arkyc/sdk@2.5.3':
+    resolution: {integrity: sha512-bl6ENZ51dnAGl/4+iN6oRPV+IySlJaQ7zGGErJmHcTfSMLjhKmQDJjKdBAREvpxe/OEYir0EPKKJGYyltmaVPQ==}
 
-  '@arkyc/types@2.5.2':
-    resolution: {integrity: sha512-3QnibF+maWXaAtpdEDSMA0udGEXebrSJxCjkknzlj39i+0oHBUWeAMgGQkMu7fYstlUkt53Mall4ONNx7wqIRQ==}
+  '@arkyc/types@2.5.3':
+    resolution: {integrity: sha512-XMey9xYEVR4q6cDv0AWHrKbFxCBIlivRkGErDcjmrFf7RHFIi3dLj/ns1ljEG4OWQcBAgPT6sU467ddl3iXYMA==}
 
-  '@arkyc/webhooks@2.5.2':
-    resolution: {integrity: sha512-K96EHX+UPwepnWfOZ+vVlOIlKMxiPA2b6rhHtcDhh4cTn/ApMr2FvoJ9J38yLi3O9xmoVVEMCDA0sJXIiaBIBA==}
+  '@arkyc/webhooks@2.5.3':
+    resolution: {integrity: sha512-2gReFGFzlcyV3IDvBm6C9P8Kx5y6eouMesmwU/qy23UDEkw3OJ/maPZyFRYBJHEfZGWEDLhk2VGfg8shcH+EJw==}
 
   '@aws-sdk/checksums@3.1001.4':
     resolution: {integrity: sha512-H8BiG/2DnfwydVxD1uDPLa1s1sfhRnVTbD2OwzfTr3WlJzgbIzICDXxBTlTMjbWNNCe4VS9X55fco+JI34L9kw==}
@@ -4246,21 +4246,21 @@ snapshots:
       '@h3ravel/musket': 2.2.14(@types/node@25.9.5)(tsdown@0.22.14(tsx@4.23.1)(typescript@6.0.3)(unrun@0.3.1))
       clear-router: 2.9.3(@h3ravel/support@2.2.7(@types/node@25.9.5)(h3@2.0.1-rc.26))(express@5.2.1)(h3@2.0.1-rc.26)(reflect-metadata@0.2.2)
 
-  '@arkyc/core@2.5.2':
+  '@arkyc/core@2.5.3':
     dependencies:
-      '@arkyc/types': 2.5.2
+      '@arkyc/types': 2.5.3
 
-  '@arkyc/sdk@2.5.2':
+  '@arkyc/sdk@2.5.3':
     dependencies:
-      '@arkyc/core': 2.5.2
-      '@arkyc/types': 2.5.2
-      '@arkyc/webhooks': 2.5.2
+      '@arkyc/core': 2.5.3
+      '@arkyc/types': 2.5.3
+      '@arkyc/webhooks': 2.5.3
 
-  '@arkyc/types@2.5.2': {}
+  '@arkyc/types@2.5.3': {}
 
-  '@arkyc/webhooks@2.5.2':
+  '@arkyc/webhooks@2.5.3':
     dependencies:
-      '@arkyc/types': 2.5.2
+      '@arkyc/types': 2.5.3
 
   '@aws-sdk/checksums@3.1001.4':
     dependencies:
