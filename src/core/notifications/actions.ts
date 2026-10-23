@@ -42,7 +42,7 @@ export class QuickActions {
     }
 
     const msgs = useConfig(`messages.verification.${obj}`)
-    const token = Hash.otp(6, user.email, 60 * 5).generate()
+    const token = Hash.otp(6, `${user.email}:verify`, 60 * 5).generate()
 
     user[`${type}VerificationCode`] = token
     await user.save()
@@ -58,7 +58,7 @@ export class QuickActions {
 
     type = type === 'sms' ? 'phone' : type
 
-    const delta = Hash.otp(6, user.email, 60 * 5).validate({ token })
+    const delta = Hash.otp(6, `${user.email}:verify`, 60 * 5).validate({ token })
 
     if (delta === null || user[`${type}VerificationCode`] !== token) {
       throw ValidationException.withMessages({

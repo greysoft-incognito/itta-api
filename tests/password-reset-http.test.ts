@@ -37,17 +37,20 @@ describe('Password reset HTTP', () => {
 
     const { token } = await PasswordReset.query().where({ email }).firstOrFail()
 
-    expect((await apiRequest(app).get(`/api/auth/forgot/${token}`)).status).toBe(202)
+    expect((await apiRequest(app).get(`/api/auth/forgot/${token}`)).status).toBe(422)
+    expect((await apiRequest(app).get(`/api/auth/forgot/${token}`).query({ email })).status).toBe(
+      202,
+    )
 
     const short = await apiRequest(app)
       .put(`/api/auth/forgot/${token}`)
-      .send({ password: 'short', password_confirmation: 'short' })
+      .send({ email, password: 'short', password_confirmation: 'short' })
 
     expect(short.status).toBe(422)
 
     const reset = await apiRequest(app)
       .put(`/api/auth/forgot/${token}`)
-      .send({ password: 'new-password-1', password_confirmation: 'new-password-1' })
+      .send({ email, password: 'new-password-1', password_confirmation: 'new-password-1' })
 
     expect([200, 202]).toContain(reset.status)
 
