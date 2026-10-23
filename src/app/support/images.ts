@@ -8,9 +8,9 @@ export type ImageMime = 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp'
  * The image type a file actually is, read from its magic bytes, or null when it
  * isn't a supported raster image. A renamed or mislabelled file can't pass as an
  * image because only its content counts, not the client's declared type.
- * 
- * @param buffer 
- * @returns 
+ *
+ * @param buffer
+ * @returns
  */
 export function inspectImageMime(buffer: Buffer): ImageMime | null {
   if (buffer.length < 12) return null
@@ -132,10 +132,10 @@ export interface UploadedImageFile {
 /**
  * An uploaded image, optimized to WebP and ready to save: same file shape with
  * the new bytes, type, size and a `.webp` name. Refuses non-images (by content).
- * 
- * @param file 
- * @param options 
- * @returns 
+ *
+ * @param file
+ * @param options
+ * @returns
  */
 export async function toOptimizedUpload<T extends UploadedImageFile>(
   file: T,
