@@ -43,7 +43,7 @@ Router.group('/auth', () => {
   )
   Router.put('/verify/:object', [VerificationController, 'update'], [auth])
 
-  Router.get('/forgot/:token', [NewPasswordController, 'show'])
+  Router.get('/forgot/:token', [NewPasswordController, 'show'], [limiter(10, 60)])
   Router.post(
     '/forgot',
     [NewPasswordController, 'create'],
@@ -55,7 +55,7 @@ Router.group('/auth', () => {
       ),
     ],
   )
-  Router.put('/forgot/:token', [NewPasswordController, 'update'])
+  Router.put('/forgot/:token', [NewPasswordController, 'update'], [limiter(10, 60)])
 })
 
 export default () => {}
