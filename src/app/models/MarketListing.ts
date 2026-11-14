@@ -1,4 +1,4 @@
-import { CastMap, Model } from 'arkormx'
+import { CastMap, Model, QueryBuilder } from 'arkormx'
 import { MarketListingFactory } from 'src/database/factories/MarketListingFactory'
 import { MoneyCast } from './Casts/MoneyCast'
 import { Reviewable } from '@app/traits/Reviewable'
@@ -18,6 +18,14 @@ export type MarketKind = 'ready-made' | 'fabric' | 'accessory'
 export class MarketListing extends use(Reviewable, Model) {
   protected static table = 'market_listings'
   protected static factoryClass = MarketListingFactory
+
+  /** Relations a listing needs to render as a MarketProduct. */
+  static readonly productRelations = [
+    'user',
+    'user.sellerProfile',
+    'listable',
+    'listable.fashionId',
+  ]
 
   declare id: string
   declare userId: string
@@ -47,6 +55,14 @@ export class MarketListing extends use(Reviewable, Model) {
 
   protected static boot() {
     callTraitMethods(MarketListing, 'boot')
+  }
+
+  /** Listings stocked by the seller profile with the given id. */
+  scopeSoldBy(query: QueryBuilder<this>, sellerProfileId: string) {
+    return query.whereRaw(
+      '"user_id" in (select "user_id" from "seller_profiles" where "id"::text = ?)',
+      [sellerProfileId],
+    )
   }
 
   user() {
