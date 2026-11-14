@@ -89,6 +89,17 @@ export class User extends use(HasFashionId, Model) {
     seller: 'sellerProfile',
   }
 
+  /** Create an account together with the profile for its role. */
+  static async register(attributes: Partial<User>): Promise<User> {
+    return this.transaction(async () => {
+      const user = await new User().fill(attributes).save()
+
+      await user.profile().with('user').make().save()
+
+      return user
+    })
+  }
+
   /** The profile for the user's currently active `role`. */
   profile(): HasOneRelation<this, TailorProfile | ClientProfile | SellerProfile> {
     const relation = User.PROFILE_RELATIONS[this.role] ?? 'clientProfile'

@@ -4,6 +4,7 @@ import { BaseController } from '@controllers/BaseController'
 import EmptyResource from 'src/app/http/resources/EmptyResource'
 import { HttpContext } from 'clear-router/types/express'
 import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
+import { SignIn } from 'src/app/support/auth/SignIn'
 import { TwoFactor } from '@arkstack/auth'
 import TwoFactorDeliveryResource from 'src/app/http/resources/TwoFactorDeliveryResource'
 import { User } from 'src/app/models/User'
@@ -71,62 +72,13 @@ export default class AuthenticatedUserController extends BaseController {
     })
 
     const user = await auth.attempt(data.email, data.password)
+    const signIn = new SignIn(user)
 
-    if (user.suspendedAt) {
-      throw ValidationException.withMessages({ email: ['This account has been suspended.'] })
-    }
-    await user.loadProfile()
-    const twoFactorEnabledAt = await TwoFactor.getEnabledAt(user.id!)
-    const twoFactorMethod = (await TwoFactor.getMethod(user.id!)) ?? 'authenticator'
+    if (!data.biometric_token) return signIn.respond()
 
-    if (twoFactorEnabledAt && !data.biometric_token) {
-      if (twoFactorMethod === 'sms') {
-        if (!user.phone || !user.phoneVerifiedAt) {
-          throw ValidationException.withMessages({
-            email: ['SMS-based two-factor authentication requires a verified phone number.'],
-          })
-        }
+    signIn.assertActive()
 
-        await TwoFactor.issueSmsCode(user, 'login')
-      }
-
-      const twoFactorToken = await auth.createTemporaryToken(user, 'two-factor-login')
-
-      return new AuthUserDataResource(user)
-        .additional({
-          status: 'success',
-          message:
-            twoFactorMethod === 'sms'
-              ? 'Enter the SMS code sent to your phone to continue'
-              : 'Enter the code from your authenticator app to continue',
-          code: 202,
-          requiresTwoFactor: true,
-          twoFactorToken,
-          twoFactorMethod,
-          twoFactorDestination:
-            twoFactorMethod === 'sms' ? TwoFactor.maskPhone(user.phone) : user.email,
-          role: user.role,
-        })
-        .response()
-        .setStatusCode(202)
-    }
-
-    let pat: PersonalAccessToken
-
-    if (!data.biometric_token) {
-      pat = (await auth.create(user)) as never
-
-      await UserNotificationCenter.create(user, {
-        type: 'security',
-        title: 'New sign-in detected',
-        description: `You signed in on ${pat.name}.`,
-        actionText: 'Review sessions',
-        actionLink: '/settings/security',
-        // sendPush: false,
-      })
-    } else {
-      pat = { token: data.biometric_token } as PersonalAccessToken
-    }
+    const pat = { token: data.biometric_token } as PersonalAccessToken
 
     const authUser: User = pat.getAttribute('user') as never
 
