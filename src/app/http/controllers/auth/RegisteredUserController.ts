@@ -34,22 +34,14 @@ export default class RegisteredUserController extends BaseController {
     const lastName = data.lastname ?? (data.name ? data.name.split(' ').slice(1).join(' ') : '')
 
     const password = await Hash.make(data.password)
-    const user = await User.transaction(async () => {
-      const user = await new User()
-        .fill({
-          firstName,
-          lastName,
-          email: data.email,
-          phone: data.phone,
-          // Self-registration is a client unless the person signs up as a tailor.
-          role: data.role ?? 'client',
-          password,
-        })
-        .save()
-
-      await user.profile().with('user').make().save()
-
-      return user
+    const user = await User.register({
+      firstName,
+      lastName,
+      email: data.email,
+      phone: data.phone,
+      // Self-registration is a client unless the person signs up as a tailor.
+      role: data.role ?? 'client',
+      password,
     })
 
     // Verification email: the OTP is persisted here, then delivery is queued
