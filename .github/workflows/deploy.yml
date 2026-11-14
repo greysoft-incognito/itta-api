@@ -57,9 +57,13 @@ jobs:
 
             echo "── Update code ($DEPLOY_BRANCH)"
             git fetch --prune origin "$DEPLOY_BRANCH"
-            # The server checkout is deploy-only: match origin/<branch> exactly.
-            # Untracked files (.env, uploads) are left alone.
-            git checkout -B "$DEPLOY_BRANCH" "origin/$DEPLOY_BRANCH"
+            # The server checkout is deploy-only: match origin/<branch> exactly,
+            # discarding any local edits/deletions to tracked files (e.g. a
+            # package.json or pnpm-lock.yaml touched by a manual install).
+            # Untracked and ignored files (.env, uploads, storage) are left alone —
+            # deliberately no `git clean`.
+            git checkout -f -B "$DEPLOY_BRANCH" "origin/$DEPLOY_BRANCH"
+            git reset --hard "origin/$DEPLOY_BRANCH"
             git log --oneline -1
 
             echo "── Install and build"
