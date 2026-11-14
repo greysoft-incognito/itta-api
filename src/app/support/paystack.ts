@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import Paystack from 'paystack-sdk'
-import { RequestException } from '@arkstack/common'
+import PaystackModule from 'paystack-sdk'
+import { RequestException, interopDefault } from '@arkstack/common'
 
 /**
  * Paystack gateway, backed by the `paystack-sdk` package. Amounts cross the wire
@@ -20,7 +20,15 @@ function secretKey(): string {
   return key
 }
 
-let cached: { key: string; client: Paystack } | null = null
+/**
+ * `paystack-sdk` is CommonJS with `exports.default = Paystack`. Under native
+ * Node ESM (the production build) a default import yields the whole
+ * `module.exports` object, so the class sits on `.default` ("Paystack is not a
+ * constructor"); tsx/vitest unwrap it for us. `interopDefault` accepts both.
+ */
+const Paystack = interopDefault(PaystackModule)
+
+let cached: { key: string; client: PaystackModule } | null = null
 
 /**
  * Test seam: a stand-in Paystack client injected on this global is used instead
@@ -30,10 +38,10 @@ let cached: { key: string; client: Paystack } | null = null
  */
 const CLIENT_OVERRIDE = Symbol.for('itta.test.paystackClient')
 
-function client(): Paystack {
+function client(): PaystackModule {
   const override = (globalThis as Record<symbol, unknown>)[CLIENT_OVERRIDE]
 
-  if (override) return override as Paystack
+  if (override) return override as PaystackModule
 
   const key = secretKey()
 
