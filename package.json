@@ -46,6 +46,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "ioredis": "^5.11.1",
+    "jose": "^6.2.12",
     "kanun": "^1.2.1",
     "kysely": "^0.28.17",
     "nodemailer-sendpulse-transport": "^0.1.0",

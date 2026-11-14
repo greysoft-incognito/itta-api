@@ -4,6 +4,7 @@ import { auth } from 'src/app/http/middlewares/auth'
 import AuthenticatedUserController from '@controllers/auth/AuthenticatedUserController'
 import NewPasswordController from '@controllers/auth/NewPasswordController'
 import RegisteredUserController from '@controllers/auth/RegisteredUserController'
+import SocialAuthController from '@controllers/auth/SocialAuthController'
 import { Router } from '@arkstack/driver-express'
 import VerificationController from '@controllers/auth/VerificationController'
 
@@ -13,6 +14,7 @@ Router.group('/auth', () => {
   Router.post('/register', [RegisteredUserController, 'create'], [limiter(5, 60)])
 
   Router.post('/login', [AuthenticatedUserController, 'create'], [limiter(10, 60)])
+  Router.post('/social/:provider', [SocialAuthController, 'create'], [limiter(10, 60)])
   Router.post('/login/2fa', [AuthenticatedUserController, 'store'])
   Router.post(
     '/login/2fa/resend',
