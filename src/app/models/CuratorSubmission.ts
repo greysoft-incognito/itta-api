@@ -11,6 +11,8 @@ export type CuratorSubmissionStatus = 'pending' | 'approved' | 'rejected'
  * A design a curator queues for moderation: title, ordered image URLs, category,
  * designer attribution, audience tag. Created `pending`; an admin moderates it
  * (approval → public Design is a separate surface). Owned by `curatorUserId`.
+ * Pending and rejected submissions stay in the curator's hands; editing a
+ * rejected one resubmits it.
  */
 export class CuratorSubmission extends Model {
   protected static table = 'curator_submissions'
@@ -43,6 +45,18 @@ export class CuratorSubmission extends Model {
 
   protected override casts: CastMap = {
     images: 'json',
+  }
+
+  /** Whether the curator may still edit or withdraw this submission. */
+  isRevisable(): boolean {
+    return this.getAttribute('status') !== 'approved'
+  }
+
+  /** Return a rejected submission to the moderation queue with a clean review. */
+  resubmit(): this {
+    if (this.getAttribute('status') !== 'rejected') return this
+
+    return this.fill({ status: 'pending', reviewedAt: null, rejectionReason: null })
   }
 
   curator() {
