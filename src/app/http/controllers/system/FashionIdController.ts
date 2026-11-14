@@ -78,7 +78,7 @@ export default class FashionIdController extends BaseController {
         resourceType === 'ready_made'
           ? await ReadyMadeProduct.query().with('fashionId').find(reservation.resourceId)
           : await Accessory.query().with('fashionId').find(reservation.resourceId)
-      const listing = await detail?.listing().with('user').first()
+      const listing = await detail?.listing().with(['user', 'user.sellerProfile']).first()
 
       if (detail && listing) {
         listing.setLoadedRelation('listable', detail)

@@ -24,6 +24,7 @@ export default class MarketProductResource extends Resource {
   data() {
     const kind = this.kind
     const seller = this.resource.getAttribute?.('user')
+    const sellerProfile = seller?.getAttribute?.('sellerProfile')
     const price = kind === 'fabric' ? this.attr('pricePerUnit') : this.attr('price')
     const variants = kind === 'fabric' ? this.attr('colorVariants') : this.attr('variants')
 
@@ -42,6 +43,9 @@ export default class MarketProductResource extends Resource {
       imageUrl: this.attr('imageUrl') ?? null,
       images: this.attr('images') ?? [],
       variants: variants ?? [],
+      // Seller-profile id, the key `/sellers/:id` and `/marketplace?sellerId=` expect.
+      sellerId: sellerProfile?.getAttribute?.('id') ?? null,
+      sellerUsername: sellerProfile?.getAttribute?.('username') ?? null,
       sellerName: seller?.getAttribute?.('name') ?? seller?.name ?? null,
       sellerLocation: this.attr('sellerLocation') ?? null,
       // Rating, review and sold counts are owned by the listing (reviews

@@ -37,11 +37,12 @@ export default class MarketplaceController extends BaseController {
     const sort = SORTS[String(this.query.sort ?? 'newest')] ?? SORTS.newest
 
     const query = MarketListing.query()
-      .with(['user', 'listable', 'listable.fashionId'])
+      .with(MarketListing.productRelations)
       .whereRaw('taken_down_at IS NULL')
       .when(this.query.kind && this.query.kind !== 'all', (q) =>
         q.where({ kind: String(this.query.kind) }),
       )
+      .when(this.query.sellerId, (q) => q.scope('soldBy', String(this.query.sellerId)))
       .when(this.query.category && this.query.category !== 'all', (q) =>
         q.where({ category: String(this.query.category) }),
       )
@@ -129,7 +130,7 @@ export default class MarketplaceController extends BaseController {
       : `(case when "kind" = '${kind}' then 0 else 1 end)`
 
     const listings = await MarketListing.query()
-      .with(['user', 'listable', 'listable.fashionId'])
+      .with(MarketListing.productRelations)
       .whereNot({ id: marketListing.id })
       .addSelect(`${engagementScore('market_listings', 'MarketListing')} as "engagement"`)
       .addSelect(`${affinity} as "affinity"`)
@@ -147,7 +148,7 @@ export default class MarketplaceController extends BaseController {
   @Bind()
   async show(marketListing: MarketListing) {
     if (marketListing.takenDownAt) throw new RequestException('Market product not found', 404)
-    await marketListing.load(['user', 'listable', 'listable.fashionId'])
+    await marketListing.load(MarketListing.productRelations)
 
     if (new MarketProductResource(marketListing).data().name == null) {
       throw new RequestException('Market product not found', 404)

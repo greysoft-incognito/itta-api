@@ -38,7 +38,7 @@ export default class MarketListingController extends BaseController {
 
     const paginator = await MarketListing.query()
       .where({ userId })
-      .with(['user', 'listable', 'listable.fashionId'])
+      .with(MarketListing.productRelations)
       .orderBy({ createdAt: 'desc', id: 'asc' })
       .paginate(perPage(this.query))
 
@@ -53,7 +53,7 @@ export default class MarketListingController extends BaseController {
   @Bind()
   async show(marketListing: MarketListing) {
     assertOwner(marketListing.userId, this.ctx.req.user!.id)
-    await marketListing.load(['user', 'listable', 'listable.fashionId'])
+    await marketListing.load(MarketListing.productRelations)
 
     return new MarketProductResource(marketListing).additional({
       status: 'success',
@@ -118,7 +118,7 @@ export default class MarketListingController extends BaseController {
         .save()
     })
 
-    await listing.load(['user', 'listable', 'listable.fashionId'])
+    await listing.load(MarketListing.productRelations)
 
     return new MarketProductResource(listing)
       .additional({
@@ -171,7 +171,7 @@ export default class MarketListingController extends BaseController {
     })
 
     const fresh = await MarketListing.query()
-      .with(['user', 'listable', 'listable.fashionId'])
+      .with(MarketListing.productRelations)
       .findOrFail(marketListing.id)
 
     return new MarketProductResource(fresh)
