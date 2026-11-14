@@ -58,6 +58,7 @@ Router.middleware([auth], () => {
   Router.get('/orders/:job/measurements', [MeasurementReleaseController, 'forOrder'])
   Router.get('/orders/:job/dispute', [DisputeController, 'forOrder'])
   Router.post('/orders/:job/dispute', [DisputeController, 'open'])
+  Router.get('/disputes/:dispute', [DisputeController, 'show'])
   Router.post('/disputes/:dispute/messages', [DisputeController, 'postMessage'])
   Router.get('/orders/:job', [OrderController, 'show'])
 })

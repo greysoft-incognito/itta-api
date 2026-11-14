@@ -121,6 +121,20 @@ describe('Disputes + cancellation HTTP', () => {
     const view = await apiRequest(app).get(`/api/orders/${job.id}/dispute`).auth(tailor.token)
 
     expect(view.body.data.id).toBe(disputeId)
+
+    // the same thread loads by dispute id for its parties and admins only
+    const byId = await apiRequest(app).get(`/api/disputes/${disputeId}`).auth(client.token)
+
+    expect(byId.status, byId.text).toBe(200)
+    expect(byId.body.data).toMatchObject({ id: disputeId, orderId: job.id, rentalId: null })
+    expect(byId.body.data.messages).toHaveLength(2)
+    expect((await apiRequest(app).get(`/api/disputes/${disputeId}`).auth(admin.token)).status).toBe(
+      200,
+    )
+    expect(
+      (await apiRequest(app).get(`/api/disputes/${disputeId}`).auth(outsider.token)).status,
+    ).toBe(403)
+
     const nonAdmin = await apiRequest(app)
       .post(`/api/disputes/${disputeId}/resolve`)
       .auth(client.token)

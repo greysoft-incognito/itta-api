@@ -8,6 +8,7 @@ import DisputeResource from 'src/app/http/resources/DisputeResource'
 import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
 import { User } from '@app/models/User'
+import { can } from 'src/app/support/permissions'
 import { recordAdminAction } from 'src/app/support/admin-audit'
 
 const CATEGORIES = [
@@ -24,8 +25,8 @@ const CLOSED_STATUSES = ['resolved-refund', 'resolved-no-action', 'closed']
 /**
  * DisputeController
  *
- * The dispute thread on an order: a participant opens it (moving the order to
- * `disputed`), participants post messages, and an admin resolves it.
+ * Dispute threads on orders and rentals: a participant opens one (moving the
+ * order to `disputed`), participants post messages, and an admin resolves it.
  */
 export default class DisputeController extends BaseController {
   /** The dispute on an order, if any (participants only). */
@@ -37,6 +38,17 @@ export default class DisputeController extends BaseController {
     const dispute = await Dispute.query().where({ orderId: order.id }).first()
 
     if (!dispute) return { status: 'success', message: 'OK', code: 200, data: null }
+
+    return this.respond(dispute)
+  }
+
+  /** A dispute by its own id (its two parties, or an admin who resolves disputes). */
+  async show() {
+    const dispute = await this.resolveDispute()
+    const party = await this.partyFor(dispute)
+
+    if (!party && !(await can(this.ctx.req.user!, 'disputes.resolve')))
+      throw new RequestException('You are not a party to this dispute', 403)
 
     return this.respond(dispute)
   }
@@ -57,35 +69,23 @@ export default class DisputeController extends BaseController {
     })
     const user = await User.query().find(this.userId())
 
-    let messageId = ''
-    const dispute = await Dispute.transaction(async () => {
-      const created = await new Dispute()
-        .fill({
-          orderId: order.id,
-          openedBy: role,
-          openedById: this.userId(),
-          category: data.category,
-          status: 'open',
-        })
-        .save()
-      const message = await new DisputeMessage()
-        .fill({
-          disputeId: created.id,
-          party: role,
-          authorId: this.userId(),
-          authorName: String(user?.getAttribute('name') ?? ''),
-          body: data.body,
-        })
-        .save()
+    const { dispute, message } = await Dispute.transaction(async () => {
+      const opened = await Dispute.open({
+        orderId: order.id,
+        openedBy: role,
+        openedById: this.userId(),
+        authorName: String(user?.getAttribute('name') ?? ''),
+        category: data.category,
+        body: data.body,
+      })
 
-      messageId = message.id
       await order.fill({ status: 'disputed' }).save()
 
-      return created
+      return opened
     })
 
     // `photos` are uploaded-media ids, attached to the opening message.
-    await this.attachPhotos(messageId, data.photos)
+    await this.attachPhotos(message.id, data.photos)
 
     return this.respond(dispute, 'Dispute opened', 201)
   }
@@ -93,8 +93,9 @@ export default class DisputeController extends BaseController {
   /** Post a message to an open dispute (participant). */
   async postMessage() {
     const dispute = await this.resolveDispute()
-    const order = await Job.query().findOrFail(dispute.orderId)
-    const role = await this.assertParticipant(order)
+    const role = await this.partyFor(dispute)
+
+    if (!role) throw new RequestException('You are not a party to this dispute', 403)
 
     if (CLOSED_STATUSES.includes(dispute.status))
       throw new RequestException('This dispute is closed', 422)
@@ -180,8 +181,25 @@ export default class DisputeController extends BaseController {
     return Dispute.query().findOrFail(String(this.params.dispute))
   }
 
+  /** The user's side of a dispute, through its order or its rental. */
+  private async partyFor(dispute: Dispute): Promise<'client' | 'provider' | null> {
+    if (dispute.rentalId) return dispute.rentalPartyFor(this.userId())
+
+    if (!dispute.orderId) return null
+
+    return this.orderPartyFor(await Job.query().findOrFail(dispute.orderId))
+  }
+
   /** Returns the user's participant role on the order, or throws 403. */
   private async assertParticipant(order: Job): Promise<'client' | 'provider'> {
+    const role = await this.orderPartyFor(order)
+
+    if (!role) throw new RequestException('You are not a participant in this order', 403)
+
+    return role
+  }
+
+  private async orderPartyFor(order: Job): Promise<'client' | 'provider' | null> {
     const userId = this.userId()
     const clientProfile = await ClientProfile.query().where({ userId }).first()
 
@@ -191,7 +209,7 @@ export default class DisputeController extends BaseController {
 
     if (tailorProfile && order.providerId === tailorProfile.id) return 'provider'
 
-    throw new RequestException('You are not a participant in this order', 403)
+    return null
   }
 
   /** Attach uploaded-media ids (photos) to a dispute message. */

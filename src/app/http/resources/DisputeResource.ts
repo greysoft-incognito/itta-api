@@ -25,7 +25,8 @@ function messageData(message: unknown) {
 /**
  * DisputeResource
  *
- * Mirrors the frontend `Dispute` contract, including its message thread.
+ * Mirrors the frontend `Dispute` contract, including its message thread. A
+ * dispute carries `orderId` or `rentalId`, whichever it was opened on.
  */
 export default class DisputeResource extends Resource {
   data() {
@@ -33,7 +34,8 @@ export default class DisputeResource extends Resource {
 
     return {
       id: this.id,
-      orderId: this.orderId,
+      orderId: this.orderId ?? null,
+      rentalId: this.rentalId ?? null,
       openedBy: this.openedBy,
       openedById: this.openedById,
       category: this.category,

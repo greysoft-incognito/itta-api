@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { RequestException, config } from '@arkstack/common'
+import { Dispute } from '@app/models/Dispute'
 import { Rental, RentalDamageClaim, RentalItemSnapshot, RentalStatus } from '@app/models/Rental'
 import { RentalItem } from '@app/models/RentalItem'
 import { getSetting, setSetting } from './settings'
@@ -201,17 +202,30 @@ export async function acceptDamageClaim(rental: Rental): Promise<Rental> {
     .save()
 }
 
-/** Renter disputes the claim — escalates and stamps a dispute reference. */
-export async function openDamageDispute(rental: Rental, reason: string): Promise<Rental> {
-  const disputeId = `rdsp-${rental.id}`
-
-  return rental
-    .fill({
-      status: 'disputed',
-      disputeId,
-      damageDispute: { reason, openedAt: new Date().toISOString() },
+/** Renter disputes the claim — escalates it to an admin-mediated dispute thread. */
+export async function openDamageDispute(
+  rental: Rental,
+  reason: string,
+  renterName: string,
+): Promise<Rental> {
+  return Rental.transaction(async () => {
+    const { dispute } = await Dispute.open({
+      rentalId: rental.id,
+      openedBy: 'client',
+      openedById: rental.clientId,
+      authorName: renterName,
+      category: 'damaged-or-defective',
+      body: reason,
     })
-    .save()
+
+    return rental
+      .fill({
+        status: 'disputed',
+        disputeId: dispute.id,
+        damageDispute: { reason, openedAt: new Date().toISOString() },
+      })
+      .save()
+  })
 }
 
 // ─── Rental terms ────────────────────────────────────────────────────────────

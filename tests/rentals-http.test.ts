@@ -202,6 +202,35 @@ describe('Rentals HTTP', () => {
     expect(dispute.body.data).toMatchObject({ status: 'disputed' })
     expect(dispute.body.data.disputeId).toBeTruthy()
 
+    // The dispute is a real thread both sides of the rental can read and reply to.
+    const disputeId = dispute.body.data.disputeId
+    const thread = await apiRequest(app).get(`/api/disputes/${disputeId}`).auth(c.token)
+
+    expect(thread.status, thread.text).toBe(200)
+    expect(thread.body.data).toMatchObject({
+      id: disputeId,
+      orderId: null,
+      rentalId,
+      openedBy: 'client',
+      category: 'damaged-or-defective',
+      status: 'open',
+    })
+    expect(thread.body.data.messages[0].body).toBe('The hem was already loose at pickup.')
+
+    const reply = await apiRequest(app)
+      .post(`/api/disputes/${disputeId}/messages`)
+      .auth(s.token)
+      .send({ body: 'The hem was intact when it left us.' })
+
+    expect(reply.status, reply.text).toBe(201)
+    expect(reply.body.data.messages[1].party).toBe('provider')
+
+    const outsider = await client()
+
+    expect(
+      (await apiRequest(app).get(`/api/disputes/${disputeId}`).auth(outsider.token)).status,
+    ).toBe(403)
+
     // Seller dashboard sees the booking.
     const sellerBookings = await apiRequest(app).get('/api/me/seller/rental-bookings').auth(s.token)
 
