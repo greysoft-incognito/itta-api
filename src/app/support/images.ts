@@ -66,10 +66,20 @@ const DEFAULT_MAX_WIDTH = 1920
 const START_QUALITY = 80
 const MIN_QUALITY = 65
 
+/** Encoder effort: 4 is several times faster than the maximum 6 for a near-identical size. */
+const WEBP_EFFORT = 4
+
+/**
+ * A first pass this far over the budget can't fit by stepping quality down, so
+ * it goes straight to {@link MIN_QUALITY}.
+ */
+const FAR_OVER_RATIO = 1.5
+
 /**
  * Convert an image to WebP for storage: honour EXIF rotation and cap the width,
  * then fit `maxBytes` by lowering quality to {@link MIN_QUALITY} and, past that,
- * shrinking the width (keeping quality, so it stays clean). Animated GIF/WebP
+ * shrinking the width (keeping quality, so it stays clean). Still images are
+ * decoded once and every attempt re-encodes those pixels. Animated GIF/WebP
  * stay animated. Refuses a file that isn't a supported image.
  */
 export async function optimizeImage(
@@ -80,16 +90,27 @@ export async function optimizeImage(
 
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES
   const metadata = await sharp(input, { animated: true }).metadata()
+  const animated = (metadata.pages ?? 1) > 1
   let width = Math.min(metadata.width ?? DEFAULT_MAX_WIDTH, options.maxWidth ?? DEFAULT_MAX_WIDTH)
-  const render = (quality: number) =>
-    sharp(input, { animated: true })
-      .rotate()
-      .resize({ width, withoutEnlargement: true })
-      .webp({ quality, effort: 6, smartSubsample: true })
+  const source = animated ? null : await decodeOnce(input, width)
+
+  const render = (quality: number) => {
+    const pipeline = source
+      ? sharp(source.data, { raw: source.raw }).resize({ width, withoutEnlargement: true })
+      : sharp(input, { animated: true }).rotate().resize({ width, withoutEnlargement: true })
+
+    return pipeline
+      .webp({ quality, effort: WEBP_EFFORT, smartSubsample: true })
       .toBuffer({ resolveWithObject: true })
+  }
 
   let quality = START_QUALITY
   let output = await render(quality)
+
+  if (output.data.length > maxBytes * FAR_OVER_RATIO) {
+    quality = MIN_QUALITY
+    output = await render(quality)
+  }
 
   // First trade a little quality, never below the floor...
   while (output.data.length > maxBytes && quality > MIN_QUALITY) {
@@ -118,6 +139,20 @@ export async function optimizeImage(
     width: output.info.width ?? null,
     // Animated images report the total strip height; a single frame's is `pageHeight`.
     height: output.info.pageHeight ?? output.info.height ?? null,
+  }
+}
+
+/** A still image rotated upright, capped at `width` and decoded to raw pixels. */
+async function decodeOnce(input: Buffer, width: number) {
+  const { data, info } = await sharp(input)
+    .rotate()
+    .resize({ width, withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  return {
+    data,
+    raw: { width: info.width, height: info.height, channels: info.channels },
   }
 }
 
