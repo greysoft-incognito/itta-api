@@ -61,12 +61,29 @@ export class Media extends Model {
   }
 
   /**
-   * A URL that loads this file right now. Buckets are private, so on a remote
-   * disk the key is signed fresh (falling back to the stored URL if signing
-   * fails). On a local disk files are served directly: the stored URL when it's
-   * absolute (uploads, demo avatars pointing elsewhere), else one built from the key.
+   * The URL clients are given for this file. On a remote disk it is our own
+   * permanent `/api/media/:id` link, which redirects to a freshly signed bucket URL
+   * on every load — so a URL held in client state never expires. Local disks
+   * serve the file directly.
    */
   async resolveUrl(): Promise<string> {
+    if (Storage.disk(this.disk).getDriverName() === 'local') {
+      return this.signedUrl()
+    }
+
+    const base = String(config('app.url')).replace(/\/+$/, '')
+
+    return `${base}/api/media/${this.id}`
+  }
+
+  /**
+   * A URL that loads this file right now — what `/api/media/:id` redirects to.
+   * Buckets are private, so on a remote disk the key is signed fresh (falling
+   * back to the stored URL if signing fails). On a local disk files are served
+   * directly: the stored URL when it's absolute (uploads, demo avatars pointing
+   * elsewhere), else one built from the key.
+   */
+  async signedUrl(): Promise<string> {
     const disk = Storage.disk(this.disk)
 
     if (disk.getDriverName() === 'local') {
