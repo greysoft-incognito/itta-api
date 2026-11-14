@@ -9,7 +9,6 @@ import CatalogResource from 'src/app/http/resources/CatalogResource'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import { HttpContext } from 'clear-router/types/express'
-import { Request } from '@arkstack/http'
 import { RequestException } from '@arkstack/common'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
@@ -164,16 +163,15 @@ export default class CatalogController extends BaseController {
   /**
    * Create a new catalog in the database
    *
-   * @param req
    */
   @Bind()
-  async create(req: Request<User>) {
+  async create() {
     const data = await this.validate({
       name: ['required', 'string'],
       visibility: ['nullable', 'in:public,premium'],
       previewSwatches: ['nullable', 'array'],
     })
-    const user = req.user!
+    const user = this.ctx.req.user as User
     const { previewSwatches, ...attrs } = data
 
     const catalog = await Catalog.transaction(async () => {
@@ -210,11 +208,10 @@ export default class CatalogController extends BaseController {
    * Update a specific catalog in the database
    *
    * @param catalog
-   * @param req
    */
   @Bind()
-  async update(catalog: Catalog, req: Request<User>) {
-    assertOwner(catalog.userId, req.user!.id)
+  async update(catalog: Catalog) {
+    assertOwner(catalog.userId, this.ctx.req.user!.id)
 
     const data = await this.validate({
       name: ['nullable', 'string'],
@@ -230,7 +227,7 @@ export default class CatalogController extends BaseController {
         attachableId: catalog.id,
         collection: 'previewSwatches',
         mediaIds: previewSwatches.map(String),
-        ownerId: req.user!.id,
+        ownerId: this.ctx.req.user!.id,
       })
     }
     await Design.withoutGlobalScopes(() => catalog.loadCount('designs'))
@@ -251,11 +248,10 @@ export default class CatalogController extends BaseController {
    * Delete a specific catalog from the database
    *
    * @param catalog
-   * @param req
    */
   @Bind()
-  async destroy(catalog: Catalog, req: Request<User>) {
-    assertOwner(catalog.userId, req.user!.id)
+  async destroy(catalog: Catalog) {
+    assertOwner(catalog.userId, this.ctx.req.user!.id)
 
     await catalog.delete()
 

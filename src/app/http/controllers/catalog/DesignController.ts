@@ -10,7 +10,6 @@ import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
 import { HttpContext } from 'clear-router/types/express'
-import { Request } from '@arkstack/http'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
@@ -192,10 +191,9 @@ export default class DesignController extends BaseController {
   /**
    * Create a new resource in the database
    *
-   * @param req
    */
   @Bind()
-  async create(req: Request<User>) {
+  async create() {
     const data = await this.validate({
       title: ['required', 'string'],
       price: ['required', 'integer', 'min:0', 'max:2147483647'],
@@ -214,7 +212,7 @@ export default class DesignController extends BaseController {
       description: ['nullable', 'string'],
       images: ['nullable', 'array'],
     })
-    const user = req.user!
+    const user = this.ctx.req.user as User
 
     // Live (unarchived) designs count against the tailor plan's listing cap.
     await assertWithinQuota(
@@ -260,11 +258,10 @@ export default class DesignController extends BaseController {
    * Update a specific resource in the database
    *
    * @param design
-   * @param req
    */
   @Bind()
-  async update(design: Design, req: Request<User>) {
-    assertOwner(design.userId, req.user!.id)
+  async update(design: Design) {
+    assertOwner(design.userId, this.ctx.req.user!.id)
 
     const data = await this.validate({
       title: ['nullable', 'string'],
@@ -289,7 +286,7 @@ export default class DesignController extends BaseController {
 
     this.reconcileGender(attrs)
 
-    await this.assertCatalogOwnership(data.catalogId, req.user!.id)
+    await this.assertCatalogOwnership(data.catalogId, this.ctx.req.user!.id)
 
     await design.fill(attrs).save()
     // Only reconcile attachments when `images` was supplied (partial updates skip it).
@@ -299,7 +296,7 @@ export default class DesignController extends BaseController {
         attachableId: design.id,
         collection: 'images',
         mediaIds: images.map(String),
-        ownerId: req.user!.id,
+        ownerId: this.ctx.req.user!.id,
       })
     }
     await design.load('fashionId')
@@ -321,8 +318,8 @@ export default class DesignController extends BaseController {
    * @param design  
    */
   @Bind()
-  async destroy(design: Design, req: Request<User>) {
-    assertOwner(design.userId, req.user!.id)
+  async destroy(design: Design) {
+    assertOwner(design.userId, this.ctx.req.user!.id)
 
     await design.delete()
 

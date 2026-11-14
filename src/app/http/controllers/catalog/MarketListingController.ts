@@ -5,9 +5,7 @@ import { MarketListing } from '@app/models/MarketListing'
 import MarketProductCollection from 'src/app/http/resources/MarketProductCollection'
 import MarketProductResource from 'src/app/http/resources/MarketProductResource'
 import { ReadyMadeProduct } from '@app/models/ReadyMadeProduct'
-import { Request } from '@arkstack/http'
 import { RequestException } from '@arkstack/common'
-import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
 
@@ -53,8 +51,8 @@ export default class MarketListingController extends BaseController {
 
   /** GET /me/seller/products/:marketListing — one of the seller's own listings. */
   @Bind()
-  async show(marketListing: MarketListing, req: Request<User>) {
-    assertOwner(marketListing.userId, req.user!.id)
+  async show(marketListing: MarketListing) {
+    assertOwner(marketListing.userId, this.ctx.req.user!.id)
     await marketListing.load(['user', 'listable', 'listable.fashionId'])
 
     return new MarketProductResource(marketListing).additional({
@@ -68,7 +66,7 @@ export default class MarketListingController extends BaseController {
    * Create a listing and its per-kind detail in one transaction.
    */
   @Bind()
-  async create(req: Request<User>) {
+  async create() {
     await this.assertKycTier(1, 'Verify your identity to list products.')
     const data = await this.validate({
       kind: ['required', 'in:ready-made,accessory'],
@@ -84,7 +82,7 @@ export default class MarketListingController extends BaseController {
       targetGender: ['nullable', 'in:female,male,unisex'],
     })
     const kind = KINDS[data.kind as keyof typeof KINDS]
-    const userId = req.user!.id
+    const userId = this.ctx.req.user!.id
 
     const listing = await MarketListing.transaction(async () => {
       const detail: Listable = new kind.model()
@@ -138,8 +136,8 @@ export default class MarketListingController extends BaseController {
    * @param marketListing
    */
   @Bind()
-  async update(marketListing: MarketListing, req: Request<User>) {
-    assertOwner(marketListing.userId, req.user!.id)
+  async update(marketListing: MarketListing) {
+    assertOwner(marketListing.userId, this.ctx.req.user!.id)
     this.assertManageable(marketListing)
     await this.assertKycTier(1, 'Verify your identity to list products.')
 
@@ -192,8 +190,8 @@ export default class MarketListingController extends BaseController {
    * @param marketListing
    */
   @Bind()
-  async destroy(marketListing: MarketListing, req: Request<User>) {
-    assertOwner(marketListing.userId, req.user!.id)
+  async destroy(marketListing: MarketListing) {
+    assertOwner(marketListing.userId, this.ctx.req.user!.id)
     this.assertManageable(marketListing)
 
     await marketListing.load('listable')
