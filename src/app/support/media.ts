@@ -3,6 +3,7 @@ import { MediaAttachment } from '@app/models/MediaAttachment'
 
 /** Uploads not attached to anything within this window are swept. */
 const PENDING_TTL_MS = 24 * 60 * 60 * 1000
+const SWEEP_BATCH_SIZE = 200
 
 /**
  * The storage key for a file `Storage.saveFile()` just wrote.
@@ -254,16 +255,18 @@ async function collectOrphans(mediaIds: string[]): Promise<void> {
   }
 }
 
-/** GC unattached uploads older than the TTL. Mirrors the order sweep. */
+/** GC unattached uploads older than the TTL, in bounded batches. Mirrors the order sweep. */
 export async function sweepMedia(now: number = Date.now()): Promise<{ sweptPending: number }> {
-  const stale = (
-    await Media.query()
-      .where({ status: 'pending' })
-      .whereRaw('"createdAt" < ?', [new Date(now - PENDING_TTL_MS)])
-      .get()
-  ).all()
+  let sweptPending = 0
 
-  for (const media of stale) await media.delete()
+  await Media.query()
+    .where({ status: 'pending' })
+    .whereRaw('"createdAt" < ?', [new Date(now - PENDING_TTL_MS)])
+    .chunkById(SWEEP_BATCH_SIZE, async (batch) => {
+      for (const media of batch.all()) await media.delete()
 
-  return { sweptPending: stale.length }
+      sweptPending += batch.all().length
+    })
+
+  return { sweptPending }
 }
