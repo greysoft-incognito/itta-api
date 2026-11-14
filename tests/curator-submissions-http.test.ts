@@ -162,4 +162,57 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
 
     expect(after.body.data.totalSubmissions).toBe(0)
   })
+
+  it('resubmits a rejected submission on edit and locks approved ones', async () => {
+    const admin = await makeUser('admin')
+    const c = await curator(admin.token)
+    const submit = (title: string) =>
+      apiRequest(app)
+        .post('/api/me/curator/submissions')
+        .auth(c.token)
+        .send({ title, images: ['https://cdn/x.webp'], category: 'agbada', designerName: 'D' })
+
+    const rejected = (await submit('Needs work')).body.data.id
+    const approved = (await submit('Accepted')).body.data.id
+
+    await CuratorSubmission.query()
+      .where({ id: rejected })
+      .update({
+        status: 'rejected',
+        reviewedAt: new Date().toISOString(),
+        rejectionReason: 'Blurry',
+      })
+    await CuratorSubmission.query().where({ id: approved }).update({ status: 'approved' })
+
+    const resubmitted = await apiRequest(app)
+      .patch(`/api/me/curator/submissions/${rejected}`)
+      .auth(c.token)
+      .send({ title: 'Sharper photos' })
+
+    expect(resubmitted.status, resubmitted.text).toBe(200)
+    expect(resubmitted.body.message).toBe('Submission resubmitted for review')
+    expect(resubmitted.body.data).toMatchObject({ status: 'pending', title: 'Sharper photos' })
+    expect(resubmitted.body.data.rejectionReason).toBeUndefined()
+    expect(resubmitted.body.data.reviewedAt).toBeUndefined()
+
+    const locked = await apiRequest(app)
+      .patch(`/api/me/curator/submissions/${approved}`)
+      .auth(c.token)
+      .send({ title: 'Too late' })
+
+    expect(locked.status).toBe(422)
+
+    await CuratorSubmission.query().where({ id: rejected }).update({ status: 'rejected' })
+    const removed = await apiRequest(app)
+      .delete(`/api/me/curator/submissions/${rejected}`)
+      .auth(c.token)
+
+    expect(removed.status, removed.text).toBe(200)
+
+    const keep = await apiRequest(app)
+      .delete(`/api/me/curator/submissions/${approved}`)
+      .auth(c.token)
+
+    expect(keep.status).toBe(422)
+  })
 })

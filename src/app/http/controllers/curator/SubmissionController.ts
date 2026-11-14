@@ -22,8 +22,8 @@ const EDITABLE = [
  *
  * A curator's design-submission queue (Phase 15). All scoped to the acting
  * curator (`curatorUserId`); curator-gated by {@link requireCurator}. Submissions
- * are created `pending`; editing/withdrawing is allowed only while pending
- * (admin moderation, not built here, owns approval).
+ * are created `pending`; editing/withdrawing is allowed until approved, and
+ * editing a rejected submission sends it back to `pending`.
  */
 export default class CuratorSubmissionController extends BaseController {
   /** GET /me/curator/stats — dashboard counters. */
@@ -99,12 +99,12 @@ export default class CuratorSubmissionController extends BaseController {
       .setStatusCode(201)
   }
 
-  /** PATCH /me/curator/submissions/:submission — edit a pending submission. */
+  /** PATCH /me/curator/submissions/:submission — edit, resubmitting a rejected one. */
   async update() {
     const submission = await this.find()
 
-    if (submission.getAttribute('status') !== 'pending') {
-      throw new RequestException('Only pending submissions can be edited', 422)
+    if (!submission.isRevisable()) {
+      throw new RequestException('Approved submissions can no longer be edited', 422)
     }
 
     const data = await this.validateSubmission(false)
@@ -116,21 +116,23 @@ export default class CuratorSubmissionController extends BaseController {
     if ('designerId' in this.body || 'designerName' in this.body) {
       patch.designerName = await this.resolveDesignerName(data, submission)
     }
-    await submission.fill(patch).save()
+    const resubmitted = submission.getAttribute('status') === 'rejected'
+
+    await submission.fill(patch).resubmit().save()
 
     return new CuratorSubmissionResource(submission).additional({
       status: 'success',
-      message: 'Submission updated',
+      message: resubmitted ? 'Submission resubmitted for review' : 'Submission updated',
       code: 200,
     })
   }
 
-  /** DELETE /me/curator/submissions/:submission — withdraw a pending submission. */
+  /** DELETE /me/curator/submissions/:submission — withdraw an unapproved submission. */
   async destroy() {
     const submission = await this.find()
 
-    if (submission.getAttribute('status') !== 'pending') {
-      throw new RequestException('Only pending submissions can be withdrawn', 422)
+    if (!submission.isRevisable()) {
+      throw new RequestException('Approved submissions can no longer be withdrawn', 422)
     }
     await submission.delete()
 
