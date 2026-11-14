@@ -9,6 +9,7 @@ import { Rental } from '@app/models/Rental'
 import RentalCollection from '../../resources/RentalCollection'
 import RentalResource from '../../resources/RentalResource'
 import { RequestException } from '@arkstack/common'
+import { User } from '@app/models/User'
 import { initRentalPayment } from '@app/support/rental-payments'
 
 /**
@@ -161,7 +162,12 @@ export default class RentalBookingController extends BaseController {
     if (rental.status !== 'damage_claimed')
       throw new RequestException('No open damage claim to dispute', 422)
 
-    const updated = await openDamageDispute(rental, String(data.reason))
+    const renter = await User.query().findOrFail(this.ctx.req.user!.id)
+    const updated = await openDamageDispute(
+      rental,
+      String(data.reason),
+      String(renter.getAttribute('name') ?? ''),
+    )
 
     return new RentalResource(updated).additional({
       status: 'success',
