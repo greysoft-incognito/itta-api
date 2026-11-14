@@ -20,6 +20,7 @@ import { Catalog } from './Catalog'
 import { Activity } from './Activity'
 import { DirectSewRequest } from './DirectSewRequest'
 import { Role } from './Role'
+import { SocialAccount } from './SocialAccount'
 import { UserPermission } from './UserPermission'
 
 export class User extends use(HasFashionId, Model) {
@@ -63,6 +64,10 @@ export class User extends use(HasFashionId, Model) {
   ]
 
   protected override appends = ['name', 'isCurator']
+
+  socialAccounts() {
+    return this.hasMany(SocialAccount, 'userId')
+  }
 
   personalAccessTokens() {
     return this.hasMany(PersonalAccessToken, 'userId')
