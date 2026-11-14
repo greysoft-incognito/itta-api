@@ -51,6 +51,17 @@ describe('Banks HTTP', () => {
     ])
   })
 
+  it('fails loudly (502) when Paystack returns no banks, instead of an empty list', async () => {
+    const stub = stubPaystack()
+
+    stub.misc.banks.mockResolvedValue({ status: true, message: 'Banks retrieved', data: [] })
+    const token = await authed()
+
+    const res = await apiRequest(app).get('/api/banks').auth(token)
+
+    expect(res.status, res.text).toBe(502)
+  })
+
   it('requires authentication', async () => {
     const res = await apiRequest(app).get('/api/banks')
 

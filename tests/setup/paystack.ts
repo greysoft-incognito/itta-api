@@ -67,7 +67,6 @@ export function stubPaystack(): PaystackStub {
           { name: 'Access Bank', code: '044' },
           { name: 'Zenith Bank', code: '057' },
         ],
-        meta: { next: null },
       }),
     },
   }

@@ -291,17 +291,26 @@ export interface BankInfo {
 let banksCache: { at: number; banks: BankInfo[] } | null = null
 const BANKS_TTL_MS = 24 * 60 * 60 * 1000
 
-/** Fetch one cursor page of Nigerian banks, reading `meta.next` for pagination. */
-async function fetchBankPage(next?: string): Promise<{ banks: BankInfo[]; next: string | null }> {
+/**
+ * The list of supported Nigerian banks (name + transfer code), proxied from
+ * Paystack's `/bank` endpoint. One request returns the full list (no cursor
+ * pagination needed). Cached in-memory for 24h (banks rarely change); the cache
+ * is bypassed under the test stub. Results are de-duped by code and sorted by
+ * name.
+ *
+ * An empty list is treated as a failed load (502) and never cached: Nigeria
+ * always has banks, so empty means Paystack hiccuped, and caching it would leave
+ * payout setup without banks for a day.
+ */
+export async function listBanks(): Promise<BankInfo[]> {
+  if (!hasOverride() && banksCache && Date.now() - banksCache.at < BANKS_TTL_MS) {
+    return banksCache.banks
+  }
+
   let response: unknown
 
   try {
-    response = await client().misc.banks({
-      country: 'nigeria',
-      use_cursor: true,
-      perPage: 100,
-      ...(next ? { next } : {}),
-    })
+    response = await client().misc.banks({ country: 'nigeria' })
   } catch (error) {
     const e = error as { response?: { data?: { message?: string } }; message?: string }
 
@@ -315,46 +324,22 @@ async function fetchBankPage(next?: string): Promise<{ banks: BankInfo[]; next: 
     status?: boolean
     message?: string
     data?: Array<{ name?: string; code?: string }>
-    meta?: { next?: string | null }
   } | null
 
   if (!env?.status || !Array.isArray(env.data)) {
     throw new RequestException(env?.message ?? 'Could not load banks', 502)
   }
 
+  const seen = new Set<string>()
   const banks = env.data
     .filter((b) => b.name && b.code)
     .map((b) => ({ name: String(b.name), code: String(b.code) }))
-
-  return { banks, next: env.meta?.next ?? null }
-}
-
-/**
- * The list of supported Nigerian banks (name + transfer code), proxied from
- * Paystack's `/bank` endpoint and paginated to completion. Cached in-memory for
- * 24h (banks rarely change); the cache is bypassed under the test stub. Results
- * are de-duped by code and sorted by name.
- */
-export async function listBanks(): Promise<BankInfo[]> {
-  if (!hasOverride() && banksCache && Date.now() - banksCache.at < BANKS_TTL_MS) {
-    return banksCache.banks
-  }
-
-  const all: BankInfo[] = []
-  let next: string | null = null
-  let pages = 0
-
-  do {
-    const page = await fetchBankPage(next ?? undefined)
-
-    all.push(...page.banks)
-    next = page.next
-  } while (next && ++pages < 20)
-
-  const seen = new Set<string>()
-  const banks = all
     .filter((b) => (seen.has(b.code) ? false : seen.add(b.code)))
     .sort((a, b) => a.name.localeCompare(b.name))
+
+  if (!banks.length) {
+    throw new RequestException('Could not load banks', 502)
+  }
 
   if (!hasOverride()) banksCache = { at: Date.now(), banks }
 
