@@ -15,6 +15,7 @@ const tag = randomUUID().slice(0, 8)
 const userIds: string[] = []
 const productIds: string[] = []
 let seller: SellerProfile
+let sellerToken = ''
 let buyerId = ''
 let buyerToken = ''
 
@@ -64,6 +65,7 @@ describe('Seller storefront links + follows HTTP (§8.ad)', () => {
     seller = await new SellerProfile()
       .fill({ userId: sellerUser.id, businessName: `Tola Store ${tag}`, categories: [] })
       .save()
+    sellerToken = (await auth.create(sellerUser)).token
 
     const buyer = await makeUser('client')
 
@@ -109,5 +111,41 @@ describe('Seller storefront links + follows HTTP (§8.ad)', () => {
     const show = await apiRequest(app).get(`/api/marketplace/${own.id}`)
 
     expect(show.body.data.sellerId).toBe(seller.id)
+  })
+
+  it('follows and unfollows a seller, reflected on the profile and following list', async () => {
+    const follow = await apiRequest(app).post(`/api/sellers/${seller.id}/follow`).auth(buyerToken)
+
+    expect([200, 201], follow.text).toContain(follow.status)
+    expect(follow.body.data).toEqual({ following: true, followerCount: 1 })
+
+    const again = await apiRequest(app).post(`/api/sellers/${seller.id}/follow`).auth(buyerToken)
+
+    expect(again.body.data.followerCount).toBe(1)
+
+    const profile = await apiRequest(app).get(`/api/sellers/${seller.id}`).auth(buyerToken)
+
+    expect(profile.body.data).toMatchObject({ following: true, followerCount: 1 })
+
+    const following = await apiRequest(app).get('/api/me/following?type=sellers').auth(buyerToken)
+
+    expect(following.status, following.text).toBe(200)
+    expect(following.body.data.map((s: { id: string }) => s.id)).toEqual([seller.id])
+
+    const self = await apiRequest(app).post(`/api/sellers/${seller.id}/follow`).auth(sellerToken)
+
+    expect(self.status).toBe(422)
+
+    const unfollow = await apiRequest(app)
+      .delete(`/api/sellers/${seller.id}/follow`)
+      .auth(buyerToken)
+
+    expect(unfollow.body.data).toEqual({ following: false, followerCount: 0 })
+
+    const missing = await apiRequest(app)
+      .post(`/api/sellers/${randomUUID()}/follow`)
+      .auth(buyerToken)
+
+    expect(missing.status).toBe(404)
   })
 })
