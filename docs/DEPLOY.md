@@ -40,6 +40,9 @@ Each provider issues the ids the API checks tokens against. Create them once.
 
    Apple only accepts HTTPS domains, so `localhost` can't be registered. Test web
    sign-in locally through an HTTPS tunnel whose domain is on the list.
+   Cloudflare Pages previews get a new `*.pages.dev` domain per deploy, so Apple
+   sign-in only works on a preview whose branch domain
+   (`https://<branch>.itta-b0d.pages.dev`) has been registered.
 
 3. Apple sign-in isn't offered in the Android app: its pages are served from
    `https://localhost`, which Apple won't accept as a Return URL. App Store rules
