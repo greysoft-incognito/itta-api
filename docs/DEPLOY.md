@@ -23,11 +23,28 @@ Each provider issues the ids the API checks tokens against. Create them once.
 
 ### Apple (Apple Developer → Certificates, Identifiers & Profiles)
 
-1. Enable **Sign in with Apple** on the app's App ID (the iOS bundle id).
-2. For web and Android, create a **Services ID** with Sign in with Apple enabled,
-   and register the web domain and the return URL the app uses
-   (`VITE_APPLE_REDIRECT_URL` on the frontend).
-3. `APPLE_CLIENT_IDS` lists the bundle id and the Services ID.
+1. Enable **Sign in with Apple** on the app's App ID (the iOS bundle id). Native
+   iOS sign-in uses this alone; it has no redirect URL.
+2. For the web app, create a **Services ID** with Sign in with Apple enabled.
+   Under its configuration, add every domain the web app is served from and, for
+   each one, the Return URL `https://<domain>/auth/login`. The app derives this
+   URL from the page it is running on, so there is nothing to set in its env,
+   but Apple rejects any origin that isn't registered. For example:
+
+   | Origin                         | Return URL                                |
+   | ------------------------------ | ----------------------------------------- |
+   | `https://itta.ng`              | `https://itta.ng/auth/login`              |
+   | `https://app.itta.ng`          | `https://app.itta.ng/auth/login`          |
+   | `https://itta.greysoft.com.ng` | `https://itta.greysoft.com.ng/auth/login` |
+   | `https://itta-ng.netlify.app`  | `https://itta-ng.netlify.app/auth/login`  |
+
+   Apple only accepts HTTPS domains, so `localhost` can't be registered. Test web
+   sign-in locally through an HTTPS tunnel whose domain is on the list.
+
+3. Apple sign-in isn't offered in the Android app: its pages are served from
+   `https://localhost`, which Apple won't accept as a Return URL. App Store rules
+   only require Apple next to other providers on iOS.
+4. `APPLE_CLIENT_IDS` lists the bundle id and the Services ID.
 
 ### Facebook (Meta for Developers)
 
@@ -86,7 +103,8 @@ Then sign in from a real device with each provider and confirm a row lands in
 
 The app shows a provider's button only when its ids are set in the build env
 (`VITE_GOOGLE_WEB_CLIENT_ID`, `VITE_GOOGLE_IOS_CLIENT_ID`,
-`VITE_FACEBOOK_APP_ID`, `VITE_FACEBOOK_CLIENT_TOKEN`, `VITE_APPLE_CLIENT_ID`,
-`VITE_APPLE_REDIRECT_URL`). They must be the same ids listed above, or the API
+`VITE_FACEBOOK_APP_ID`, `VITE_FACEBOOK_CLIENT_TOKEN`, `VITE_APPLE_CLIENT_ID`).
+`VITE_APPLE_CLIENT_ID` is the Services ID on web builds and the bundle id on iOS
+builds. They must be the same ids listed above, or the API
 rejects the tokens with 401. The native iOS and Android setup is listed in the
 itta pull request that added the buttons.
