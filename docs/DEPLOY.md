@@ -23,31 +23,54 @@ Each provider issues the ids the API checks tokens against. Create them once.
 
 ### Apple (Apple Developer → Certificates, Identifiers & Profiles)
 
-1. Enable **Sign in with Apple** on the app's App ID (the iOS bundle id). Native
-   iOS sign-in uses this alone; it has no redirect URL.
-2. For the web app, create a **Services ID** with Sign in with Apple enabled.
-   Under its configuration, add every domain the web app is served from and, for
-   each one, the Return URL `https://<domain>/auth/login`. The app derives this
-   URL from the page it is running on, so there is nothing to set in its env,
-   but Apple rejects any origin that isn't registered. For example:
+1. **App ID (iOS).** Under **Identifiers**, open the App ID for the iOS bundle id
+   and enable **Sign in with Apple**. Native iOS sign-in needs nothing else and
+   uses no return URL.
+2. **Services ID (web).** Under **Identifiers**, create a **Services ID** and
+   enable **Sign in with Apple** on it. Its identifier is the web app's
+   `VITE_APPLE_CLIENT_ID`.
+3. **Return URLs (web).** Register them as described in the next section.
+4. **API env.** `APPLE_CLIENT_IDS` lists the iOS bundle id and the Services ID.
 
-   | Origin                         | Return URL                                |
-   | ------------------------------ | ----------------------------------------- |
-   | `https://itta.ng`              | `https://itta.ng/auth/login`              |
-   | `https://app.itta.ng`          | `https://app.itta.ng/auth/login`          |
-   | `https://itta.greysoft.com.ng` | `https://itta.greysoft.com.ng/auth/login` |
-   | `https://itta-ng.netlify.app`  | `https://itta-ng.netlify.app/auth/login`  |
+#### Apple return URLs (web only)
 
-   Apple only accepts HTTPS domains, so `localhost` can't be registered. Test web
-   sign-in locally through an HTTPS tunnel whose domain is on the list.
-   Cloudflare Pages previews get a new `*.pages.dev` domain per deploy, so Apple
-   sign-in only works on a preview whose branch domain
-   (`https://<branch>.itta-b0d.pages.dev`) has been registered.
+After the person signs in, Apple sends them back to a return URL, and it only
+accepts return URLs registered on the Services ID. The web app builds that URL
+from the page it is running on:
 
-3. Apple sign-in isn't offered in the Android app: its pages are served from
-   `https://localhost`, which Apple won't accept as a Return URL. App Store rules
-   only require Apple next to other providers on iOS.
-4. `APPLE_CLIENT_IDS` lists the bundle id and the Services ID.
+```text
+<the page's origin>/auth/login
+```
+
+The path is always `/auth/login` (`APPLE_RETURN_PATH` in the app's
+`src/services/social-auth.ts`), and nothing in the env changes it. So every
+domain the web app is served from needs its own entry.
+
+**Where:** Identifiers → the Services ID → **Sign in with Apple** → **Configure**
+→ **Website URLs**. Add the domain under **Domains and Subdomains** (no
+`https://`) and the full URL under **Return URLs**, then **Save**.
+
+| Domains and Subdomains | Return URLs                               |
+| ---------------------- | ----------------------------------------- |
+| `itta.ng`              | `https://itta.ng/auth/login`              |
+| `app.itta.ng`          | `https://app.itta.ng/auth/login`          |
+| `itta.greysoft.com.ng` | `https://itta.greysoft.com.ng/auth/login` |
+| `itta-ng.netlify.app`  | `https://itta-ng.netlify.app/auth/login`  |
+
+Add a row whenever the web app is served from a new domain. Until it's
+registered, Apple shows an `invalid_request` error on that domain.
+
+- **Local testing:** Apple only accepts HTTPS domains, so `localhost` can't be
+  registered. Serve the dev build through an HTTPS tunnel (for example
+  Cloudflare Tunnel or ngrok) on a fixed domain, register that domain and its
+  `/auth/login` URL, and open the app through the tunnel.
+- **Preview deploys:** Cloudflare Pages gives each deploy a new `*.pages.dev`
+  domain. Apple sign-in only works on a preview whose branch domain
+  (`<branch>.itta-b0d.pages.dev`) has been registered.
+- **iOS:** native sign-in doesn't use a return URL.
+- **Android:** the Apple button is hidden. The app's pages are served from
+  `https://localhost`, which Apple won't accept, and App Store rules only
+  require Apple next to other providers on iOS.
 
 ### Facebook (Meta for Developers)
 
@@ -104,10 +127,7 @@ Then sign in from a real device with each provider and confirm a row lands in
 
 ## 5. The app
 
-The app shows a provider's button only when its ids are set in the build env
-(`VITE_GOOGLE_WEB_CLIENT_ID`, `VITE_GOOGLE_IOS_CLIENT_ID`,
-`VITE_FACEBOOK_APP_ID`, `VITE_FACEBOOK_CLIENT_TOKEN`, `VITE_APPLE_CLIENT_ID`).
-`VITE_APPLE_CLIENT_ID` is the Services ID on web builds and the bundle id on iOS
-builds. They must be the same ids listed above, or the API
-rejects the tokens with 401. The native iOS and Android setup is listed in the
-itta pull request that added the buttons.
+The app shows a provider's button only when its ids are set in the build env.
+They must be the same ids listed above, or the API rejects the tokens with 401.
+The env variables and the native iOS and Android setup are in the itta repo's
+[`docs/SOCIAL_SIGN_IN.md`](https://github.com/greysoft-incognito/itta/blob/master/docs/SOCIAL_SIGN_IN.md).
