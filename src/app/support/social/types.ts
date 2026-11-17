@@ -1,4 +1,4 @@
-export const SOCIAL_PROVIDERS = ['google', 'apple', 'facebook'] as const
+export const SOCIAL_PROVIDERS = ['google', 'apple'] as const
 
 export type SocialProviderName = (typeof SOCIAL_PROVIDERS)[number]
 

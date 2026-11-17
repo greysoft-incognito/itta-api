@@ -10,7 +10,7 @@ import { SocialSignIn } from 'src/app/support/social/SocialSignIn'
 /**
  * SocialAuthController
  *
- * Signs a person in with the token their Google, Apple or Facebook SDK issued,
+ * Signs a person in with the token their Google or Apple SDK issued,
  * creating the account on first use.
  */
 export default class SocialAuthController extends BaseController {

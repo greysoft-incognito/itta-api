@@ -30,8 +30,6 @@ export default defineConfig({
       // Social sign-in client ids the test tokens are minted for.
       GOOGLE_CLIENT_IDS: 'google-test-client',
       APPLE_CLIENT_IDS: 'ng.itta.test',
-      FACEBOOK_APP_ID: 'fb-app',
-      FACEBOOK_APP_SECRET: 'fb-secret',
     },
   },
 })

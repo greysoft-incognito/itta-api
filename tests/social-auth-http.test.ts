@@ -2,7 +2,6 @@ import { SignJWT, exportJWK, generateKeyPair } from 'jose'
 import type { JWK, JWTPayload, KeyObject } from 'jose'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { FacebookProvider } from 'src/app/support/social/providers/FacebookProvider'
 import { Hash } from '@arkstack/common'
 import { PersonalAccessToken } from 'src/app/models/PersonalAccessToken'
 import { SocialAccount } from 'src/app/models/SocialAccount'
@@ -18,7 +17,6 @@ const APPLE_CLIENT = 'ng.itta.test'
 
 let privateKey: KeyObject
 let jwks: { keys: JWK[] }
-let graph: (url: URL) => unknown = () => ({})
 const emails: string[] = []
 
 function email() {
@@ -66,11 +64,8 @@ describe('POST /auth/social/:provider', () => {
     privateKey = pair.privateKey as KeyObject
     jwks = { keys: [{ ...(await exportJWK(pair.publicKey)), kid: 'test-key', alg: 'RS256' }] }
 
-    vi.stubGlobal('fetch', async (input: URL | string) => {
-      const url = new URL(String(input))
-      const body = url.hostname === 'graph.facebook.com' ? graph(url) : jwks
-
-      return new Response(JSON.stringify(body), {
+    vi.stubGlobal('fetch', async () => {
+      return new Response(JSON.stringify(jwks), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       })
@@ -212,49 +207,9 @@ describe('POST /auth/social/:provider', () => {
     expect(await SocialAccount.query().where({ userId: user.id }).first()).toBeNull()
   })
 
-  it('creates an unverified account from Facebook, which never vouches for the email', async () => {
-    const address = email()
-    const facebookId = `fb-${randomUUID()}`
-
-    graph = (url) =>
-      url.pathname.endsWith('/debug_token')
-        ? { data: { app_id: 'fb-app', is_valid: true, user_id: facebookId } }
-        : { id: facebookId, email: address, first_name: 'Bola', last_name: 'Ade' }
-
+  it('answers 404 for a provider the app does not offer', async () => {
     const res = await signIn('facebook', { token: 'fb-token' })
 
-    expect(res.status, res.text).toBe(201)
-    expect(res.body.isNewUser).toBe(true)
-
-    const user = await User.query().where({ email: address }).firstOrFail()
-
-    expect(user.firstName).toBe('Bola')
-    expect(user.emailVerifiedAt).toBeFalsy()
-  })
-
-  describe('FacebookProvider', () => {
-    it('rejects an access token issued to another app', async () => {
-      graph = (url) =>
-        url.pathname.endsWith('/debug_token')
-          ? { data: { app_id: 'someone-elses-app', is_valid: true, user_id: '1' } }
-          : { id: '1' }
-
-      await expect(new FacebookProvider('fb-app', 'fb-secret').verify('fb-token')).rejects.toThrow(
-        /couldn't verify/,
-      )
-    })
-
-    it('verifies a Limited Login ID token against our app id', async () => {
-      const claims = { sub: 'fb-limited-1', email: 'Limited@Example.com' }
-      const token = (audience: string) => idToken('https://limited.facebook.com', audience, claims)
-      const provider = new FacebookProvider('fb-app', 'fb-secret')
-
-      await expect(provider.verify(await token('fb-app'))).resolves.toMatchObject({
-        providerUserId: 'fb-limited-1',
-        email: 'limited@example.com',
-        emailVerified: false,
-      })
-      await expect(provider.verify(await token('other-app'))).rejects.toThrow(/couldn't verify/)
-    })
+    expect(res.status).toBe(404)
   })
 })

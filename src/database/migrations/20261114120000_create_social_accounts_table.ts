@@ -1,7 +1,7 @@
 import { Migration, SchemaBuilder } from '@arkstack/database'
 
 /**
- * Sign-in identities from Google, Apple and Facebook. One row links a provider's
+ * Sign-in identities from Google and Apple. One row links a provider's
  * stable subject id to a user, so later sign-ins resolve without relying on the
  * email, which Apple only shares once.
  */
