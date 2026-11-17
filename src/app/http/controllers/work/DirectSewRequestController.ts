@@ -9,6 +9,7 @@ import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestC
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
 import { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
+import { StyleEventStyle } from '@app/models/StyleEventStyle'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { assertOwner } from 'src/app/http/authorization'
 import { completenessOf } from 'src/app/support/measurement-zones'
@@ -68,6 +69,7 @@ export default class DirectSewRequestController extends BaseController {
       desiredDeliveryDate: ['nullable', 'string'],
       notes: ['nullable', 'string'],
       shipping: ['nullable', 'object'],
+      styleEvent: ['nullable', 'object'],
     })
     const clientId = this.userId()
 
@@ -91,7 +93,14 @@ export default class DirectSewRequestController extends BaseController {
 
     await this.assertDesignVisible(designReference)
     const shipping = this.parseShipping(data.shipping as Record<string, unknown> | null)
-    const budget = this.parseBudget(data.budget as Record<string, unknown>)
+    const offer = await this.styleEventOffer(
+      data.styleEvent as Record<string, unknown> | null,
+      data.providerId,
+    )
+    // A Style Day order is always sewn at the style's event price.
+    const budget = offer
+      ? { kind: 'fixed', amount: Number(offer.eventPrice) }
+      : this.parseBudget(data.budget as Record<string, unknown>)
     // High-value requests need a verified identity: the budget, or for an open
     // budget the tailor's starting price.
     const price = budget.amount ?? (await this.startingPrice(data.providerId))
@@ -116,6 +125,7 @@ export default class DirectSewRequestController extends BaseController {
         desiredDeliveryDate: data.desiredDeliveryDate ?? null,
         notes: data.notes ?? null,
         shipping,
+        styleEvent: offer?.orderReference() ?? null,
         status: 'pending',
       })
       .save()
@@ -219,6 +229,20 @@ export default class DirectSewRequestController extends BaseController {
     }
 
     return { international: input.international !== false, country }
+  }
+
+  /** The Style Day style a request orders, or null for a regular request. */
+  private async styleEventOffer(
+    input: Record<string, unknown> | null | undefined,
+    tailorProfileId: string,
+  ): Promise<StyleEventStyle | null> {
+    if (!input) return null
+
+    if (!input.eventId || !input.styleId) {
+      throw new RequestException('styleEvent needs an eventId and a styleId', 422)
+    }
+
+    return StyleEventStyle.forOrder(String(input.eventId), String(input.styleId), tailorProfileId)
   }
 
   private async assertDesignVisible(reference: DesignReference): Promise<void> {

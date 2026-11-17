@@ -26,6 +26,7 @@ export default class DirectSewRequestResource extends Resource {
       desiredDeliveryDate: this.desiredDeliveryDate ?? null,
       notes: this.notes ?? null,
       shipping: this.shipping ?? null,
+      styleEvent: this.styleEvent ?? null,
       status: this.status,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
