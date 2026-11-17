@@ -12,6 +12,8 @@ export default class CuratorSubmissionResource extends Resource {
       designerId: this.designerId ?? undefined,
       designerName: this.designerName,
       targetGender: this.targetGender ?? undefined,
+      diaspora: Boolean(this.diaspora),
+      season: this.season ?? undefined,
       notes: this.notes ?? undefined,
       status: this.status,
       createdAt: this.createdAt,

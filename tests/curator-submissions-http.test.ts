@@ -215,4 +215,42 @@ describe('Curator submissions + designers HTTP (Phase 15)', () => {
 
     expect(keep.status).toBe(422)
   })
+
+  it('stores diaspora tags on submissions and keeps them coherent on edit', async () => {
+    const admin = await makeUser('admin')
+    const c = await curator(admin.token)
+
+    const created = await apiRequest(app)
+      .post('/api/me/curator/submissions')
+      .auth(c.token)
+      .send({
+        title: 'Wool kaftan',
+        images: ['https://cdn/k.webp'],
+        category: 'kaftan',
+        designerName: 'Studio K',
+        diaspora: true,
+      })
+
+    expect(created.status, created.text).toBe(201)
+    expect(created.body.data.diaspora).toBe(true)
+    expect(created.body.data.season).toBe('all-season')
+
+    const id = created.body.data.id
+    const winter = await apiRequest(app)
+      .patch(`/api/me/curator/submissions/${id}`)
+      .auth(c.token)
+      .send({ season: 'winter' })
+
+    expect(winter.status, winter.text).toBe(200)
+    expect(winter.body.data.diaspora).toBe(true)
+    expect(winter.body.data.season).toBe('winter')
+
+    const off = await apiRequest(app)
+      .patch(`/api/me/curator/submissions/${id}`)
+      .auth(c.token)
+      .send({ diaspora: false, season: null })
+
+    expect(off.body.data.diaspora).toBe(false)
+    expect(off.body.data.season).toBeUndefined()
+  })
 })
