@@ -72,27 +72,14 @@ registered, Apple shows an `invalid_request` error on that domain.
   `https://localhost`, which Apple won't accept, and App Store rules only
   require Apple next to other providers on iOS.
 
-### Facebook (Meta for Developers)
-
-1. Create a **Consumer** app and add the **Facebook Login** product.
-2. Add the Android platform (package name and key hashes) and the iOS platform
-   (bundle id).
-3. Request the `email` and `public_profile` permissions, and switch the app to
-   **Live** so people outside the developer roles can sign in.
-4. Copy the **App ID** and **App Secret** (Settings → Basic) into the env below.
-   The **Client Token** (Settings → Advanced) is only used by the app.
-
 ## 2. API environment
 
 Add to the server's `.env` (the deploy workflow keeps the existing file):
 
-| Variable                 | Value                                              |
-| ------------------------ | -------------------------------------------------- |
-| `GOOGLE_CLIENT_IDS`      | Web, Android and iOS client ids, comma-separated   |
-| `APPLE_CLIENT_IDS`       | iOS bundle id and Services ID, comma-separated     |
-| `FACEBOOK_APP_ID`        | Facebook App ID                                    |
-| `FACEBOOK_APP_SECRET`    | Facebook App Secret (keep it out of the app build) |
-| `FACEBOOK_GRAPH_VERSION` | Optional, defaults to `v21.0`                      |
+| Variable            | Value                                            |
+| ------------------- | ------------------------------------------------ |
+| `GOOGLE_CLIENT_IDS` | Web, Android and iOS client ids, comma-separated |
+| `APPLE_CLIENT_IDS`  | iOS bundle id and Services ID, comma-separated   |
 
 A provider with no ids answers 503 ("sign-in isn't available yet"), so they can
 be enabled one at a time.
@@ -101,8 +88,6 @@ The server must reach these hosts over HTTPS:
 
 - `www.googleapis.com` (Google signing keys)
 - `appleid.apple.com` (Apple signing keys)
-- `graph.facebook.com` and `limited.facebook.com` (Facebook token checks and
-  Limited Login keys)
 
 ## 3. Release
 
