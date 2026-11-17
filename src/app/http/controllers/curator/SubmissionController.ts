@@ -2,6 +2,7 @@ import { RequestException, perPage } from '@arkstack/common'
 
 import { BaseController } from '@controllers/BaseController'
 import { CuratorSubmission } from '@app/models/CuratorSubmission'
+import { DiasporaTags } from 'src/app/support/diaspora'
 import CuratorSubmissionCollection from '../../resources/CuratorSubmissionCollection'
 import CuratorSubmissionResource from '../../resources/CuratorSubmissionResource'
 import { FashionDesigner } from '@app/models/FashionDesigner'
@@ -84,6 +85,7 @@ export default class CuratorSubmissionController extends BaseController {
         designerId: (data.designerId as string) ?? null,
         designerName: await this.resolveDesignerName(data),
         targetGender: (data.targetGender as string) ?? null,
+        ...(DiasporaTags.resolve(this.body) ?? { diaspora: false, season: null }),
         notes: (data.notes as string) ?? null,
         status: 'pending',
       })
@@ -116,6 +118,7 @@ export default class CuratorSubmissionController extends BaseController {
     if ('designerId' in this.body || 'designerName' in this.body) {
       patch.designerName = await this.resolveDesignerName(data, submission)
     }
+    Object.assign(patch, DiasporaTags.resolve(this.body, submission))
     const resubmitted = submission.getAttribute('status') === 'rejected'
 
     await submission.fill(patch).resubmit().save()
@@ -161,6 +164,7 @@ export default class CuratorSubmissionController extends BaseController {
       designerId: ['nullable', 'string'],
       targetGender: ['nullable', 'string', 'in:female,male,unisex'],
       notes: ['nullable', 'string'],
+      ...DiasporaTags.rules,
     })
   }
 

@@ -1,5 +1,6 @@
 import { CastMap, Model } from 'arkormx'
 
+import { DesignSeason } from 'src/app/support/diaspora'
 import { FashionDesigner } from './FashionDesigner'
 import { User } from './User'
 
@@ -26,6 +27,8 @@ export class CuratorSubmission extends Model {
   declare designerId: string | null
   declare designerName: string
   declare targetGender: string | null
+  declare diaspora: boolean
+  declare season: DesignSeason | null
   declare notes: string | null
   declare status: CuratorSubmissionStatus
   declare reviewedAt: string | null
