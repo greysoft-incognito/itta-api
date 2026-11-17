@@ -6,6 +6,7 @@ import { HasFashionId } from '@app/traits/HasFashionId'
 import { Reviewable } from '@app/traits/Reviewable'
 import { Viewable } from '@app/traits/Viewable'
 import { User } from './User'
+import { DesignSeason } from 'src/app/support/diaspora'
 import { MoneyCast } from './Casts/MoneyCast'
 
 export class Design extends use(Likeable, HasFashionId, Reviewable, Viewable, Model) {
@@ -25,6 +26,8 @@ export class Design extends use(Likeable, HasFashionId, Reviewable, Viewable, Mo
   declare audience?: string
   declare targetGender?: string | null
   declare archived?: boolean
+  declare diaspora?: boolean
+  declare season?: DesignSeason | null
   declare location?: string
   declare category?: string
   declare sizes?: string[]
