@@ -3,6 +3,7 @@ import { callTraitMethods, use } from '@arkstack/common/utils'
 
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { Measurement } from './Measurement'
+import type { StyleEventOrderReference } from './StyleEventStyle'
 import { MoneyCast } from './Casts/MoneyCast'
 import { User } from './User'
 
@@ -48,6 +49,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   declare desiredDeliveryDate?: Date | string | null
   declare notes?: string | null
   declare shipping?: SewRequestShipping | null
+  declare styleEvent?: StyleEventOrderReference | null
   declare status: DirectSewRequestStatus
   declare providerRepliedAt?: Date | null
   declare providerReplyMessage?: string | null
@@ -70,12 +72,14 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
     providerRepliedAt: 'provider_replied_at',
     providerReplyMessage: 'provider_reply_message',
     orderId: 'order_id',
+    styleEvent: 'style_event',
   }
 
   protected override casts: CastMap = {
     designReference: 'json',
     snapshotValues: 'json',
     shipping: 'json',
+    styleEvent: 'json',
     budgetAmount: MoneyCast,
   }
 

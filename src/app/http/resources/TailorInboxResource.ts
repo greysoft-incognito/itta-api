@@ -31,6 +31,7 @@ export default class TailorInboxResource extends Resource {
       measurementCompletion: Number(this.snapshotCompleteness ?? 0),
       notes: this.notes ?? null,
       shipping: this.shipping ?? null,
+      styleEvent: this.styleEvent ?? null,
       status: this.inboxStatus(String(this.status), this.providerRepliedAt),
       replyMessage: this.providerReplyMessage ?? null,
       orderId: this.orderId ?? null,
