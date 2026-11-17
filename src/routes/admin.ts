@@ -15,6 +15,7 @@ import AdminPlanController from '@controllers/admin/PlanController'
 import AdminRefundController from '@controllers/admin/RefundController'
 import AdminRentalController from '@controllers/admin/RentalController'
 import AdminRentalTermsController from '@controllers/catalog/RentalController'
+import AdminStyleEventController from '@controllers/admin/StyleEventController'
 import AdminSubscriptionController from '@controllers/admin/SubscriptionController'
 import AdminReportController from '@controllers/admin/ReportController'
 import AdminRiderController from '@controllers/admin/RiderController'
@@ -121,6 +122,13 @@ Router.group(
     Router.get('/carousel/:slide', [CarouselController, 'show'], collections)
     Router.patch('/carousel/:slide', [CarouselController, 'update'], collections)
     Router.delete('/carousel/:slide', [CarouselController, 'destroy'], collections)
+
+    // Style Day events and their discounted styles.
+    Router.get('/style-events', [AdminStyleEventController, 'index'], collections)
+    Router.post('/style-events', [AdminStyleEventController, 'store'], collections)
+    Router.get('/style-events/:event', [AdminStyleEventController, 'show'], collections)
+    Router.put('/style-events/:event', [AdminStyleEventController, 'update'], collections)
+    Router.delete('/style-events/:event', [AdminStyleEventController, 'destroy'], collections)
 
     // Versioned rental terms — re-publish the renter-facing contract.
     Router.put('/settings/rental-terms', [AdminRentalTermsController, 'setTerms'], collections)
