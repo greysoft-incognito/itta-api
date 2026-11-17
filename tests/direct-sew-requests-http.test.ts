@@ -266,4 +266,44 @@ describe('Direct sew requests HTTP', () => {
 
     expect(forbidden.status).toBe(403)
   })
+
+  it('stores the shipping destination of a diaspora request and shows it to both sides', async () => {
+    const client = await user('client')
+    const tailor = await user('tailor')
+    const body = {
+      providerId: tailor.tailorProfileId!,
+      designReference: { kind: 'description', description: 'Lined wool agbada' },
+      fabricHandling: 'provider-sources',
+      budget: { kind: 'fixed', amount: 40000 },
+    }
+
+    const created = await apiRequest(app)
+      .post('/api/sew-requests')
+      .auth(client.token)
+      .send({ ...body, shipping: { international: true, country: 'United Kingdom' } })
+
+    expect(created.status, created.text).toBe(201)
+    expect(created.body.data.shipping).toEqual({ international: true, country: 'United Kingdom' })
+
+    const shown = await apiRequest(app)
+      .get(`/api/sew-requests/${created.body.data.id}`)
+      .auth(client.token)
+
+    expect(shown.body.data.shipping.country).toBe('United Kingdom')
+
+    const inbox = await apiRequest(app).get('/api/tailor/inbox').auth(tailor.token)
+    const item = inbox.body.data.find((i: { id: string }) => i.id === created.body.data.id)
+
+    expect(item.shipping).toEqual({ international: true, country: 'United Kingdom' })
+
+    const local = await apiRequest(app).post('/api/sew-requests').auth(client.token).send(body)
+
+    expect(local.body.data.shipping).toBeNull()
+
+    await apiRequest(app)
+      .post('/api/sew-requests')
+      .auth(client.token)
+      .send({ ...body, shipping: { international: true, country: ' ' } })
+      .expect(422)
+  })
 })

@@ -16,6 +16,11 @@ export interface DesignReference {
   description?: string
 }
 
+export interface SewRequestShipping {
+  international: boolean
+  country: string
+}
+
 /**
  * DirectSewRequest
  *
@@ -42,6 +47,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   declare budgetAmount?: number | null
   declare desiredDeliveryDate?: Date | string | null
   declare notes?: string | null
+  declare shipping?: SewRequestShipping | null
   declare status: DirectSewRequestStatus
   declare providerRepliedAt?: Date | null
   declare providerReplyMessage?: string | null
@@ -69,6 +75,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   protected override casts: CastMap = {
     designReference: 'json',
     snapshotValues: 'json',
+    shipping: 'json',
     budgetAmount: MoneyCast,
   }
 
