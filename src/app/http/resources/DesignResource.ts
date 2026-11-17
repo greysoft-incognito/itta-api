@@ -64,6 +64,8 @@ export default class DesignResource extends Resource {
       targetGender: this.targetGender ?? null,
       viewCount: Number(this.viewCount ?? 0),
       archived: Boolean(this.archived),
+      diaspora: Boolean(this.diaspora),
+      season: this.season ?? null,
       // Set by feeds that rank promoted listings first (plan promoted slots).
       promoted: Number(this.resource.getAttribute?.('promoted') ?? 0) > 0,
       location: this.location ?? null,

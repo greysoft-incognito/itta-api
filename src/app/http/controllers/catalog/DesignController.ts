@@ -4,6 +4,7 @@ import { promotedSql } from 'src/app/support/placement'
 import { hydrateMediaRefs, syncMedia } from 'src/app/support/media'
 
 import { BaseController } from '@controllers/BaseController'
+import { DiasporaTags } from 'src/app/support/diaspora'
 import { Bind } from 'clear-router/decorators'
 import { Catalog } from '@app/models/Catalog'
 import { Design } from '@app/models/Design'
@@ -31,6 +32,7 @@ export default class DesignController extends BaseController {
   async index({ req }: HttpContext) {
     const userId = req.user?.id
     const category = String(this.query.category ?? '').toLowerCase()
+    const seasons = DiasporaTags.seasonsFor(this.query.season)
     // The owner browsing their own listings sees archived ones (My listings);
     // public discovery never does.
     const ownerViewing =
@@ -45,6 +47,8 @@ export default class DesignController extends BaseController {
       .when(this.query.userId, (q) => q.where({ userId: this.query.userId }))
       .when(this.query.providerId, (q) => q.where({ userId: this.query.providerId }))
       .when(this.query.catalogId, (q) => q.where({ catalogId: this.query.catalogId }))
+      .when(DiasporaTags.flag(this.query.diaspora), (q) => q.where({ diaspora: true }))
+      .when(seasons, (q) => q.whereIn('season', seasons ?? []))
       .when(this.query.search, (q) =>
         q.whereFullText(['title', 'description', 'category', 'tag'], String(this.query.search)),
       )
@@ -211,6 +215,7 @@ export default class DesignController extends BaseController {
       tag: ['nullable', 'string'],
       description: ['nullable', 'string'],
       images: ['nullable', 'array'],
+      ...DiasporaTags.rules,
     })
     const user = this.ctx.req.user as User
 
@@ -224,9 +229,10 @@ export default class DesignController extends BaseController {
     )
 
     // `images` are uploaded-media ids, attached separately (not a column).
-    const { images, ...attrs } = data
+    const { images, diaspora: _, season: __, ...attrs } = data
 
     this.reconcileGender(attrs)
+    Object.assign(attrs, DiasporaTags.resolve(this.body))
 
     await this.assertCatalogOwnership(data.catalogId, user.id)
 
@@ -280,11 +286,13 @@ export default class DesignController extends BaseController {
       tag: ['nullable', 'string'],
       description: ['nullable', 'string'],
       images: ['nullable', 'array'],
+      ...DiasporaTags.rules,
     })
 
-    const { images, ...attrs } = data
+    const { images, diaspora: _, season: __, ...attrs } = data
 
     this.reconcileGender(attrs)
+    Object.assign(attrs, DiasporaTags.resolve(this.body, design))
 
     await this.assertCatalogOwnership(data.catalogId, this.ctx.req.user!.id)
 
