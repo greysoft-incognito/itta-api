@@ -1,4 +1,4 @@
-import { DesignReference, DirectSewRequest } from '@app/models/DirectSewRequest'
+import { DesignReference, DirectSewRequest, SewRequestShipping } from '@app/models/DirectSewRequest'
 import { KYC_HIGH_VALUE_REQUEST } from 'src/app/support/kyc/tier'
 
 import { BaseController } from '@controllers/BaseController'
@@ -67,6 +67,7 @@ export default class DirectSewRequestController extends BaseController {
       budget: ['required', 'object'],
       desiredDeliveryDate: ['nullable', 'string'],
       notes: ['nullable', 'string'],
+      shipping: ['nullable', 'object'],
     })
     const clientId = this.userId()
 
@@ -89,6 +90,7 @@ export default class DirectSewRequestController extends BaseController {
     )
 
     await this.assertDesignVisible(designReference)
+    const shipping = this.parseShipping(data.shipping as Record<string, unknown> | null)
     const budget = this.parseBudget(data.budget as Record<string, unknown>)
     // High-value requests need a verified identity: the budget, or for an open
     // budget the tailor's starting price.
@@ -113,6 +115,7 @@ export default class DirectSewRequestController extends BaseController {
         budgetAmount: budget.amount,
         desiredDeliveryDate: data.desiredDeliveryDate ?? null,
         notes: data.notes ?? null,
+        shipping,
         status: 'pending',
       })
       .save()
@@ -201,6 +204,21 @@ export default class DirectSewRequestController extends BaseController {
       photos: Array.isArray(input.photos) ? input.photos.map(String) : undefined,
       description: input.description ? String(input.description) : undefined,
     }
+  }
+
+  /** Validate an international delivery destination, or null for a local request. */
+  private parseShipping(
+    input: Record<string, unknown> | null | undefined,
+  ): SewRequestShipping | null {
+    if (!input) return null
+
+    const country = String(input.country ?? '').trim()
+
+    if (!country || country.length > 80) {
+      throw new RequestException('shipping.country must name the destination country', 422)
+    }
+
+    return { international: input.international !== false, country }
   }
 
   private async assertDesignVisible(reference: DesignReference): Promise<void> {
