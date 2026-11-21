@@ -64,4 +64,56 @@ describe('Fabric CRUD HTTP', () => {
 
     expect(gone.status).toBe(404)
   })
+
+  it('generates a tag when none is sent and rejects a tag already in use', async () => {
+    const seller = await makeSeller()
+    const other = await makeSeller()
+    const tag = `FAB-TEST-${randomUUID().slice(0, 8)}`
+
+    const generated = await apiRequest(app)
+      .post('/api/fabrics')
+      .auth(seller.token)
+      .send({ name: 'Plain Guinea', pricePerUnit: 1800 })
+
+    expect(generated.status, generated.text).toBe(201)
+    expect(generated.body.data.tag).toMatch(/^FAB-[0-9A-F]{10}$/)
+
+    const first = await apiRequest(app)
+      .post('/api/fabrics')
+      .auth(seller.token)
+      .send({ name: 'Indigo Adire', tag, pricePerUnit: 2500 })
+
+    expect(first.status, first.text).toBe(201)
+
+    const duplicate = await apiRequest(app)
+      .post('/api/fabrics')
+      .auth(other.token)
+      .send({ name: 'Another Adire', tag, pricePerUnit: 2600 })
+
+    expect(duplicate.status, duplicate.text).toBe(422)
+    expect(duplicate.body.errors.tag).toBeDefined()
+
+    const taken = await apiRequest(app)
+      .put(`/api/fabrics/${generated.body.data.id}`)
+      .auth(seller.token)
+      .send({ tag })
+
+    expect(taken.status, taken.text).toBe(422)
+
+    const kept = await apiRequest(app)
+      .put(`/api/fabrics/${first.body.data.id}`)
+      .auth(seller.token)
+      .send({ tag, pricePerUnit: 2700 })
+
+    expect(kept.status, kept.text).toBe(202)
+    expect(kept.body.data.tag).toBe(tag)
+
+    const blank = await apiRequest(app)
+      .put(`/api/fabrics/${first.body.data.id}`)
+      .auth(seller.token)
+      .send({ tag: null })
+
+    expect(blank.status, blank.text).toBe(202)
+    expect(blank.body.data.tag).toBe(tag)
+  })
 })
