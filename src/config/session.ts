@@ -34,7 +34,7 @@ export default (): SessionConfig => {
      * The number of minutes that the session is allowed to remain idle before
      * it expires.
      */
-    ttl: env<number>('SESSION_LIFETIME', 60 * 60 * 24 * 7),
+    ttl: env<number, number>('SESSION_LIFETIME', 60 * 60 * 24 * 7),
 
     /**
      * HTTP Only Access
@@ -50,7 +50,7 @@ export default (): SessionConfig => {
      * This option ensures that cookies will only be sent back to the server
      * if the browser has a HTTPS connection if set to "true".
      */
-    secure: env<ENV>('NODE_ENV', 'development') === 'production',
+    secure: env<ENV, ENV>('NODE_ENV', 'development') === 'production',
 
     /**
      * Same-Site Cookies

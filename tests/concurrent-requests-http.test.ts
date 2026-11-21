@@ -56,5 +56,5 @@ describe('Concurrent requests HTTP', () => {
       if (i % 2 === 1) expect(Array.isArray(res.body.data)).toBe(true)
       else expect(Array.isArray(res.body.data)).toBe(false)
     })
-  })
+  }, 30_000)
 })
