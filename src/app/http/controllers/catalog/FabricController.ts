@@ -138,6 +138,7 @@ export default class FabricController extends BaseController {
    *
    * @param fabric
    */
+  @Bind()
   async destroy(fabric: Fabric) {
     assertOwner(fabric.userId, this.ctx.req.user!.id)
 
