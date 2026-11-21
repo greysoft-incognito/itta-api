@@ -53,6 +53,19 @@ export default class MarketplaceOrderController extends BaseController {
     })
   }
 
+  /** PATCH /me/orders/:order/cancel — the buyer drops an order they haven't paid for. */
+  async cancel() {
+    const order = await this.buyerOrder()
+
+    if (order.status !== 'pending_payment') {
+      throw new RequestException('Only an unpaid order can be cancelled', 422)
+    }
+
+    await order.fill({ status: 'cancelled', fulfilmentStatus: 'cancelled' }).save()
+
+    return this.respond(order, 'Order cancelled')
+  }
+
   /**
    * GET /me/sales and /me/seller/orders — the seller's incoming orders, newest
    * first. `status=open` returns the still-actionable set (paid + fulfilling).
