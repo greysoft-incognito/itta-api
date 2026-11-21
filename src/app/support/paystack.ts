@@ -56,12 +56,10 @@ function hasOverride(): boolean {
 }
 
 /**
- * Run an SDK call and normalise its outcome to the data payload. The SDK is
- * axios-backed and *rejects* on any non-2xx Paystack response (it has no error
- * interceptor), so we catch that here and surface Paystack's own error message
- * with a 502 — otherwise callers would see a bare "Request failed with status
- * code 4xx". A resolved `BadRequest` envelope (`status: false`) is handled the
- * same way.
+ * Run an SDK call and normalise its outcome to the data payload. The SDK rejects
+ * on any non-2xx Paystack response with the parsed body on `error.body`, so we
+ * catch that here and surface Paystack's own error message with a 502. A
+ * resolved `BadRequest` envelope (`status: false`) is handled the same way.
  */
 async function execute<T>(call: () => Promise<unknown>): Promise<T> {
   let response: unknown
@@ -69,10 +67,17 @@ async function execute<T>(call: () => Promise<unknown>): Promise<T> {
   try {
     response = await call()
   } catch (error) {
-    const axiosLike = error as { response?: { data?: { message?: string } }; message?: string }
+    const failure = error as {
+      body?: { message?: string } | null
+      response?: { data?: { message?: string } }
+      message?: string
+    }
 
     throw new RequestException(
-      axiosLike.response?.data?.message ?? axiosLike.message ?? 'Payment provider error',
+      failure.body?.message ??
+        failure.response?.data?.message ??
+        failure.message ??
+        'Payment provider error',
       502,
     )
   }
