@@ -19,11 +19,13 @@ import { MarketListing } from '@app/models/MarketListing'
 import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
 import { ProfileManager } from '@app/models/ProfileManager'
 import { RequestException } from '@arkstack/common'
+import { SellerProfile } from '@app/models/SellerProfile'
 import { SupportTicket } from '@app/models/SupportTicket'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
 import { avatarUrlOf } from '@app/support/media'
 import { planCatalog } from '@app/support/features'
+import { profileKycTier } from 'src/app/support/kyc/tier'
 import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
 
@@ -94,7 +96,7 @@ export default class AdminUsersController extends BaseController {
   async show() {
     const user = await this.resolveUser()
 
-    // Both profiles — multi-account: a user can be a client and a tailor.
+    // Every role profile the user holds (multi-account).
     const client = await ClientProfile.query()
       .where({ userId: user.id })
       .with('avatarMedia')
@@ -103,11 +105,20 @@ export default class AdminUsersController extends BaseController {
       .where({ userId: user.id })
       .with('avatarMedia')
       .first()
+    const seller = await SellerProfile.query()
+      .where({ userId: user.id })
+      .with('avatarMedia')
+      .first()
 
     const accounts: Array<Record<string, unknown>> = []
 
     if (client) {
-      accounts.push({ type: 'client', id: client.id, avatarUrl: await avatarUrlOf(client) })
+      accounts.push({
+        type: 'client',
+        id: client.id,
+        avatarUrl: await avatarUrlOf(client),
+        kycTier: await profileKycTier(client),
+      })
     }
 
     if (tailor) {
@@ -115,12 +126,28 @@ export default class AdminUsersController extends BaseController {
         type: 'tailor',
         id: tailor.id,
         avatarUrl: await avatarUrlOf(tailor),
+        kycTier: await profileKycTier(tailor),
         rating: Number(tailor.getAttribute('rating') ?? 0),
         specialisms: (tailor.getAttribute('specialisms') ?? []) as unknown,
       })
     }
 
-    const primary = user.role === 'tailor' ? (tailor ?? client) : (client ?? tailor)
+    if (seller) {
+      accounts.push({
+        type: 'seller',
+        id: seller.id,
+        avatarUrl: await avatarUrlOf(seller),
+        kycTier: await profileKycTier(seller),
+        businessName: seller.getAttribute('businessName') ?? null,
+      })
+    }
+
+    const primary =
+      user.role === 'tailor'
+        ? (tailor ?? client ?? seller)
+        : user.role === 'seller'
+          ? (seller ?? client ?? tailor)
+          : (client ?? tailor ?? seller)
     const profileIds = accounts.map((a) => String(a.id))
 
     const entitlements = await Entitlement.query().where({ userId: user.id }).get()

@@ -204,7 +204,7 @@ Router.group(
     Router.get('/riders/:rider/runs', [AdminRiderController, 'runs'], delivery)
     Router.patch('/riders/:rider/active', [AdminRiderController, 'setActive'], delivery)
 
-    // KYC review queue: list submissions, inspect, approve/reject.
+    // KYC review queue: list submissions, inspect, approve/reject, set a tier directly.
     const kyc = [requirePermission('kyc.review')]
 
     Router.get('/kyc', [AdminKycController, 'index'], kyc)
@@ -212,6 +212,7 @@ Router.group(
     Router.get('/kyc/:kyc', [AdminKycController, 'show'], kyc)
     Router.post('/kyc/:kyc/approve', [AdminKycController, 'approve'], kyc)
     Router.post('/kyc/:kyc/reject', [AdminKycController, 'reject'], kyc)
+    Router.put('/users/:user/kyc', [AdminKycController, 'setTier'], kyc)
 
     // Entitlement administration: grant/revoke Itta Plus / Tailor Pro.
     const entitlements = [requirePermission('entitlements.manage')]
