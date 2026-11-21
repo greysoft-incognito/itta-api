@@ -8,17 +8,20 @@ import { KycProviderManager, type KycProviderName } from 'src/app/support/kyc'
 import { KycVerification } from '@app/models/KycVerification'
 import { SellerProfile } from '@app/models/SellerProfile'
 import { TailorProfile } from '@app/models/TailorProfile'
+import { User } from '@app/models/User'
 import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
 import { kycPeople, kycRecordsOfUser } from 'src/app/support/kyc/admin-people'
+
+const PROFILE_MODELS = { client: ClientProfile, tailor: TailorProfile, seller: SellerProfile }
 
 /**
  * Admin/KycController
  *
  * KYC review queue: list submissions (filter by status), inspect one, and
  * approve/reject — the operator decision behind the demo/auto verifier (active
- * when `KYC_AUTO_VERIFY=false` routes submissions to `pending`). Gated by
- * `kyc.review`, host-gated, audited.
+ * when `KYC_AUTO_VERIFY=false` routes submissions to `pending`). Operators can
+ * also set a profile's tier directly. Gated by `kyc.review`, host-gated, audited.
  */
 export default class AdminKycController extends BaseController {
   /** Submissions, newest first; `?status=pending|verified|rejected|unverified`. */
@@ -106,6 +109,51 @@ export default class AdminKycController extends BaseController {
     })
 
     return this.respond(kyc, 'KYC rejected')
+  }
+
+  /**
+   * PUT /admin/users/:user/kyc — set the KYC tier of one of a user's profiles
+   * without a provider review. Tier 0 clears the verification.
+   */
+  async setTier() {
+    const user = await User.query().findOrFail(String(this.params.user))
+    const data = await this.validate({
+      role: ['required', 'in:client,tailor,seller'],
+      tier: ['required', 'integer', 'in:0,1,2'],
+    })
+
+    const role = String(data.role) as keyof typeof PROFILE_MODELS
+    const profile = await PROFILE_MODELS[role].query().where({ userId: user.id }).first()
+
+    if (!profile) throw new RequestException(`This user has no ${role} profile`, 422)
+
+    const tier = Number(data.tier) as 0 | 1 | 2
+    const kyc = (await profile.kyc().first()) ?? profile.kyc().make()
+    const now = new Date().toISOString()
+
+    await kyc
+      .fill(
+        tier === 0
+          ? { tier, status: 'unverified', ninStatus: null, verifiedAt: null, rejectionReason: null }
+          : {
+              tier,
+              status: 'verified',
+              ninStatus: 'verified',
+              submittedAt: kyc.submittedAt ?? now,
+              verifiedAt: now,
+              rejectionReason: null,
+            },
+      )
+      .save()
+
+    await recordAdminAction(this.ctx, {
+      action: 'kyc.set_tier',
+      targetType: 'KycProfile',
+      targetId: kyc.id,
+      meta: { userId: user.id, role, tier },
+    })
+
+    return this.respond(kyc, 'KYC level updated')
   }
 
   private async respond(kyc: KycProfile, message: string) {
