@@ -1,4 +1,5 @@
-import { GenericResource, Resource, ResourceCollection } from 'resora'
+import { runWithCtx } from 'resora'
+import { runWithValidatorContext } from 'kanun'
 import { planCatalog } from 'src/app/support/features'
 import express, { Express } from 'express'
 import { formdata, requestLogger } from '@arkstack/driver-express/middlewares'
@@ -56,11 +57,14 @@ const config = (_app: Express): MiddlewareConfig => {
           },
         })
 
-        Resource.setCtx({ req, res })
-        GenericResource.setCtx({ req, res })
-        ResourceCollection.setCtx({ res, req })
-        useExpressUploadContext(req as never)
-        next()
+        // Each request gets its own resource and validator context so overlapping
+        // requests never read or answer through each other's state.
+        runWithCtx({ req, res }, () =>
+          runWithValidatorContext({}, () => {
+            useExpressUploadContext(req as never)
+            next()
+          }),
+        )
       },
       // Keep the plan catalog warm for synchronous serializers (no query while fresh).
       (_req, _res, next) => {
