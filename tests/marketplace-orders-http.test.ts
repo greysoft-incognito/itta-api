@@ -208,4 +208,24 @@ describe('Marketplace order views + fulfilment HTTP', () => {
 
     expect(earlyDeliver.status).toBe(422)
   })
+
+  it('lets the buyer cancel an unpaid order, and nothing else', async () => {
+    const buyer = await user('client')
+    const seller = await user('seller')
+    const buyerToken = (await auth.create(buyer)).token
+    const sellerToken = (await auth.create(seller)).token
+    const unpaid = await order(buyer.id, seller.id, 'pending_payment')
+    const paid = await order(buyer.id, seller.id, 'paid')
+
+    await apiRequest(app).patch(`/api/me/orders/${unpaid.id}/cancel`).auth(sellerToken).expect(404)
+
+    const cancelled = await apiRequest(app)
+      .patch(`/api/me/orders/${unpaid.id}/cancel`)
+      .auth(buyerToken)
+
+    expect(cancelled.status, cancelled.text).toBe(200)
+    expect(cancelled.body.data.status).toBe('cancelled')
+
+    await apiRequest(app).patch(`/api/me/orders/${paid.id}/cancel`).auth(buyerToken).expect(422)
+  })
 })

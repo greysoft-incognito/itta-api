@@ -1,6 +1,7 @@
 import { DesignReference, DirectSewRequest, SewRequestShipping } from '@app/models/DirectSewRequest'
 import { KYC_HIGH_VALUE_REQUEST } from 'src/app/support/kyc/tier'
 
+import { Address } from '@app/models/Address'
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
 import { Block } from '@app/models/Block'
@@ -70,6 +71,7 @@ export default class DirectSewRequestController extends BaseController {
       notes: ['nullable', 'string'],
       shipping: ['nullable', 'object'],
       styleEvent: ['nullable', 'object'],
+      deliveryAddressId: ['nullable', 'string'],
     })
     const clientId = this.userId()
 
@@ -109,6 +111,7 @@ export default class DirectSewRequestController extends BaseController {
       await this.assertKycTier(1, 'Verify your identity to send requests over ₦50,000.')
     }
     const profile = await this.loadOwnedProfile(data.measurementProfileId, clientId)
+    const deliveryAddressId = await this.ownedAddressId(data.deliveryAddressId, clientId)
 
     const request = await new DirectSewRequest()
       .fill({
@@ -126,6 +129,7 @@ export default class DirectSewRequestController extends BaseController {
         notes: data.notes ?? null,
         shipping,
         styleEvent: offer?.orderReference() ?? null,
+        deliveryAddressId,
         status: 'pending',
       })
       .save()
@@ -280,5 +284,18 @@ export default class DirectSewRequestController extends BaseController {
     if (!profile) throw new RequestException('Measurement profile not found', 422)
 
     return profile
+  }
+
+  /** The client's own delivery address id, or null when none was chosen. */
+  private async ownedAddressId(addressId: unknown, clientId: string): Promise<string | null> {
+    if (!addressId) return null
+
+    const address = await Address.query()
+      .where({ id: String(addressId), userId: clientId })
+      .first()
+
+    if (!address) throw new RequestException('Delivery address not found', 422)
+
+    return address.id
   }
 }

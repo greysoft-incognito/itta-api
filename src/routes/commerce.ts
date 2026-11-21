@@ -58,6 +58,7 @@ Router.middleware([auth], () => {
   // Buyer order views.
   Router.get('/me/orders', [MarketplaceOrderController, 'mine'])
   Router.get('/me/orders/:order', [MarketplaceOrderController, 'show'])
+  Router.patch('/me/orders/:order/cancel', [MarketplaceOrderController, 'cancel'])
 
   // Seller sales + fulfilment (legacy /me/sales kept for back-compat).
   Router.get('/me/sales', [MarketplaceOrderController, 'sales'])

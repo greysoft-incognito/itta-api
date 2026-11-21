@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { TailorProfile } from 'src/app/models/TailorProfile'
+import { Address } from 'src/app/models/Address'
 import { DirectSewRequest } from 'src/app/models/DirectSewRequest'
+import { Job } from 'src/app/models/Job'
+import { OrderMilestone } from 'src/app/models/OrderMilestone'
 import { Hash } from '@arkstack/common'
 import { Measurement } from 'src/app/models/Measurement'
 import { User } from 'src/app/models/User'
@@ -305,5 +308,57 @@ describe('Direct sew requests HTTP', () => {
       .auth(client.token)
       .send({ ...body, shipping: { international: true, country: ' ' } })
       .expect(422)
+  })
+
+  it('carries the chosen delivery address onto the order it becomes', async () => {
+    const client = await user('client')
+    const tailor = await user('tailor')
+    const stranger = await user('client')
+    const address = await apiRequest(app).post('/api/me/addresses').auth(client.token).send({
+      recipientName: 'Olamide Adigun',
+      phone: '08030000000',
+      line1: '12 Marina',
+      city: 'Lagos',
+      state: 'Lagos',
+    })
+    const body = {
+      providerId: tailor.tailorProfileId!,
+      designReference: { kind: 'description', description: 'Kaftan with delivery' },
+      fabricHandling: 'provider-sources',
+      budget: { kind: 'fixed', amount: 30000 },
+    }
+
+    await apiRequest(app)
+      .post('/api/sew-requests')
+      .auth(stranger.token)
+      .send({ ...body, deliveryAddressId: address.body.data.id })
+      .expect(422)
+
+    const created = await apiRequest(app)
+      .post('/api/sew-requests')
+      .auth(client.token)
+      .send({ ...body, deliveryAddressId: address.body.data.id })
+
+    expect(created.status, created.text).toBe(201)
+    expect(created.body.data.deliveryAddressId).toBe(address.body.data.id)
+
+    await apiRequest(app)
+      .patch(`/api/tailor/inbox/${created.body.data.id}/accept`)
+      .auth(tailor.token)
+      .expect(200)
+
+    const request = await DirectSewRequest.query().find(created.body.data.id)
+    const order = await Job.query().find(String(request!.orderId))
+
+    try {
+      expect(order!.deliveryAddressId).toBe(address.body.data.id)
+      expect(order!.deliveryAddress).toMatchObject({ city: 'Lagos', line1: '12 Marina' })
+      expect(Number(order!.deliveryFee)).toBeGreaterThan(0)
+    } finally {
+      await OrderMilestone.query().where({ orderId: order!.id }).delete()
+      await DirectSewRequest.query().where({ id: request!.id }).delete()
+      await order!.delete()
+      await Address.query().where({ userId: client.model.id }).delete()
+    }
   })
 })

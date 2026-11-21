@@ -158,6 +158,31 @@ describe('Paystack payments HTTP', () => {
     expect(tx?.status).toBe('pending')
   })
 
+  it("surfaces Paystack's own message when it rejects a call", async () => {
+    const paystack = stubPaystack()
+
+    paystack.transaction.initialize.mockRejectedValue(
+      Object.assign(new Error('Paystack request failed with status 401'), {
+        status: 401,
+        body: { status: false, message: 'Invalid key' },
+      }),
+    )
+
+    const buyer = await user('client')
+    const seller = await user('tailor')
+    const { listing: list } = await listing(seller.id, 5)
+    const { order } = await pendingOrder(buyer.id, seller.id, list, 1)
+    const token = (await auth.create(buyer)).token
+
+    const res = await apiRequest(app)
+      .post(`/api/marketplace-orders/${order.id}/pay`)
+      .auth(token)
+      .send({})
+
+    expect(res.status).toBe(502)
+    expect(res.body.message).toBe('Invalid key')
+  })
+
   it('fulfils the order on a signed webhook, exactly once', async () => {
     const buyer = await user('client')
     const seller = await user('tailor')
