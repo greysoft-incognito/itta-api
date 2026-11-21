@@ -3,6 +3,7 @@ import { Bind } from 'clear-router/decorators'
 import { ClientProfile } from '@app/models/ClientProfile'
 import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { Job } from '@app/models/Job'
+import { quoteGarmentDelivery } from 'src/app/support/garment-delivery'
 import { RequestException } from '@arkstack/common'
 import TailorInboxCollection from 'src/app/http/resources/TailorInboxCollection'
 import TailorInboxResource from 'src/app/http/resources/TailorInboxResource'
@@ -115,6 +116,11 @@ export default class TailorInboxController extends BaseController {
     const client = await User.query().find(request.clientId)
     const tailor = await User.query().find(request.providerId)
     const description = request.designReference?.description
+    const delivery = await quoteGarmentDelivery(
+      request.clientId,
+      tailorProfile.id,
+      request.deliveryAddressId ?? null,
+    )
 
     return createOrder({
       title: description?.slice(0, 40) || 'Custom sew order',
@@ -127,6 +133,9 @@ export default class TailorInboxController extends BaseController {
       hardStopDate: request.desiredDeliveryDate
         ? new Date(request.desiredDeliveryDate).toISOString()
         : null,
+      deliveryAddressId: delivery.addressId,
+      deliveryAddress: delivery.snapshot,
+      deliveryFee: delivery.fee,
     })
   }
 

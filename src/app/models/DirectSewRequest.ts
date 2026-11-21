@@ -49,6 +49,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   declare desiredDeliveryDate?: Date | string | null
   declare notes?: string | null
   declare shipping?: SewRequestShipping | null
+  declare deliveryAddressId?: string | null
   declare styleEvent?: StyleEventOrderReference | null
   declare status: DirectSewRequestStatus
   declare providerRepliedAt?: Date | null
@@ -73,6 +74,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
     providerReplyMessage: 'provider_reply_message',
     orderId: 'order_id',
     styleEvent: 'style_event',
+    deliveryAddressId: 'delivery_address_id',
   }
 
   protected override casts: CastMap = {
