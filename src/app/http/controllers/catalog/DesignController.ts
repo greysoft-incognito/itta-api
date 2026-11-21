@@ -7,6 +7,7 @@ import { BaseController } from '@controllers/BaseController'
 import { DiasporaTags } from 'src/app/support/diaspora'
 import { Bind } from 'clear-router/decorators'
 import { Catalog } from '@app/models/Catalog'
+import { CatalogTag } from 'src/app/support/catalog-tag'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
@@ -235,6 +236,7 @@ export default class DesignController extends BaseController {
     Object.assign(attrs, DiasporaTags.resolve(this.body))
 
     await this.assertCatalogOwnership(data.catalogId, user.id)
+    await CatalogTag.assertAvailable(Design, data.tag)
 
     const design = await Design.transaction(async () => {
       return await user.designs().make(attrs).save()
@@ -295,6 +297,7 @@ export default class DesignController extends BaseController {
     Object.assign(attrs, DiasporaTags.resolve(this.body, design))
 
     await this.assertCatalogOwnership(data.catalogId, this.ctx.req.user!.id)
+    await CatalogTag.assertAvailable(Design, data.tag, design.id)
 
     await design.fill(attrs).save()
     // Only reconcile attachments when `images` was supplied (partial updates skip it).

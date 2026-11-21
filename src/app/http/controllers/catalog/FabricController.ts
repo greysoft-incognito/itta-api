@@ -1,5 +1,6 @@
 import { BaseController } from '@controllers/BaseController'
 import { Bind } from 'clear-router/decorators'
+import { CatalogTag } from 'src/app/support/catalog-tag'
 import { Fabric } from '@app/models/Fabric'
 import FabricCollection from 'src/app/http/resources/FabricCollection'
 import FabricResource from 'src/app/http/resources/FabricResource'
@@ -61,7 +62,7 @@ export default class FabricController extends BaseController {
   async create() {
     const data = await this.validate({
       name: ['required', 'string'],
-      tag: ['required', 'string'],
+      tag: ['nullable', 'string'],
       category: ['nullable', 'string'],
       unit: ['nullable', 'string'],
       swatch: ['nullable', 'string'],
@@ -73,6 +74,10 @@ export default class FabricController extends BaseController {
       tags: ['nullable', 'array'],
       description: ['nullable', 'string'],
     })
+
+    // The tag is the fabric's unique stock code; generate one when it's left out.
+    if (data.tag) await CatalogTag.assertAvailable(Fabric, data.tag)
+    else data.tag = CatalogTag.generate('FAB')
 
     const fabric = await Fabric.transaction(async () => {
       return await new Fabric()
@@ -119,6 +124,10 @@ export default class FabricController extends BaseController {
       tags: ['nullable', 'array'],
       description: ['nullable', 'string'],
     })
+
+    // A fabric always keeps a tag, so a blank one leaves the current tag in place.
+    if (data.tag) await CatalogTag.assertAvailable(Fabric, data.tag, fabric.id)
+    else delete data.tag
 
     await fabric.fill(data).save()
     await fabric.load(['fashionId', 'user', 'listing'])

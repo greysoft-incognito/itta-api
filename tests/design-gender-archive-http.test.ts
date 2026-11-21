@@ -99,4 +99,32 @@ describe('Design targetGender + archive + views HTTP', () => {
 
     expect(restored.body.data.archived).toBe(false)
   })
+
+  it('rejects a design tag already in use', async () => {
+    const owner = await tailor()
+    const other = await tailor()
+    const tag = `DSN-TEST-${randomUUID().slice(0, 8)}`
+
+    const first = await apiRequest(app)
+      .post('/api/designs')
+      .auth(owner.token)
+      .send({ title: 'Kaftan', price: 30000, tag })
+
+    expect(first.status, first.text).toBe(201)
+
+    const duplicate = await apiRequest(app)
+      .post('/api/designs')
+      .auth(other.token)
+      .send({ title: 'Kaftan copy', price: 30000, tag })
+
+    expect(duplicate.status, duplicate.text).toBe(422)
+    expect(duplicate.body.errors.tag).toBeDefined()
+
+    const kept = await apiRequest(app)
+      .put(`/api/designs/${first.body.data.id}`)
+      .auth(owner.token)
+      .send({ tag, price: 32000 })
+
+    expect(kept.status, kept.text).toBeLessThan(300)
+  })
 })
