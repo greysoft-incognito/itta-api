@@ -1,4 +1,3 @@
-import { RequestScope } from 'src/app/http/RequestScope'
 import { runWithCtx } from 'resora'
 import { runWithValidatorContext } from 'kanun'
 import { planCatalog } from 'src/app/support/features'
@@ -58,15 +57,13 @@ const config = (_app: Express): MiddlewareConfig => {
           },
         })
 
-        // Each request gets its own resource, validator and controller context so
-        // overlapping requests never read or answer through each other's state.
-        RequestScope.run(() =>
-          runWithCtx({ req, res }, () =>
-            runWithValidatorContext({}, () => {
-              useExpressUploadContext(req as never)
-              next()
-            }),
-          ),
+        // Each request gets its own resource and validator context so overlapping
+        // requests never read or answer through each other's state.
+        runWithCtx({ req, res }, () =>
+          runWithValidatorContext({}, () => {
+            useExpressUploadContext(req as never)
+            next()
+          }),
         )
       },
       // Keep the plan catalog warm for synchronous serializers (no query while fresh).
