@@ -6,10 +6,36 @@ import type { TailorProfile } from '@app/models/TailorProfile'
 import type { UserRole } from 'src/app/support/roles'
 import { tailorProfileFor } from '@app/support/active-profile'
 import { KycRequiredException } from 'src/app/support/kyc/KycRequiredException'
+import { RequestScope } from 'src/app/http/RequestScope'
 import { User } from '@app/models/User'
 import { actingProfile, profileKycTier } from 'src/app/support/kyc/tier'
 
+/** Request bindings the router writes onto the shared controller instance. */
+const REQUEST_BINDINGS = ['ctx', 'body', 'query', 'params', 'clearRequest'] as const
+
 export class BaseController extends Controller<HttpContext> {
+  /**
+   * The router builds one instance per route and rebinds it on every request, so
+   * the request bindings are kept per request instead of on the instance.
+   */
+  constructor() {
+    super()
+
+    const fallback: Record<string, unknown> = {}
+
+    for (const key of REQUEST_BINDINGS) {
+      delete (this as Record<string, unknown>)[key]
+      Object.defineProperty(this, key, {
+        configurable: true,
+        enumerable: true,
+        get: () => (RequestScope.stateOf(this) ?? fallback)[key],
+        set: (value: unknown) => {
+          ;(RequestScope.stateOf(this) ?? fallback)[key] = value
+        },
+      })
+    }
+  }
+
   /** The active session profile id from the `X-Itta-Profile` header (Phase 15A), or null. */
   protected activeProfileId(): string | null {
     return (this.ctx.req as { activeProfileId?: string }).activeProfileId ?? null
