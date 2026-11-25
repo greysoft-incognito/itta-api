@@ -7,6 +7,7 @@ import {
   type WebhookEventName,
   WebhookSigner,
 } from '@arkyc/sdk'
+import { Logger } from '@arkstack/common'
 import type {
   CreateKycSessionInput,
   KycProviderName,
@@ -235,28 +236,58 @@ export class ArkycKycProvider extends KycProvider {
     // A rejected delivery answers 400, as Arkyc documents: it is the sender's fault,
     // not an outage on our side. https://arkyc.toneflix.net/docs/webhooks
     if (!signature || !timestamp) {
-      throw new KycProviderException('Arkyc webhook signature headers are missing', {
-        provider: this.name,
-        operation: 'verifyWebhookSignature',
-        status: 400,
-      })
+      this.rejectWebhook(input, 'Arkyc webhook signature headers are missing')
     }
 
-    // Verified over the exact bytes Arkyc signed, within its 5-minute replay window.
+    const at = Number(timestamp)
+    const skew = Math.floor(Date.now() / 1000) - at
+
+    if (!Number.isFinite(at) || Math.abs(skew) > WebhookSigner.DEFAULT_TOLERANCE_SEC) {
+      this.rejectWebhook(
+        input,
+        `Arkyc webhook timestamp is outside the ${WebhookSigner.DEFAULT_TOLERANCE_SEC}s window (skew ${skew}s)`,
+      )
+    }
+
+    // Verified over the exact bytes Arkyc signed.
     const verified = WebhookSigner.verify({
       payload: input.rawBody.toString('utf8'),
       secret: String(secret),
       signature,
-      timestamp: Number(timestamp),
+      timestamp: at,
     })
 
-    if (!verified) {
-      throw new KycProviderException('Invalid Arkyc webhook signature', {
-        provider: this.name,
-        operation: 'verifyWebhookSignature',
-        status: 400,
-      })
-    }
+    if (verified) return
+
+    // A match on the re-serialized payload means the body changed in transit.
+    const reserialized = WebhookSigner.verify({
+      payload: JSON.stringify(input.payload),
+      secret: String(secret),
+      signature,
+      timestamp: at,
+    })
+
+    this.rejectWebhook(
+      input,
+      reserialized
+        ? 'Invalid Arkyc webhook signature: the body was altered before it reached the handler'
+        : 'Invalid Arkyc webhook signature: it does not match ARKYC_WEBHOOK_SECRET',
+    )
+  }
+
+  /** Log and refuse a delivery with a 400, as Arkyc documents for a rejected webhook. */
+  private rejectWebhook(input: KycWebhookSignatureInput, message: string): never {
+    Logger.warn(
+      `${message} (event ${input.payload?.event ?? 'unknown'}, session ${input.payload?.session_id ?? 'unknown'})`,
+      false,
+      true,
+    )
+
+    throw new KycProviderException(message, {
+      provider: this.name,
+      operation: 'verifyWebhookSignature',
+      status: 400,
+    })
   }
 
   protected parseWebhookPayload(payload: Record<string, any>): KycWebhookEvent {

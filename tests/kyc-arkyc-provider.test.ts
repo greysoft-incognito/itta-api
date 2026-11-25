@@ -252,6 +252,36 @@ describe('Arkyc v2 provider', () => {
     expect(() => provider.parseWebhook({ ...delivery, headers: {} })).toThrow(/headers are missing/)
   })
 
+  it('says why a webhook was rejected', () => {
+    const provider = new ArkycKycProvider()
+    const reason = (input: Parameters<typeof provider.parseWebhook>[0]) => {
+      try {
+        provider.parseWebhook(input)
+      } catch (error) {
+        return (error as KycProviderException).message
+      }
+    }
+
+    const delivery = signed({
+      session_id: 'ses_1',
+      event: 'verification.started',
+      status: 'started',
+    })
+    const forged = {
+      ...delivery,
+      headers: { ...delivery.headers, 'x-arkyc-signature': 'f'.repeat(64) },
+    }
+    const reformatted = {
+      ...delivery,
+      rawBody: Buffer.from(JSON.stringify(delivery.payload, null, 2)),
+    }
+    const stale = signed({ session_id: 'ses_1' }, Math.floor(Date.now() / 1000) - 3600)
+
+    expect(reason(forged)).toMatch(/does not match ARKYC_WEBHOOK_SECRET/)
+    expect(reason(reformatted)).toMatch(/body was altered/)
+    expect(reason(stale)).toMatch(/outside the 300s window \(skew 3600s\)/)
+  })
+
   it('links a session to the organization dashboard when one is configured', () => {
     const provider = new ArkycKycProvider()
 
