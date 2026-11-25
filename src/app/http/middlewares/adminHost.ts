@@ -15,12 +15,16 @@ const hostname = (value?: string) => {
 }
 
 /**
- * Gate the admin surface to localhost or a configured `ADMIN_HOST`.
+ * Gate the admin surface to a configured `ADMIN_HOST` (and localhost outside
+ * production, for local development and tests).
  *
  * In production the SPA and API can live on different hosts, so browser requests
  * must be checked against their Origin rather than the API request's Host header.
  * Requests without an Origin (tests/server-to-server) retain the direct-host check.
  * Any other host gets a 404 so the surface isn't discoverable from the public app.
+ *
+ * Localhost is refused in production: the Origin header is client-supplied, so
+ * accepting `localhost` there would let any caller past the gate.
  */
 export const adminHost = () => {
   return (req: Request, _res: Response, next: NextFunction) => {
@@ -30,8 +34,11 @@ export const adminHost = () => {
       .split(':')[0]
       .toLowerCase()
     const candidate = originHost ?? requestHost
+    const allowLocal = process.env.NODE_ENV !== 'production'
 
-    if (LOCAL.has(candidate) || (configured && candidate === configured)) return next()
+    if ((allowLocal && LOCAL.has(candidate)) || (configured && candidate === configured)) {
+      return next()
+    }
 
     next(new RequestException('Not found', 404))
   }
