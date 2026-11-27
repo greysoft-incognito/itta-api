@@ -1,6 +1,7 @@
 import { partnerClient, partnerGrant } from 'src/app/http/middlewares/partnerAuth'
 
 import PartnerLinkController from 'src/app/http/controllers/partners/PartnerLinkController'
+import PartnerUserController from 'src/app/http/controllers/partners/PartnerUserController'
 import { Router } from '@arkstack/driver-express'
 import { limiter } from '@arkstack/driver-express/middlewares'
 
@@ -11,6 +12,8 @@ Router.group(
   () => {
     Router.post('/links', [PartnerLinkController, 'store'], [limiter(30, 60)])
     Router.delete('/links/current', [PartnerLinkController, 'destroy'], [partnerGrant()])
+    Router.get('/user/sizes', [PartnerUserController, 'sizes'], [partnerGrant('sizes')])
+    Router.post('/user/fit', [PartnerUserController, 'fit'], [partnerGrant('sizes')])
   },
   [partnerClient, limiter(600, 60)],
 )

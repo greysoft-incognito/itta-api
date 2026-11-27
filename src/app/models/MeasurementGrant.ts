@@ -1,6 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 
 import { Measurement } from './Measurement'
+import { type PartnerAccessAction, PartnerAccessLog } from './PartnerAccessLog'
 import { PartnerClient } from './PartnerClient'
 import type { PartnerScope } from 'src/app/support/partners/scopes'
 import { SecretToken } from 'src/app/support/partners/SecretToken'
@@ -66,6 +67,12 @@ export class MeasurementGrant extends Model {
     if (this.measurementId) return Measurement.query().find(this.measurementId)
 
     return Measurement.defaultFor(this.userId)
+  }
+
+  /** Stamp the grant as used and log the read. */
+  async recordUse(action: PartnerAccessAction): Promise<void> {
+    await this.fill({ lastUsedAt: new Date() }).save()
+    await PartnerAccessLog.record(this, action)
   }
 
   async revoke(): Promise<void> {
