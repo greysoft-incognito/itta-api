@@ -10,6 +10,7 @@ import AdminGamificationController from '@controllers/admin/GamificationControll
 import AdminKycController from '@controllers/admin/KycController'
 import AdminMarketplaceController from '@controllers/admin/MarketplaceController'
 import AdminMetricsController from '@controllers/admin/MetricsController'
+import AdminPartnerController from '@controllers/admin/PartnerController'
 import AdminPayoutController from '@controllers/admin/PayoutController'
 import AdminPlanController from '@controllers/admin/PlanController'
 import AdminRefundController from '@controllers/admin/RefundController'
@@ -169,6 +170,16 @@ Router.group(
 
     // Admin-action audit trail (read-only).
     Router.get('/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
+
+    // Measurement API partners: provision, scope, suspend, rotate secrets.
+    const partners = [requirePermission('partners.manage')]
+
+    Router.get('/partners', [AdminPartnerController, 'index'], partners)
+    Router.post('/partners', [AdminPartnerController, 'store'], partners)
+    Router.get('/partners/:partner', [AdminPartnerController, 'show'], partners)
+    Router.patch('/partners/:partner', [AdminPartnerController, 'update'], partners)
+    Router.post('/partners/:partner/secret', [AdminPartnerController, 'rotateSecret'], partners)
+    Router.get('/partners/:partner/access-log', [AdminPartnerController, 'accessLog'], partners)
 
     // User management: directory, detail, suspend/reactivate, force-logout.
     const users = [requirePermission('users.manage')]

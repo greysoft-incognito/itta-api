@@ -4,6 +4,8 @@ import { Address } from '@app/models/Address'
 import { Entitlement } from '@app/models/Entitlement'
 import { Hash } from '@arkstack/common'
 import { Measurement } from '@app/models/Measurement'
+import { MeasurementGrant } from '@app/models/MeasurementGrant'
+import { MeasurementLinkCode } from '@app/models/MeasurementLinkCode'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { NotificationPreference } from '@app/models/NotificationPreference'
 import { PersonalAccessToken } from '@app/models/PersonalAccessToken'
@@ -137,6 +139,8 @@ export async function purgeUser(userId: string): Promise<void> {
   await User.transaction(async () => {
     await Promise.all([
       Address.query().where({ userId }).delete(),
+      MeasurementGrant.query().where({ userId }).delete(),
+      MeasurementLinkCode.query().where({ userId }).delete(),
       Measurement.query().where({ userId }).delete(),
       UserPreference.query().where({ userId }).delete(),
       NotificationPreference.query().where({ userId }).delete(),

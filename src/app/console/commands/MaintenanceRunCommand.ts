@@ -6,6 +6,7 @@ import {
 
 import { Command } from '@h3ravel/musket'
 import { Logger } from '@arkstack/common'
+import { MeasurementLinking } from '@app/support/partners/MeasurementLinking'
 import { expirePendingReferrals } from '@app/support/referrals'
 import { sweepGamification } from '@app/support/gamification/sweep'
 import { sweepMedia } from '@app/support/media'
@@ -23,7 +24,7 @@ import { sweepSubscriptions } from 'src/app/support/subscription-sweep'
  */
 export class MaintenanceRunCommand extends Command {
   protected signature = `maintenance:run
-        {--only=all : Comma-separated sweeps to run (gamification,orders,accounts,media,subscriptions) }
+        {--only=all : Comma-separated sweeps to run (gamification,orders,accounts,media,subscriptions,partners) }
     `
 
   protected description = 'Run all maintenance sweeps (gamification, orders, accounts, media)'
@@ -45,6 +46,7 @@ export class MaintenanceRunCommand extends Command {
       }),
     },
     media: { label: 'Media', run: () => sweepMedia() },
+    partners: { label: 'Partner links', run: () => MeasurementLinking.prune() },
   }
 
   async handle(): Promise<void> {

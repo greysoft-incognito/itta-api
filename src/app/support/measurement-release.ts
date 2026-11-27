@@ -194,8 +194,11 @@ export async function measurementsForOrder(order: Job): Promise<ReleasedMeasurem
 
   const profile = await defaultProfileForOrder(order)
 
-  if (!profile) return null
+  return profile ? liveRelease(profile) : null
+}
 
+/** A profile's current values in the release shape. */
+export function liveRelease(profile: Measurement): ReleasedMeasurements {
   const values = (profile.values ?? {}) as Record<string, number>
 
   return {
@@ -219,8 +222,5 @@ export async function defaultProfileForOrder(order: Job): Promise<Measurement | 
 
   if (!userId) return null
 
-  return (
-    (await Measurement.query().where({ userId, isDefault: true }).first()) ??
-    (await Measurement.query().where({ userId }).orderBy({ createdAt: 'asc' }).first())
-  )
+  return Measurement.defaultFor(userId)
 }
