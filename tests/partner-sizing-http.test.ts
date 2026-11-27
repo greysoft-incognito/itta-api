@@ -102,4 +102,29 @@ describe('partner sizing', () => {
 
     expect(anonymous.status).toBe(401)
   })
+
+  it('releases raw measurements only under the measurements scope', async () => {
+    const { shop, token } = await linked(['sizes', 'measurements'])
+
+    const res = await apiRequest(app)
+      .get('/api/partner/v1/user/measurements')
+      .set('Authorization', shop.basic)
+      .set('X-Itta-Grant', token)
+
+    expect(res.status).toBe(200)
+    expect(res.body.data.profileLabel).toBeUndefined()
+    expect(res.body.data.zones).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ category: 'torso', values: { bust: 90, waist: 72, hip: 97 } }),
+      ]),
+    )
+
+    const sizesOnly = await linked(['sizes'])
+    const refused = await apiRequest(app)
+      .get('/api/partner/v1/user/measurements')
+      .set('Authorization', sizesOnly.shop.basic)
+      .set('X-Itta-Grant', sizesOnly.token)
+
+    expect(refused.status).toBe(403)
+  })
 })

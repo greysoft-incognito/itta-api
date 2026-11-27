@@ -14,6 +14,11 @@ Router.group(
     Router.delete('/links/current', [PartnerLinkController, 'destroy'], [partnerGrant()])
     Router.get('/user/sizes', [PartnerUserController, 'sizes'], [partnerGrant('sizes')])
     Router.post('/user/fit', [PartnerUserController, 'fit'], [partnerGrant('sizes')])
+    Router.get(
+      '/user/measurements',
+      [PartnerUserController, 'measurements'],
+      [partnerGrant('measurements')],
+    )
   },
   [partnerClient, limiter(600, 60)],
 )

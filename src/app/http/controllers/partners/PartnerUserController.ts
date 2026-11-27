@@ -6,6 +6,7 @@ import type { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
 import { SizeAdvisor } from 'src/app/support/sizing/SizeAdvisor'
 import { SizeChart } from 'src/app/support/sizing/SizeChart'
+import { liveRelease } from 'src/app/support/measurement-release'
 
 /**
  * PartnerUserController
@@ -41,14 +42,24 @@ export default class PartnerUserController extends BaseController {
 
     await this.ctx.req.measurementGrant!.recordUse('fit')
 
-    return this.ctx.res
-      .status(200)
-      .json(
-        this.ok({
-          profileUpdatedAt: profile.updatedAt ?? null,
-          ...new SizeAdvisor(profile).fit(chart),
-        }),
-      )
+    return this.ctx.res.status(200).json(
+      this.ok({
+        profileUpdatedAt: profile.updatedAt ?? null,
+        ...new SizeAdvisor(profile).fit(chart),
+      }),
+    )
+  }
+
+  /**
+   * GET /partner/v1/user/measurements — raw zone values in cm, grouped by body
+   * region, with estimate flags. The profile's own label stays private.
+   */
+  async measurements() {
+    const { profileLabel: _label, ...released } = liveRelease(await this.profile())
+
+    await this.ctx.req.measurementGrant!.recordUse('measurements')
+
+    return this.ok(released)
   }
 
   protected async profile(): Promise<Measurement> {
