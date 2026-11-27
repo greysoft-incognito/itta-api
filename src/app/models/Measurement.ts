@@ -34,4 +34,12 @@ export class Measurement extends Model {
     estimatedZones: 'json',
     isDefault: 'boolean',
   }
+
+  /** The user's default profile, else their oldest one. */
+  static async defaultFor(userId: string): Promise<Measurement | null> {
+    return (
+      (await Measurement.query().where({ userId, isDefault: true }).first()) ??
+      (await Measurement.query().where({ userId }).orderBy({ createdAt: 'asc' }).first())
+    )
+  }
 }

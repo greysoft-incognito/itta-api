@@ -179,6 +179,7 @@ Router.group(
     Router.get('/partners/:partner', [AdminPartnerController, 'show'], partners)
     Router.patch('/partners/:partner', [AdminPartnerController, 'update'], partners)
     Router.post('/partners/:partner/secret', [AdminPartnerController, 'rotateSecret'], partners)
+    Router.get('/partners/:partner/access-log', [AdminPartnerController, 'accessLog'], partners)
 
     // User management: directory, detail, suspend/reactivate, force-logout.
     const users = [requirePermission('users.manage')]

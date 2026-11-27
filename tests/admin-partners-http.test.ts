@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { AdminAuditLog } from 'src/app/models/AdminAuditLog'
 import { Hash } from '@arkstack/common'
+import { MeasurementLinking } from 'src/app/support/partners/MeasurementLinking'
 import { PartnerClient } from 'src/app/models/PartnerClient'
+import { PartnerFixtures } from './helpers/partners'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
@@ -28,7 +30,10 @@ async function makeUser(role: 'client' | 'admin') {
   return { model, token: (await auth.create(model)).token }
 }
 
+const fixtures = new PartnerFixtures()
+
 afterEach(async () => {
+  await fixtures.cleanup()
   for (const id of partnerIds.splice(0)) {
     await AdminAuditLog.query().where({ targetId: id }).delete()
     await PartnerClient.query().where({ id }).delete()
@@ -133,5 +138,23 @@ describe('admin partner registry', () => {
     const res = await apiRequest(app).get('/api/admin/partners').auth(client.token)
 
     expect(res.status).toBe(403)
+  })
+
+  it('pages through a partner access log', async () => {
+    const admin = await makeUser('admin')
+    const client = await fixtures.client()
+    const shop = await fixtures.partner()
+    const { code } = await MeasurementLinking.issueCode(client.model.id, { scopes: ['sizes'] })
+
+    await MeasurementLinking.redeem(shop.partner, code)
+
+    const res = await apiRequest(app)
+      .get(`/api/admin/partners/${shop.partner.id}/access-log?per_page=10`)
+      .auth(admin.token)
+
+    expect(res.status).toBe(200)
+    expect(res.body.data).toHaveLength(1)
+    expect(res.body.data[0]).toMatchObject({ action: 'link', userId: client.model.id })
+    expect(res.body.meta).toBeTruthy()
   })
 })

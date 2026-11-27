@@ -219,8 +219,5 @@ export async function defaultProfileForOrder(order: Job): Promise<Measurement | 
 
   if (!userId) return null
 
-  return (
-    (await Measurement.query().where({ userId, isDefault: true }).first()) ??
-    (await Measurement.query().where({ userId }).orderBy({ createdAt: 'asc' }).first())
-  )
+  return Measurement.defaultFor(userId)
 }

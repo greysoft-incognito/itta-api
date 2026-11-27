@@ -2,7 +2,9 @@ import { PARTNER_SCOPES, type PartnerScope, isPartnerScope } from 'src/app/suppo
 import { RequestException, perPage } from '@arkstack/common'
 
 import { BaseController } from '@controllers/BaseController'
+import { PartnerAccessLog } from '@app/models/PartnerAccessLog'
 import { PartnerClient } from '@app/models/PartnerClient'
+import PartnerAccessLogCollection from 'src/app/http/resources/PartnerAccessLogCollection'
 import PartnerClientCollection from 'src/app/http/resources/PartnerClientCollection'
 import PartnerClientResource from 'src/app/http/resources/PartnerClientResource'
 import { recordAdminAction } from '@app/support/admin-audit'
@@ -102,6 +104,22 @@ export default class AdminPartnerController extends BaseController {
     })
 
     return this.respond(partner, 'Partner secret rotated', 200, { clientSecret: secret })
+  }
+
+  /** GET /admin/partners/:partner/access-log — the partner's reads, newest first. */
+  async accessLog() {
+    const partner = await this.resolve()
+    const page = await PartnerAccessLog.query()
+      .where({ partnerClientId: partner.id })
+      .when(Boolean(this.query.action), (q) => q.where({ action: String(this.query.action) }))
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+      .paginate(perPage(this.query))
+
+    return new PartnerAccessLogCollection(page).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
   }
 
   private scopesFrom(input: unknown): PartnerScope[] {
