@@ -28,6 +28,7 @@ export const PERMISSIONS: { key: string; description: string }[] = [
   { key: 'delivery.manage', description: 'Dispatch shipments and manage riders' },
   { key: 'metrics.view', description: 'View admin metrics' },
   { key: 'audit.view', description: 'View the admin-action audit trail' },
+  { key: 'partners.manage', description: 'Manage measurement API partners' },
   { key: 'admin.manage', description: 'Manage admin roles and permissions' },
 ]
 
