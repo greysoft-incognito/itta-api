@@ -10,6 +10,7 @@ import TwoFactorDeliveryResource from 'src/app/http/resources/TwoFactorDeliveryR
 import { User } from 'src/app/models/User'
 import { UserNotificationCenter } from '@arkstack/notifications'
 import { ValidationException } from 'kanun'
+import { perPage } from '@arkstack/common'
 import { auth } from 'src/core/auth-instance'
 
 /**
@@ -30,29 +31,23 @@ export default class AuthenticatedUserController extends BaseController {
   }
 
   /**
-   * Get all resources
-   *
-   * @param req
+   * List the signed-in devices, the current one first, then by last activity.
    */
   async index({ req }: HttpContext) {
     const user = req.user!
     const currentSession = await req.session!.token()
 
-    const sessions = (
-      await PersonalAccessToken.query()
-        .where({ userId: user.id })
-        .scope('current', currentSession)
-        .get()
-    ).sort((left, right) => {
-      const leftLastActiveAt = left.lastUsedAt ?? left.createdAt
-      const rightLastActiveAt = right.lastUsedAt ?? right.createdAt
-
-      if (left.isCurrent && !right.isCurrent) return -1
-
-      if (!left.isCurrent && right.isCurrent) return 1
-
-      return rightLastActiveAt?.getTime() - leftLastActiveAt?.getTime()
-    })
+    const sessions = await PersonalAccessToken.query()
+      .where({ userId: user.id })
+      .scope('current', currentSession)
+      .addSelect('coalesce(last_used_at, "createdAt") as "lastActiveAt"')
+      .orderBy([
+        { isCurrent: 'desc' },
+        { lastActiveAt: 'desc' },
+        { createdAt: 'desc' },
+        { id: 'asc' },
+      ] as never)
+      .paginate(perPage(this.query))
 
     return new ActiveSessionCollection(sessions).additional({
       status: 'success',
