@@ -175,4 +175,34 @@ describe('Marketplace listing CRUD HTTP', () => {
 
     expect(response.status).toBe(422)
   })
+
+  it('stores whether the listing shows its sold count and rating', async () => {
+    const { token } = await makeUser('seller')
+
+    const created = await apiRequest(app).post('/api/me/seller/products').auth(token).send({
+      kind: 'accessory',
+      name: 'Beaded Clutch',
+      price: 12000,
+      images: ['https://img/clutch.jpg'],
+    })
+
+    expect(created.status, created.text).toBe(201)
+    expect(created.body.data.showSocialProof).toBe(true)
+    const id = created.body.data.id
+
+    listingIds.push(id)
+
+    const hidden = await apiRequest(app)
+      .patch(`/api/me/seller/products/${id}`)
+      .auth(token)
+      .send({ showSocialProof: false })
+
+    expect(hidden.status, hidden.text).toBe(202)
+    expect(hidden.body.data.showSocialProof).toBe(false)
+    expect(hidden.body.data.name).toBe('Beaded Clutch')
+
+    const shown = await apiRequest(app).get(`/api/marketplace/${id}`)
+
+    expect(shown.body.data.showSocialProof).toBe(false)
+  })
 })

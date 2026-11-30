@@ -53,6 +53,7 @@ export default class MarketProductResource extends Resource {
       rating: this.rating ?? null,
       reviewCount: Number(this.reviewCount ?? 0),
       soldCount: Number(this.soldCount ?? 0),
+      showSocialProof: this.showSocialProof ?? true,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }
