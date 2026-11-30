@@ -80,6 +80,7 @@ export default class MarketListingController extends BaseController {
       variants: ['nullable', 'array'],
       sellerLocation: ['nullable', 'string'],
       targetGender: ['nullable', 'in:female,male,unisex'],
+      showSocialProof: ['nullable', 'boolean'],
     })
     const kind = KINDS[data.kind as keyof typeof KINDS]
     const userId = this.ctx.req.user!.id
@@ -113,6 +114,7 @@ export default class MarketListingController extends BaseController {
           price: data.price,
           sellerLocation: data.sellerLocation,
           targetGender: data.targetGender ?? null,
+          showSocialProof: data.showSocialProof ?? true,
           soldCount: 0,
         })
         .save()
@@ -157,13 +159,18 @@ export default class MarketListingController extends BaseController {
       variants: ['nullable', 'array'],
       sellerLocation: ['nullable', 'string'],
       targetGender: ['nullable', 'in:female,male,unisex'],
+      showSocialProof: ['nullable', 'boolean'],
     })
 
     // `data` only carries the keys the request actually sent, so filling the
     // detail with it leaves untouched fields alone. Accessories have no sizes.
     if (marketListing.kind !== 'ready-made') delete (data as { sizes?: unknown }).sizes
-    // targetGender lives on the listing index, not the per-kind detail.
-    const { targetGender: _, ...detailData } = data as Record<string, unknown>
+    // targetGender and showSocialProof live on the listing index, not the per-kind detail.
+    const {
+      targetGender: _,
+      showSocialProof: __,
+      ...detailData
+    } = data as Record<string, unknown>
 
     await MarketListing.transaction(async () => {
       await detail.fill(detailData).save()
@@ -223,6 +230,8 @@ export default class MarketListingController extends BaseController {
     if ('sellerLocation' in data) columns.sellerLocation = data.sellerLocation
 
     if ('targetGender' in data) columns.targetGender = data.targetGender
+
+    if ('showSocialProof' in data) columns.showSocialProof = data.showSocialProof
 
     if (!Object.keys(columns).length) return
 
