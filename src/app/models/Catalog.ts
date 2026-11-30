@@ -7,6 +7,9 @@ import { User } from './User'
 import { Viewable } from '@app/traits/Viewable'
 
 export class Catalog extends use(HasFashionId, Viewable, Model) {
+  /** Most photos a catalog can carry: the cover plus its previews. */
+  static readonly PHOTO_LIMIT = 12
+
   protected static table = 'catalogs'
   protected static factoryClass = CatalogFactory
 
