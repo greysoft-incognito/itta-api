@@ -169,7 +169,7 @@ export default class CatalogController extends BaseController {
     const data = await this.validate({
       name: ['required', 'string'],
       visibility: ['nullable', 'in:public,premium'],
-      previewSwatches: ['nullable', 'array'],
+      previewSwatches: ['nullable', 'array', `max:${Catalog.PHOTO_LIMIT}`],
     })
     const user = this.ctx.req.user as User
     const { previewSwatches, ...attrs } = data
@@ -216,7 +216,7 @@ export default class CatalogController extends BaseController {
     const data = await this.validate({
       name: ['nullable', 'string'],
       visibility: ['nullable', 'in:public,premium'],
-      previewSwatches: ['nullable', 'array'],
+      previewSwatches: ['nullable', 'array', `max:${Catalog.PHOTO_LIMIT}`],
     })
     const { previewSwatches, ...attrs } = data
 
