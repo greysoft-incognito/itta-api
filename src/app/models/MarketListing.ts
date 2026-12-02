@@ -59,6 +59,15 @@ export class MarketListing extends use(Reviewable, Model) {
     callTraitMethods(MarketListing, 'boot')
   }
 
+  /** Listings the marketplace shows: taken-down ones are hidden. */
+  scopeDiscoverable(query: QueryBuilder<MarketListing>): void {
+    query.whereRaw('taken_down_at IS NULL')
+  }
+
+  scopeMatching(query: QueryBuilder<MarketListing>, term: string): void {
+    query.whereFullText(['name', 'category'], term)
+  }
+
   /** Listings stocked by the seller profile with the given id. */
   scopeSoldBy(query: QueryBuilder<this>, sellerProfileId: string) {
     return query.whereRaw(

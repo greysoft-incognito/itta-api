@@ -34,14 +34,13 @@ export default class SewRequestController extends BaseController {
     const query = SewRequest.query()
       .with(['user', 'fashionId'])
       .withCount('bids')
-      .where({ status: 'open' })
-      .whereRaw('taken_down_at IS NULL')
+      .scope('discoverable')
       .when(this.query.clientId, (q) => q.where({ userId: String(this.query.clientId) }))
       .when(this.query.location, (q) =>
         q.whereRaw('"location" ILIKE ?', [`%${this.query.location}%`]),
       )
       .when(budgetKind === 'fixed' || budgetKind === 'open', (q) => q.where({ budgetKind }))
-      .when(this.query.search, (q) => q.whereFullText(['body'], String(this.query.search)))
+      .when(this.query.search, (q) => q.scope('matching', String(this.query.search)))
       .when(this.query.tag, (q) =>
         q.whereRaw('"tags"::jsonb @> ?::jsonb', [JSON.stringify([this.query.tag])]),
       )
@@ -69,8 +68,7 @@ export default class SewRequestController extends BaseController {
     const posts = await SewRequest.query()
       .with(['user', 'fashionId'])
       .withCount('bids')
-      .where({ status: 'open' })
-      .whereRaw('taken_down_at IS NULL')
+      .scope('discoverable')
       .when(this.hasVisualsFilter(), (q) => q.whereRaw(POST_HAS_VISUALS_SQL))
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
       .limit(limit)

@@ -31,11 +31,7 @@ export default class TailorProfileController extends BaseController {
       .addSelect(`${placement} as "placement"`)
       // `featured=1`: the homepage rail — tailors whose plan gives top placement (2+).
       .when(this.query.featured, (q) => q.whereRaw(`${placement} >= 2`))
-      .when(this.query.search, (q) =>
-        q.whereHas('user', (uq) =>
-          uq.whereFullText(['firstName', 'lastName'], String(this.query.search)),
-        ),
-      )
+      .when(this.query.search, (q) => q.scope('matching', String(this.query.search)))
       // `filter=top` ranks for discovery server-side (rating, then on-time
       // reliability, then review volume) so paginated clients get a stable
       // best-first order across pages — no client-side re-ranking/over-fetch.
