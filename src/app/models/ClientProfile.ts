@@ -1,9 +1,10 @@
-import { Attribute, CastMap, Model } from 'arkormx'
+import { Attribute, CastMap, Model, QueryBuilder } from 'arkormx'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 
 import { User } from './User'
 import { ClientProfileFactory } from 'src/database/factories/ClientProfileFactory'
 import { Followable } from '@app/traits/Followable'
+import { PublicProfile, profileMatch } from '@app/traits/PublicProfile'
 import { KycProfile } from './KycProfile'
 import { Media } from './Media'
 import { BelongsToRelation } from 'arkormx/relationship'
@@ -12,7 +13,7 @@ import { BelongsToRelation } from 'arkormx/relationship'
 // flags the merged static type here. Runtime is correct; the model behaves as a
 // full Model. Remove this once `use()` preserves the static side upstream.
 // @ts-expect-error -- use() mixin static-side typing limitation
-export class ClientProfile extends use(Followable, Model) {
+export class ClientProfile extends use(Followable, PublicProfile, Model) {
   declare id: string
   declare userId: string
   declare location: string | null
@@ -47,6 +48,11 @@ export class ClientProfile extends use(Followable, Model) {
 
   user() {
     return this.belongsTo(User, 'userId', 'id')
+  }
+
+  /** Profiles whose owner's name matches the term. */
+  scopeMatching(query: QueryBuilder<ClientProfile>, term: string): void {
+    query.whereRaw(...profileMatch(term))
   }
 
   avatarMedia(): BelongsToRelation<this, Media> {

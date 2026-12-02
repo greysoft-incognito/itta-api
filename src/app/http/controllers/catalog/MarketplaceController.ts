@@ -38,7 +38,7 @@ export default class MarketplaceController extends BaseController {
 
     const query = MarketListing.query()
       .with(MarketListing.productRelations)
-      .whereRaw('taken_down_at IS NULL')
+      .scope('discoverable')
       .when(this.query.kind && this.query.kind !== 'all', (q) =>
         q.where({ kind: String(this.query.kind) }),
       )
@@ -49,9 +49,7 @@ export default class MarketplaceController extends BaseController {
       .when(this.query.location, (q) =>
         q.whereRaw('"seller_location" ILIKE ?', [`%${this.query.location}%`]),
       )
-      .when(this.query.search, (q) =>
-        q.whereFullText(['name', 'category'], String(this.query.search)),
-      )
+      .when(this.query.search, (q) => q.scope('matching', String(this.query.search)))
       .when(this.query.minPrice != null, (q) =>
         q.whereRaw('"price" >= ?', [Number(this.query.minPrice)]),
       )

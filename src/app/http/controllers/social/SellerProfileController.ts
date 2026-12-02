@@ -14,9 +14,7 @@ export default class SellerProfileController extends BaseController {
     const query = SellerProfile.query()
       .with(['user.fashionId', 'user.entitlements', 'avatarMedia'])
       .scope('withFollowStats', viewerId)
-      .when(this.query.search, (q) =>
-        q.whereRaw('"business_name" ILIKE ?', [`%${String(this.query.search)}%`]),
-      )
+      .when(this.query.search, (q) => q.scope('matching', String(this.query.search)))
       // `filter=top` ranks for discovery server-side (rating, then on-time
       // reliability, then review volume) so paginated clients get a stable
       // best-first order across pages — no client-side re-ranking/over-fetch.

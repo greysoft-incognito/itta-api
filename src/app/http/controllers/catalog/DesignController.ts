@@ -41,7 +41,7 @@ export default class DesignController extends BaseController {
 
     const query = Design.query()
       .with('fashionId')
-      .when(!ownerViewing, (q) => q.where({ archived: false }))
+      .when(!ownerViewing, (q) => q.scope('discoverable'))
       .when(category && category !== 'kids', (q) => q.whereIn('audience', [category, 'unisex']))
       .when(category && category === 'kids', (q) => q.where({ audience: 'kids' }))
       .when(this.query.tag, (q) => q.where({ tag: this.query.tag }))
@@ -50,9 +50,7 @@ export default class DesignController extends BaseController {
       .when(this.query.catalogId, (q) => q.where({ catalogId: this.query.catalogId }))
       .when(DiasporaTags.flag(this.query.diaspora), (q) => q.where({ diaspora: true }))
       .when(seasons, (q) => q.whereIn('season', seasons ?? []))
-      .when(this.query.search, (q) =>
-        q.whereFullText(['title', 'description', 'category', 'tag'], String(this.query.search)),
-      )
+      .when(this.query.search, (q) => q.scope('matching', String(this.query.search)))
       .when(this.query.location, (q) => q.whereKey('location', String(this.query.location)))
       .when(this.query.isBookmarked, (q) =>
         q.whereHas('likes', (lq) => lq.whereKey('userId', userId)),

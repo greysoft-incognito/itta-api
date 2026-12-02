@@ -1,4 +1,4 @@
-import { CastMap, Model } from 'arkormx'
+import { CastMap, Model, QueryBuilder } from 'arkormx'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 
 import { Bid } from './Bid'
@@ -71,6 +71,15 @@ export class SewRequest extends use(HasFashionId, Model) {
 
   protected static boot() {
     callTraitMethods(SewRequest, 'boot')
+  }
+
+  /** Posts open to bids and not taken down. */
+  scopeDiscoverable(query: QueryBuilder<SewRequest>): void {
+    query.where({ status: 'open' }).whereRaw('taken_down_at IS NULL')
+  }
+
+  scopeMatching(query: QueryBuilder<SewRequest>, term: string): void {
+    query.whereFullText(['body'], term)
   }
 
   user() {

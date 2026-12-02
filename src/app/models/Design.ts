@@ -1,4 +1,4 @@
-import { CastMap, Model } from 'arkormx'
+import { CastMap, Model, QueryBuilder } from 'arkormx'
 import { DesignFactory } from 'src/database/factories/DesignFactory'
 import { Likeable } from '@app/traits/Likeable'
 import { callTraitMethods, use } from '@arkstack/common/utils'
@@ -52,6 +52,15 @@ export class Design extends use(Likeable, HasFashionId, Reviewable, Viewable, Mo
 
   protected static boot() {
     callTraitMethods(Design, 'boot')
+  }
+
+  /** Designs public discovery shows: archived ones stay with their owner. */
+  scopeDiscoverable(query: QueryBuilder<Design>): void {
+    query.where({ archived: false })
+  }
+
+  scopeMatching(query: QueryBuilder<Design>, term: string): void {
+    query.whereFullText(['title', 'description', 'category', 'tag'], term)
   }
 
   user() {
