@@ -49,4 +49,61 @@ describe('Admin metrics overview HTTP', () => {
     // gated
     expect((await apiRequest(app).get('/api/admin/metrics').auth(member.token)).status).toBe(403)
   })
+
+  it('returns a gap-free series per metric for the requested range', async () => {
+    const admin = await makeUser('admin')
+
+    const res = await apiRequest(app).get('/api/admin/metrics/series?range=7d').auth(admin.token)
+
+    expect(res.status, res.text).toBe(200)
+    const d = res.body.data
+
+    expect(d.range).toBe('7d')
+    expect(d.unit).toBe('day')
+    expect(d.buckets).toHaveLength(7)
+
+    const signups = d.metrics.find((m: { key: string }) => m.key === 'signups')
+
+    expect(signups.points).toHaveLength(7)
+    expect(signups.points[6]).toBeGreaterThanOrEqual(1)
+    expect(signups.total).toBeGreaterThanOrEqual(1)
+
+    for (const metric of d.metrics) expect(metric.points).toHaveLength(7)
+  })
+
+  it('falls back to 30 days and buckets longer ranges by week and month', async () => {
+    const admin = await makeUser('admin')
+
+    const fallback = await apiRequest(app)
+      .get('/api/admin/metrics/series?range=bogus')
+      .auth(admin.token)
+    const quarter = await apiRequest(app)
+      .get('/api/admin/metrics/series?range=90d')
+      .auth(admin.token)
+    const year = await apiRequest(app).get('/api/admin/metrics/series?range=12m').auth(admin.token)
+
+    expect(fallback.body.data.buckets).toHaveLength(30)
+    expect(quarter.body.data.unit).toBe('week')
+    expect(quarter.body.data.buckets).toHaveLength(13)
+    expect(year.body.data.unit).toBe('month')
+    expect(year.body.data.buckets).toHaveLength(12)
+  })
+
+  it('returns bounded breakdowns', async () => {
+    const admin = await makeUser('admin')
+    const member = await makeUser('client')
+
+    const res = await apiRequest(app).get('/api/admin/metrics/breakdowns').auth(admin.token)
+
+    expect(res.status, res.text).toBe(200)
+
+    const roles = res.body.data.find((b: { key: string }) => b.key === 'usersByRole')
+
+    expect(roles.items.length).toBeGreaterThan(0)
+    for (const breakdown of res.body.data) expect(breakdown.items.length).toBeLessThanOrEqual(9)
+
+    expect(
+      (await apiRequest(app).get('/api/admin/metrics/breakdowns').auth(member.token)).status,
+    ).toBe(403)
+  })
 })

@@ -161,12 +161,12 @@ Router.group(
     )
     Router.post('/rental-items/:rental/publish', [AdminRentalController, 'publish'], marketplace)
 
-    // Dashboard overview metrics (read-only).
-    Router.get(
-      '/metrics',
-      [AdminMetricsController, 'overview'],
-      [requirePermission('metrics.view')],
-    )
+    // Dashboard overview, historical series and breakdowns (read-only).
+    const metrics = [requirePermission('metrics.view')]
+
+    Router.get('/metrics', [AdminMetricsController, 'overview'], metrics)
+    Router.get('/metrics/series', [AdminMetricsController, 'series'], metrics)
+    Router.get('/metrics/breakdowns', [AdminMetricsController, 'breakdowns'], metrics)
 
     // Admin-action audit trail (read-only).
     Router.get('/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])
