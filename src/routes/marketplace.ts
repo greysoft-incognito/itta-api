@@ -36,6 +36,7 @@ Router.get(
 )
 Router.get('/marketplace/:marketListing', [MarketplaceController, 'show'], [optionalAuth])
 
+Router.get('/tailors/:tailor/catalogs', [CatalogController, 'forTailor'], [optionalAuth])
 Router.get('/catalogs/:catalog/designs', [CatalogController, 'designs'], [optionalAuth])
 Router.post('/catalogs/:catalog/archive', [CatalogController, 'archive'], tailor)
 Router.post('/catalogs/:catalog/unarchive', [CatalogController, 'unarchive'], tailor)
