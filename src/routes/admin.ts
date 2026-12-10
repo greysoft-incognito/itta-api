@@ -259,6 +259,7 @@ Router.group(
 
     Router.get('/permissions', [AdminAccessController, 'permissions'], access)
     Router.get('/roles', [AdminAccessController, 'roles'], access)
+    Router.get('/access/users', [AdminAccessController, 'users'], access)
     Router.post('/roles', [AdminAccessController, 'createRole'], access)
     Router.patch('/roles/:role', [AdminAccessController, 'updateRole'], access)
     Router.delete('/roles/:role', [AdminAccessController, 'deleteRole'], access)

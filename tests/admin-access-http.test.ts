@@ -178,4 +178,56 @@ describe('Admin access (RBAC) management HTTP', () => {
 
     expect(plainMe.body.data).toMatchObject({ isAdmin: false, permissions: [] })
   })
+
+  it('lists users who hold a role or override, filtered by role, and counts role holders', async () => {
+    const admin = await makeUser('admin')
+    const member = await makeUser('client')
+    const overridden = await makeUser('client')
+    const plain = await makeUser('client')
+    const key = `curator-${randomUUID().slice(0, 6)}`
+
+    roleKeys.push(key)
+    await apiRequest(app)
+      .post('/api/admin/roles')
+      .auth(admin.token)
+      .send({ key, permissions: ['support.manage'] })
+    await apiRequest(app)
+      .post(`/api/admin/users/${member.model.id}/roles`)
+      .auth(admin.token)
+      .send({ role: key })
+    await apiRequest(app)
+      .put(`/api/admin/users/${overridden.model.id}/permissions`)
+      .auth(admin.token)
+      .send({ key: 'kyc.review', effect: 'grant' })
+
+    const res = await apiRequest(app)
+      .get('/api/admin/access/users?per_page=100')
+      .auth(admin.token)
+
+    expect(res.status, res.text).toBe(200)
+    expect(res.body.meta).toBeTruthy()
+
+    const ids = res.body.data.map((u: { id: string }) => u.id)
+
+    expect(ids).toContain(member.model.id)
+    expect(ids).toContain(overridden.model.id)
+    expect(ids).toContain(admin.model.id)
+    expect(ids).not.toContain(plain.model.id)
+
+    const row = res.body.data.find((u: { id: string }) => u.id === overridden.model.id)
+
+    expect(row.overrides).toEqual([{ key: 'kyc.review', effect: 'grant' }])
+
+    const byRole = await apiRequest(app)
+      .get(`/api/admin/access/users?role=${key}`)
+      .auth(admin.token)
+
+    expect(byRole.body.data.map((u: { id: string }) => u.id)).toEqual([member.model.id])
+    expect(byRole.body.data[0].roles).toEqual([key])
+
+    const roles = await apiRequest(app).get('/api/admin/roles').auth(admin.token)
+    const role = roles.body.data.find((r: { key: string }) => r.key === key)
+
+    expect(role.userCount).toBe(1)
+  })
 })
