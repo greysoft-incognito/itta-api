@@ -30,13 +30,25 @@ import { requirePermission } from 'src/app/http/middlewares/requirePermission'
 // Admin endpoints. The surface is host-gated (localhost / ADMIN_HOST → else 404),
 // then each route requires a specific permission (RBAC; admins are regular users
 // holding ≥1 admin role/permission). Controllers live under `controllers/admin/`.
+// The caller's own permissions and the read-only dashboard are permission-gated but
+// not host-gated, so admins can open the dashboard from the mobile app.
 Router.group(
   'admin/',
   () => {
-    // The caller's own effective permissions (no specific permission required) — the
-    // admin SPA calls this to decide which surfaces/controls to render.
     Router.get('/me', [AdminAccessController, 'me'])
 
+    const metrics = [requirePermission('metrics.view')]
+
+    Router.get('/metrics', [AdminMetricsController, 'overview'], metrics)
+    Router.get('/metrics/series', [AdminMetricsController, 'series'], metrics)
+    Router.get('/metrics/breakdowns', [AdminMetricsController, 'breakdowns'], metrics)
+  },
+  [auth],
+)
+
+Router.group(
+  'admin/',
+  () => {
     // Support triage: list/inspect tickets, post a follow-up message, move status / respond.
     const support = [requirePermission('support.manage')]
 
@@ -160,13 +172,6 @@ Router.group(
       marketplace,
     )
     Router.post('/rental-items/:rental/publish', [AdminRentalController, 'publish'], marketplace)
-
-    // Dashboard overview, historical series and breakdowns (read-only).
-    const metrics = [requirePermission('metrics.view')]
-
-    Router.get('/metrics', [AdminMetricsController, 'overview'], metrics)
-    Router.get('/metrics/series', [AdminMetricsController, 'series'], metrics)
-    Router.get('/metrics/breakdowns', [AdminMetricsController, 'breakdowns'], metrics)
 
     // Admin-action audit trail (read-only).
     Router.get('/audit', [AdminAuditController, 'index'], [requirePermission('audit.view')])

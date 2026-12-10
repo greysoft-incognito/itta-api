@@ -106,4 +106,23 @@ describe('Admin metrics overview HTTP', () => {
       (await apiRequest(app).get('/api/admin/metrics/breakdowns').auth(member.token)).status,
     ).toBe(403)
   })
+
+  it('serves the dashboard off the admin host but keeps the rest of /admin hidden', async () => {
+    const admin = await makeUser('admin')
+    const configured = process.env.ADMIN_HOST
+
+    process.env.ADMIN_HOST = 'admin.itta.ng'
+
+    try {
+      const offHost = (path: string) =>
+        apiRequest(app).get(path).set('Origin', 'https://itta.ng').auth(admin.token)
+
+      expect((await offHost('/api/admin/me')).status).toBe(200)
+      expect((await offHost('/api/admin/metrics')).status).toBe(200)
+      expect((await offHost('/api/admin/metrics/series')).status).toBe(200)
+      expect((await offHost('/api/admin/users')).status).toBe(404)
+    } finally {
+      process.env.ADMIN_HOST = configured
+    }
+  })
 })
