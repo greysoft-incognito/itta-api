@@ -10,6 +10,7 @@ import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import { HttpContext } from 'clear-router/types/express'
 import { RequestException } from '@arkstack/common'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
@@ -22,17 +23,35 @@ export default class CatalogController extends BaseController {
    * Get all catalogs from the database
    */
   async index(_ctx: HttpContext) {
-    const userId = _ctx.req.user?.id
-    // The owner browsing their own catalogs sees archived ones; public discovery does not.
-    const ownerViewing =
-      Boolean(userId) && (this.query.userId === userId || this.query.providerId === userId)
+    const ownerId = (this.query.userId ?? this.query.providerId) as string | undefined
+
+    return this.listing(ownerId)
+  }
+
+  /**
+   * List a tailor's catalogs, resolved from the tailor profile id
+   */
+  async forTailor() {
+    const profile = await TailorProfile.query()
+      .where({ id: String(this.params.tailor) })
+      .firstOrFail()
+
+    return this.listing(profile.userId)
+  }
+
+  /**
+   * Paginated catalogs, optionally scoped to one owner. The owner sees their
+   * archived catalogs; everyone else does not.
+   */
+  private async listing(ownerId?: string) {
+    const userId = this.ctx.req.user?.id
+    const ownerViewing = Boolean(userId) && ownerId === userId
 
     const query = Catalog.query()
       .with('fashionId')
       .withCount('designs')
       .when(!ownerViewing, (q) => q.where({ archived: false }))
-      .when(this.query.userId, (q) => q.where({ userId: this.query.userId }))
-      .when(this.query.providerId, (q) => q.where({ userId: this.query.providerId }))
+      .when(ownerId, (q) => q.where({ userId: ownerId }))
       .when(this.query.visibility, (q) => q.where({ visibility: String(this.query.visibility) }))
       .when(this.query.search, (q) => q.whereFullText(['name'], String(this.query.search)))
       .orderBy({ id: 'asc' })
