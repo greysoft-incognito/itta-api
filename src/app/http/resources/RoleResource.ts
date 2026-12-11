@@ -15,6 +15,7 @@ export default class RoleResource extends Resource {
       key: this.key,
       description: this.description ?? null,
       permissions: permissions.map((p) => p.getAttribute('key')),
+      userCount: Number(this.resource.getAttribute('userCount') ?? 0),
     }
   }
 }
