@@ -6,9 +6,11 @@ import { Role } from '@app/models/Role'
 import RoleCollection from 'src/app/http/resources/RoleCollection'
 import { RolePermission } from '@app/models/RolePermission'
 import RoleResource from 'src/app/http/resources/RoleResource'
+import AccessUserCollection from 'src/app/http/resources/AccessUserCollection'
 import { User } from '@app/models/User'
 import { UserPermission } from '@app/models/UserPermission'
 import { UserRole } from '@app/models/UserRole'
+import { perPage } from '@arkstack/common'
 import { recordAdminAction } from '@app/support/admin-audit'
 import { resolvePermissions } from '@app/support/permissions'
 
@@ -47,9 +49,13 @@ export default class AdminAccessController extends BaseController {
     })
   }
 
-  /** Every role with its bundled permission keys. */
+  /** Every role with its bundled permission keys and how many users hold it. */
   async roles() {
-    const roles = await Role.query().with('permissions').orderBy({ key: 'asc' }).get()
+    const roles = await Role.query()
+      .with('permissions')
+      .withCount('users as userCount')
+      .orderBy({ key: 'asc' })
+      .get()
 
     return new RoleCollection(roles).additional({
       status: 'success',
@@ -122,6 +128,45 @@ export default class AdminAccessController extends BaseController {
     })
 
     return { status: 'success', message: 'Role deleted', code: 200, data: { key } }
+  }
+
+  /**
+   * Users holding a role, a permission override, or the legacy `admin` account
+   * role, with `?q=` over name/email and `?role=` to narrow to one role.
+   */
+  async users() {
+    const q = this.query.q ? `%${String(this.query.q)}%` : null
+    const role = this.query.role ? String(this.query.role) : null
+
+    const paginator = await User.query()
+      .whereRaw(
+        `(
+          role = 'admin'
+          OR EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = users.id)
+          OR EXISTS (SELECT 1 FROM user_permissions up WHERE up.user_id = users.id)
+        )`,
+      )
+      .when(q, (query) =>
+        query.whereRaw(`(CONCAT_WS(' ', first_name, last_name) ILIKE ? OR email ILIKE ?)`, [q, q]),
+      )
+      .when(role, (query) =>
+        query.whereRaw(
+          `EXISTS (
+            SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+            WHERE ur.user_id = users.id AND r.key = ?
+          )`,
+          [role],
+        ),
+      )
+      .with(['roles', 'permissionOverrides.permission'])
+      .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
+      .paginate(perPage(this.query))
+
+    return new AccessUserCollection(paginator).additional({
+      status: 'success',
+      message: 'OK',
+      code: 200,
+    })
   }
 
   /** A user's roles, individual overrides, and resolved effective permissions. */
