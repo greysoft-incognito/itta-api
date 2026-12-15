@@ -106,7 +106,7 @@ export default class TailorInboxController extends BaseController {
           outcome === 'accepted'
             ? 'A tailor accepted your sew request. Pay to start your order.'
             : 'A tailor declined your sew request.',
-        meta: { requestId: request.id, orderId: request.orderId ?? null },
+        meta: { requestId: request.id, orderId: request.orderId ?? null, side: 'client' },
         dedupeKey: `request-${outcome}:${request.id}`,
       })
     }

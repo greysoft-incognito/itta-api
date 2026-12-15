@@ -157,7 +157,7 @@ export class SewOrderPayments {
         type: 'ORDER_PAID',
         title: 'Payment received',
         description: `Your payment for "${order.title}" is secured. Your tailor can start.`,
-        meta: { orderId: order.id },
+        meta: { orderId: order.id, side: 'client' },
         dedupeKey: `order-paid:${order.id}`,
       })
     }
@@ -169,7 +169,7 @@ export class SewOrderPayments {
         type: 'ORDER_PAID',
         title: 'Client paid, start sewing',
         description: `"${order.title}" is paid and ready to start.`,
-        meta: { orderId: order.id },
+        meta: { orderId: order.id, side: 'provider' },
         dedupeKey: `order-paid-provider:${order.id}`,
       })
     }
@@ -178,11 +178,11 @@ export class SewOrderPayments {
   private static async notifyExpired(order: Job): Promise<void> {
     const { clientUserId, providerUserId } = await orderParticipantUserIds(order)
     const recipients = [
-      { userId: clientUserId, role: 'client' },
-      { userId: providerUserId, role: 'tailor' },
+      { userId: clientUserId, role: 'client', side: 'client' },
+      { userId: providerUserId, role: 'tailor', side: 'provider' },
     ]
 
-    for (const { userId, role } of recipients) {
+    for (const { userId, role, side } of recipients) {
       if (!userId) continue
 
       await notify({
@@ -191,7 +191,7 @@ export class SewOrderPayments {
         type: 'ORDER_CANCELLED',
         title: 'Order cancelled',
         description: `"${order.title}" was cancelled because it was not paid in time.`,
-        meta: { orderId: order.id, reason: 'unpaid' },
+        meta: { orderId: order.id, side, reason: 'unpaid' },
         dedupeKey: `order-expired:${order.id}:${role}`,
       })
     }
