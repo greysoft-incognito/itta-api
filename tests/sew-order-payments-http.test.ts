@@ -203,6 +203,11 @@ describe('Sew order payments HTTP', () => {
         budget: { kind: 'fixed', amount: 80000 },
         shipping: { international: true, country: 'United Kingdom' },
       })
+    const shown = await apiRequest(app)
+      .get(`/api/tailor/inbox/${abroad.body.data.id}`)
+      .auth(tailor.token)
+
+    expect(shown.body.data.needsQuote).toBe(true)
 
     await apiRequest(app)
       .patch(`/api/tailor/inbox/${abroad.body.data.id}/accept`)
