@@ -153,6 +153,11 @@ describe('Sew order payments HTTP', () => {
 
     expect(paid.paidAt).toBeTruthy()
 
+    const shown = await apiRequest(app).get(`/api/orders/${order.id}`).auth(client.token)
+
+    expect(shown.body.data).toMatchObject({ status: 'active', amountDue: 45000 })
+    expect(shown.body.data.paidAt).toBeTruthy()
+
     await apiRequest(app)
       .patch(`/api/orders/${order.id}/milestones`)
       .auth(tailor.token)
