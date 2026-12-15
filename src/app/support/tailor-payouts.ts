@@ -17,14 +17,6 @@ export interface TailorBalance {
   currency: string
 }
 
-/**
- * A tailor's net earning on one job: the agreed price minus the sew-job
- * commission of the tailor's plan (see support/commission.ts).
- */
-function netEarning(job: Job, feeBps: number): number {
-  return netOf(Number(job.getAttribute('price') ?? 0), feeBps)
-}
-
 /** A masked, human-readable summary of the tailor's payout account. */
 function bankSummaryOf(profile: TailorProfile): string {
   const tail = String(profile.accountNumber ?? '').slice(-4)
@@ -67,10 +59,10 @@ export async function payoutAccountSummary(
 }
 
 /**
- * Available-to-withdraw, pending-clearance, and lifetime earnings for a tailor.
- * Completed jobs clear into `lifetime`; active (in-flight) jobs sit in
- * `pendingClearance`. `available` is lifetime minus already pending/paid payouts.
- * Disputed and cancelled jobs are excluded from both buckets.
+ * Available-to-withdraw, pending-clearance, and lifetime earnings for a tailor,
+ * net of the plan's sew-job commission. Only paid jobs count: completed ones
+ * clear into `lifetime`, active ones sit in `pendingClearance`. `available` is
+ * lifetime minus already pending/paid payouts.
  */
 export async function computeTailorBalance(
   userId: string,
@@ -82,32 +74,25 @@ export async function computeTailorBalance(
 
   // The profile owner's plan sets the rate (a curator operating it doesn't change it).
   const feeBps = await providerCommissionBps(profile.userId, 'tailor', 'sew_job')
-  const jobs = (
-    await Job.query()
-      .where({ providerType: 'TailorProfile', providerId: profile.id })
-      .whereIn('status', ['active', 'completed'])
-      .get()
-  ).all()
-
-  let lifetime = 0
-  let pendingClearance = 0
-
-  for (const job of jobs) {
-    const net = netEarning(job, feeBps)
-
-    if (String(job.getAttribute('status')) === 'completed') lifetime += net
-    else pendingClearance += net
-  }
+  const paidPrice = (status: 'active' | 'completed') =>
+    Job.query()
+      .where({ providerType: 'TailorProfile', providerId: profile.id, status })
+      .whereNotNull('paidAt')
+      .sum('price')
+      .then((sum) => netOf(Number(sum ?? 0), feeBps))
+  const [lifetime, pendingClearance] = await Promise.all([
+    paidPrice('completed'),
+    paidPrice('active'),
+  ])
 
   // Reservation is scoped to this profile, not the user: a curator's studios
   // each withdraw against their own earnings (see tailorProfileId on payouts).
-  const payouts = (
-    await TailorPayout.query()
+  const reserved = Number(
+    (await TailorPayout.query()
       .where({ tailorProfileId: profile.id })
       .whereIn('status', ['pending', 'paid'])
-      .get()
-  ).all()
-  const reserved = payouts.reduce((sum, p) => sum + Number(p.getAttribute('amount') ?? 0), 0)
+      .sum('amount')) ?? 0,
+  )
 
   return {
     available: Math.max(0, lifetime - reserved),

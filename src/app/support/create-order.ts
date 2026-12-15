@@ -28,7 +28,8 @@ export interface CreateOrderInput {
  * Create a canonical order with its full milestone set. Scheduling is snapshotted
  * at creation: the promised date (and its immutable original) come from the
  * accepted terms; the hard stop falls back to an auto grace window when the
- * client did not set one. Call inside the acceptance transaction.
+ * client did not set one. The order waits in `pending_payment` until the client
+ * pays (see support/sew-order-payments.ts). Call inside the acceptance transaction.
  */
 export async function createOrder(input: CreateOrderInput): Promise<Job> {
   const startedAt = new Date().toISOString()
@@ -38,7 +39,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Job> {
   const order = await new Job()
     .fill({
       title: input.title || 'New sew job',
-      status: 'active',
+      status: 'pending_payment',
       currentStage: 'request-accepted',
       price: input.price,
       postId: input.postId ?? null,

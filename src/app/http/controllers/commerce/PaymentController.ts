@@ -13,14 +13,18 @@ import { applyTransferEvent } from '@app/support/seller-payouts'
 import { applyTransferEvent as applyTailorTransferEvent } from '@app/support/tailor-payouts'
 import { MarketplaceOrder } from '@app/models/MarketplaceOrder'
 import { PaymentTransaction } from '@app/models/PaymentTransaction'
+import { Job } from '@app/models/Job'
 import { RequestException } from '@arkstack/common'
+import { SewOrderPayments } from '@app/support/sew-order-payments'
 import { User } from '@app/models/User'
 import { randomUUID } from 'node:crypto'
 
 /**
  * PaymentController
  *
- * Paystack payment lifecycle for a marketplace order: the buyer initializes a
+ * Paystack payment lifecycle for marketplace orders and sew orders (rental and
+ * subscription charges settle through the same verify and webhook). For a
+ * marketplace order the buyer initializes a
  * transaction (`pay`) and is redirected to Paystack; Paystack confirms back via
  * the server-to-server `webhook` (HMAC-verified) and/or the client-side
  * `verify` redirect. Both confirmation paths funnel through the idempotent
@@ -70,10 +74,31 @@ export default class PaymentController extends BaseController {
     }
   }
 
+  /** POST /orders/:job/pay — the client starts paying for an accepted sew order. */
+  async payOrder() {
+    const order = await Job.query().findOrFail(String(this.params.job))
+    const init = await SewOrderPayments.initialize(this.ctx.req.user!.id, order)
+
+    return { status: 'success', message: 'Payment initialized', code: 201, data: init }
+  }
+
   /** GET /payments/:reference/verify — client redirect confirmation. */
   async verify() {
     const reference = String(this.params.reference)
     const result = await verifyTransaction(reference)
+
+    if (SewOrderPayments.isReference(reference)) {
+      const order =
+        result.status === 'success' ? await SewOrderPayments.settle(reference, result) : null
+      const paid = order?.status === 'active'
+
+      return {
+        status: 'success',
+        message: paid ? 'Payment verified' : 'Payment not completed',
+        code: 200,
+        data: { paid, orderStatus: order?.status ?? null, providerStatus: result.status },
+      }
+    }
 
     // Rental bookings settle on their own status, not an order.
     if (reference.startsWith('rent_')) {
@@ -118,14 +143,26 @@ export default class PaymentController extends BaseController {
 
     const event = this.body as {
       event?: string
-      data?: { reference?: string; transaction_reference?: string; status?: string }
+      data?: {
+        reference?: string
+        transaction_reference?: string
+        status?: string
+        amount?: number
+        currency?: string
+      }
     }
 
     if (event.event === 'charge.success' && event.data?.reference) {
-      // One charge.success stream funds order, rental and subscription
-      // payments. The `rent_` reference routes rental bookings; everything
-      // else tries the order path, then falls through to subscriptions.
-      if (event.data.reference.startsWith('rent_')) {
+      // One charge.success stream funds sew order, marketplace order, rental
+      // and subscription payments. The `sew_` and `rent_` references route sew
+      // orders and rentals; everything else tries the marketplace order path,
+      // then falls through to subscriptions.
+      if (SewOrderPayments.isReference(event.data.reference)) {
+        await SewOrderPayments.settle(event.data.reference, {
+          amountSubunit: event.data.amount,
+          currency: event.data.currency,
+        })
+      } else if (event.data.reference.startsWith('rent_')) {
         await applyRentalPayment(event.data.reference)
       } else {
         const order = await applyPaymentSuccess(

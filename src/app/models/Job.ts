@@ -8,14 +8,15 @@ import { OrderExtension } from './OrderExtension'
 import { OrderMilestone } from './OrderMilestone'
 import { OrderReview } from './OrderReview'
 
-export type OrderStatus = 'active' | 'completed' | 'disputed' | 'cancelled'
+export type OrderStatus = 'pending_payment' | 'active' | 'completed' | 'disputed' | 'cancelled'
 
 /**
  * Job (order)
  *
  * The canonical order created when a bid is accepted or a direct request is
  * taken on. Owns the commercial terms, scheduling dates, lifecycle status, and
- * the normalized milestone set.
+ * the normalized milestone set. It waits in `pending_payment` until the client
+ * pays {@link Job.amountDue}(), then becomes `active`.
  */
 export class Job extends use(HasFashionId, Model) {
   protected static table = 'jobs'
@@ -52,6 +53,8 @@ export class Job extends use(HasFashionId, Model) {
   declare deliveryAddressId?: string | null
   declare deliveryAddress?: Record<string, unknown> | null
   declare deliveryFee?: number | null
+  declare paymentReference?: string | null
+  declare paidAt?: Date | string | null
   declare createdAt: Date
   declare updatedAt: Date
 
@@ -64,6 +67,11 @@ export class Job extends use(HasFashionId, Model) {
 
   protected static boot() {
     callTraitMethods(Job, 'boot')
+  }
+
+  /** What the client pays to start the order: the agreed price plus delivery. */
+  amountDue(): number {
+    return Number(this.price ?? 0) + Number(this.deliveryFee ?? 0)
   }
 
   milestones() {

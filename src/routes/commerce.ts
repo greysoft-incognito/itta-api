@@ -44,6 +44,7 @@ Router.middleware([auth], () => {
 
   // Payments: initialize, then client-side verify after the Paystack redirect.
   Router.post('/marketplace-orders/:order/pay', [PaymentController, 'pay'])
+  Router.post('/orders/:job/pay', [PaymentController, 'payOrder'])
   Router.get('/payments/:reference/verify', [PaymentController, 'verify'])
 
   // Premium subscriptions: list plans, subscribe (→ Paystack), verify, manage.

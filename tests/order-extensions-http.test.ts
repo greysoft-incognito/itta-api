@@ -10,6 +10,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { createOrder } from 'src/app/support/create-order'
+import { markPaid } from './helpers/sew-order-payment'
 import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
@@ -53,15 +54,17 @@ describe('Order extensions HTTP', () => {
   })
 
   async function order(clientProfileId: string, tailorProfileId: string) {
-    const created = await createOrder({
-      title: 'Extension order',
-      price: 50000,
-      clientProfileId,
-      tailorProfileId,
-      clientName: 'Cli Party',
-      providerName: 'Ext Party',
-      promisedDays: 10,
-    })
+    const created = await markPaid(
+      await createOrder({
+        title: 'Extension order',
+        price: 50000,
+        clientProfileId,
+        tailorProfileId,
+        clientName: 'Cli Party',
+        providerName: 'Ext Party',
+        promisedDays: 10,
+      }),
+    )
 
     orderIds.push(created.id)
 

@@ -63,9 +63,15 @@ export default class TailorInboxController extends BaseController {
       throw new RequestException(`Cannot accept a ${directSewRequest.status} request`, 422)
     }
 
+    const needsQuote = directSewRequest.needsQuote()
+    const data = await this.validate({
+      price: [needsQuote ? 'required' : 'nullable', 'integer', 'min:1', 'max:2147483647'],
+    })
+    const price = needsQuote ? Number(data.price) : Number(directSewRequest.budgetAmount)
+
     await DirectSewRequest.transaction(async () => {
       await directSewRequest.fill({ status: 'accepted' }).save()
-      const order = await this.createOrderFromRequest(directSewRequest)
+      const order = await this.createOrderFromRequest(directSewRequest, price)
 
       if (order) await directSewRequest.fill({ orderId: order.id }).save()
     })
@@ -98,16 +104,19 @@ export default class TailorInboxController extends BaseController {
         title: outcome === 'accepted' ? 'Request accepted' : 'Request declined',
         description:
           outcome === 'accepted'
-            ? 'A tailor accepted your sew request.'
+            ? 'A tailor accepted your sew request. Pay to start your order.'
             : 'A tailor declined your sew request.',
-        meta: { requestId: request.id },
+        meta: { requestId: request.id, orderId: request.orderId ?? null },
         dedupeKey: `request-${outcome}:${request.id}`,
       })
     }
   }
 
-  /** Turn an accepted direct request into a canonical order. */
-  private async createOrderFromRequest(request: DirectSewRequest): Promise<Job | null> {
+  /** Turn an accepted direct request into a canonical order awaiting the client's payment. */
+  private async createOrderFromRequest(
+    request: DirectSewRequest,
+    price: number,
+  ): Promise<Job | null> {
     const tailorProfile = await TailorProfile.query().where({ userId: request.providerId }).first()
 
     if (!tailorProfile) return null
@@ -124,7 +133,7 @@ export default class TailorInboxController extends BaseController {
 
     return createOrder({
       title: description?.slice(0, 40) || 'Custom sew order',
-      price: request.budgetKind === 'fixed' ? (request.budgetAmount ?? null) : null,
+      price,
       clientProfileId: clientProfile?.id ?? null,
       tailorProfileId: tailorProfile.id,
       clientName: (client?.getAttribute('name') as string) ?? null,
