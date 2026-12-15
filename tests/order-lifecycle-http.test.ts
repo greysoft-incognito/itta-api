@@ -10,6 +10,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
+import { payOrder } from './helpers/sew-order-payment'
 import { verifyKyc } from './helpers/kyc'
 
 const postIds: string[] = []
@@ -104,6 +105,8 @@ describe('Order lifecycle HTTP', () => {
       .post(`/api/bids/${bid.body.data.id}/accept`)
       .auth(clientToken)
       .send({})
+
+    await payOrder(clientToken, accepted.body.data.order.id)
 
     return accepted.body.data.order
   }

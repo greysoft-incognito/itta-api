@@ -48,6 +48,7 @@ async function tailorOwner(price = 100000) {
       providerId: profile.id,
       price,
       durationDays: 7,
+      paidAt: new Date(),
     })
     .save()
 

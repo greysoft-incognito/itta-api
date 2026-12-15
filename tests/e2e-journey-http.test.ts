@@ -10,6 +10,7 @@ import { User } from 'src/app/models/User'
 import { UserNotification } from 'src/app/models/UserNotification'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
+import { payOrder } from './helpers/sew-order-payment'
 import { randomUUID } from 'node:crypto'
 import { verifyKyc } from './helpers/kyc'
 
@@ -149,6 +150,9 @@ describe('End-to-end journey HTTP', () => {
     ).all()
 
     expect(acceptNote).toHaveLength(1)
+
+    // The client pays, which starts the order.
+    await payOrder(clientToken, orderId)
 
     // 4. Tailor advances the order through delivery.
     for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress', 'delivered']) {

@@ -117,7 +117,7 @@ export default class BidController extends BaseController {
     if (existing) throw new RequestException('You already have an active bid on this post', 409)
 
     const data = await this.validate({
-      amount: ['required', 'integer', 'min:0', 'max:2147483647'],
+      amount: ['required', 'integer', 'min:1', 'max:2147483647'],
       estimatedDays: ['required', 'integer', 'min:1', 'max:365'],
       message: ['nullable', 'string'],
     })
@@ -357,7 +357,7 @@ export default class BidController extends BaseController {
         recipientRole: 'tailor',
         type: 'BID_ACCEPTED',
         title: 'Your bid was accepted',
-        description: 'A client accepted your bid. The order has been created.',
+        description: 'A client accepted your bid. The order starts once they pay.',
         meta: { bidId: bid.id, postId: post.id, side: 'provider' },
         dedupeKey: `bid-accepted:${bid.id}`,
       })

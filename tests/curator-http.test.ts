@@ -134,6 +134,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
         providerId: tailorA,
         price: 100000,
         durationDays: 7,
+        paidAt: new Date(),
       })
       .save()
     await new Job()
@@ -144,6 +145,7 @@ describe('Curator role & per-profile sessions (Phase 15B/C)', () => {
         providerId: tailorB,
         price: 50000,
         durationDays: 7,
+        paidAt: new Date(),
       })
       .save()
 

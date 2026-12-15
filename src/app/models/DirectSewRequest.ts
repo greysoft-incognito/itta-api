@@ -89,6 +89,18 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
     callTraitMethods(DirectSewRequest, 'boot')
   }
 
+  /**
+   * Whether the tailor must quote a price when accepting: the client set no
+   * fixed budget, or the piece ships abroad and the quote has to cover shipping.
+   */
+  needsQuote(): boolean {
+    return (
+      this.budgetKind !== 'fixed' ||
+      this.budgetAmount == null ||
+      Boolean(this.shipping?.international)
+    )
+  }
+
   client() {
     return this.belongsTo(User, 'clientId', 'id')
   }
