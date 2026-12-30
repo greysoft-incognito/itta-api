@@ -9,6 +9,11 @@ import { User } from './User'
 
 export type DirectSewRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled'
 
+/** Who supplies the fabric for a request. */
+export const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'tailor-sources'] as const
+
+export type FabricHandling = (typeof FABRIC_HANDLING)[number]
+
 export interface DesignReference {
   kind: 'catalog' | 'fashion-id' | 'upload' | 'description'
   designId?: string
@@ -43,7 +48,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   declare snapshotLabel?: string | null
   declare snapshotValues?: Record<string, number> | null
   declare snapshotCompleteness: number
-  declare fabricHandling: string
+  declare fabricHandling: FabricHandling
   declare budgetKind: string
   declare budgetAmount?: number | null
   declare desiredDeliveryDate?: Date | string | null

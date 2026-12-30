@@ -73,6 +73,27 @@ describe('Direct sew requests HTTP', () => {
     userIds.length = 0
   })
 
+  it.each(['market-purchase', 'own-fabric', 'tailor-sources'])(
+    'accepts the %s fabric choice',
+    async (fabricHandling) => {
+      const client = await user('client')
+      const tailor = await user('tailor')
+
+      const created = await apiRequest(app)
+        .post('/api/sew-requests')
+        .auth(client.token)
+        .send({
+          providerId: tailor.tailorProfileId!,
+          designReference: { kind: 'description', description: 'Kaftan' },
+          fabricHandling,
+          budget: { kind: 'fixed', amount: 40000 },
+        })
+
+      expect(created.status, created.text).toBe(201)
+      expect(created.body.data.fabricHandling).toBe(fabricHandling)
+    },
+  )
+
   it('creates with a measurement snapshot, surfaces it in the tailor inbox, and runs the state machine', async () => {
     const client = await user('client')
     const tailor = await user('tailor')
@@ -89,7 +110,7 @@ describe('Direct sew requests HTTP', () => {
           description: 'Royal agbada, burgundy, gold embroidery',
         },
         measurementProfileId: profile.id,
-        fabricHandling: 'provider-sources',
+        fabricHandling: 'tailor-sources',
         budget: { kind: 'fixed', amount: 65000 },
         desiredDeliveryDate: '2026-08-01',
         notes: "For my brother's wedding.",
@@ -127,6 +148,7 @@ describe('Direct sew requests HTTP', () => {
     expect(item.clientInitials).toBe('OA')
     expect(item.designSummary).toBe('Royal agbada, burgundy, gold embroidery')
     expect(item.budget).toBe(65000)
+    expect(item.fabricHandling).toBe('tailor-sources')
     expect(item.measurementCompletion).toBe(15)
 
     // reply (with questions) keeps it pending but marks it "replied"
@@ -171,7 +193,7 @@ describe('Direct sew requests HTTP', () => {
       .send({
         providerId: tailor.tailorProfileId!,
         designReference: { kind: 'description', description: 'Lace gown, ivory' },
-        fabricHandling: 'provider-sources',
+        fabricHandling: 'tailor-sources',
         budget: { kind: 'open' },
       })
 
@@ -285,7 +307,7 @@ describe('Direct sew requests HTTP', () => {
     const body = {
       providerId: tailor.tailorProfileId!,
       designReference: { kind: 'description', description: 'Lined wool agbada' },
-      fabricHandling: 'provider-sources',
+      fabricHandling: 'tailor-sources',
       budget: { kind: 'fixed', amount: 40000 },
     }
 
@@ -333,7 +355,7 @@ describe('Direct sew requests HTTP', () => {
     const body = {
       providerId: tailor.tailorProfileId!,
       designReference: { kind: 'description', description: 'Kaftan with delivery' },
-      fabricHandling: 'provider-sources',
+      fabricHandling: 'tailor-sources',
       budget: { kind: 'fixed', amount: 30000 },
     }
 
