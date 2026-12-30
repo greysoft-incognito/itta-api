@@ -1,4 +1,10 @@
-import { DesignReference, DirectSewRequest, SewRequestShipping } from '@app/models/DirectSewRequest'
+import {
+  DesignReference,
+  DirectSewRequest,
+  FABRIC_HANDLING,
+  FabricHandling,
+  SewRequestShipping,
+} from '@app/models/DirectSewRequest'
 import { KYC_HIGH_VALUE_REQUEST } from 'src/app/support/kyc/tier'
 
 import { Address } from '@app/models/Address'
@@ -17,7 +23,6 @@ import { completenessOf } from 'src/app/support/measurement-zones'
 import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
 
-const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'provider-sources']
 const DESIGN_REFERENCE_KINDS = ['catalog', 'fashion-id', 'upload', 'description']
 
 /**
@@ -122,7 +127,7 @@ export default class DirectSewRequestController extends BaseController {
         snapshotLabel: profile?.label ?? null,
         snapshotValues: profile?.values ?? {},
         snapshotCompleteness: profile ? completenessOf(profile.values) : 0,
-        fabricHandling: data.fabricHandling,
+        fabricHandling: data.fabricHandling as FabricHandling,
         budgetKind: budget.kind,
         budgetAmount: budget.amount,
         desiredDeliveryDate: data.desiredDeliveryDate ?? null,

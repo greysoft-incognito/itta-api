@@ -1,6 +1,6 @@
 import { ClientProfile } from 'src/app/models/ClientProfile'
 import { TailorProfile } from 'src/app/models/TailorProfile'
-import { DirectSewRequest } from 'src/app/models/DirectSewRequest'
+import { DirectSewRequest, FABRIC_HANDLING } from 'src/app/models/DirectSewRequest'
 import { Measurement } from 'src/app/models/Measurement'
 import { MeasurementFactory } from '../factories/MeasurementFactory'
 import { Seeder } from '@arkstack/database'
@@ -8,7 +8,6 @@ import type { User } from 'src/app/models/User'
 import { completenessOf } from 'src/app/support/measurement-zones'
 import { fakerEN_NG as faker } from '@faker-js/faker'
 
-const FABRIC_HANDLING = ['provider-sources', 'own-fabric', 'market-purchase'] as const
 const REQUEST_STATUS = ['pending', 'pending', 'accepted'] as const
 
 /**

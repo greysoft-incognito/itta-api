@@ -68,7 +68,7 @@ const directRequest = (token: string, providerId: string, budget: Record<string,
     .send({
       providerId,
       designReference: { kind: 'description', description: 'Lace gown, ivory' },
-      fabricHandling: 'provider-sources',
+      fabricHandling: 'tailor-sources',
       budget,
     })
 
