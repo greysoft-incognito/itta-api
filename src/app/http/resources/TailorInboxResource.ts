@@ -1,4 +1,5 @@
 import { DesignReference } from '@app/models/DirectSewRequest'
+import type { RequestedDesign } from 'src/app/support/requested-designs'
 import { Resource } from 'resora'
 import { resolveFashionId } from 'src/core/utils'
 
@@ -15,6 +16,7 @@ export default class TailorInboxResource extends Resource {
   data() {
     const client = this.resource.getAttribute?.('client') as
       { getAttribute?: (k: string) => unknown; name?: string } | undefined
+    const design = (this.resource.getAttribute?.('design') ?? null) as RequestedDesign | null
     const name = String(client?.getAttribute?.('name') ?? client?.name ?? '')
 
     return {
@@ -23,7 +25,8 @@ export default class TailorInboxResource extends Resource {
       clientId: this.clientId,
       clientName: name,
       clientInitials: this.initialsOf(name),
-      designSummary: this.summarize(this.designReference as DesignReference),
+      designSummary: this.summarize(this.designReference as DesignReference, design),
+      design,
       fabricHandling: this.fabricHandling,
       fabric: this.fabric ?? null,
       budget: Number(this.budgetAmount ?? 0),
@@ -52,7 +55,12 @@ export default class TailorInboxResource extends Resource {
   }
 
   /** A short, human-readable summary of what the client wants made. */
-  summarize(reference: DesignReference | null | undefined): string {
+  summarize(
+    reference: DesignReference | null | undefined,
+    design: RequestedDesign | null = null,
+  ): string {
+    if (design?.title) return design.title
+
     if (!reference) return 'Custom request'
 
     if (reference.description) return reference.description

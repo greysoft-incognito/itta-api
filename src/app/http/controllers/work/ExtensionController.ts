@@ -5,6 +5,7 @@ import { ClientProfile } from '@app/models/ClientProfile'
 import { Job } from '@app/models/Job'
 import { OrderExtension } from '@app/models/OrderExtension'
 import OrderResource from 'src/app/http/resources/OrderResource'
+import { RequestedDesigns } from 'src/app/support/requested-designs'
 import { RequestException } from '@arkstack/common'
 import { orderParticipantUserIds } from 'src/app/support/order-participants'
 
@@ -221,6 +222,7 @@ export default class ExtensionController extends BaseController {
     } as never)
     await order.load('extensions')
     await order.loadDirectRequest()
+    await RequestedDesigns.hydrateOrders([order])
 
     return new OrderResource(order).additional({
       status: 'success',

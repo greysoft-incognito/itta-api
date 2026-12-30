@@ -11,7 +11,7 @@ import { CatalogTag } from 'src/app/support/catalog-tag'
 import { Design } from '@app/models/Design'
 import DesignCollection from 'src/app/http/resources/DesignCollection'
 import DesignResource from 'src/app/http/resources/DesignResource'
-import { HttpContext } from 'clear-router/types/express'
+import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
 import { perPage } from '@arkstack/common'
@@ -30,14 +30,29 @@ export default class DesignController extends BaseController {
   /**
    * Get all resource from the database
    */
-  async index({ req }: HttpContext) {
-    const userId = req.user?.id
+  async index() {
+    return this.listing()
+  }
+
+  /** GET /tailors/:tailor/designs: a tailor's designs, by tailor-profile id. */
+  async forTailor() {
+    const profile = await TailorProfile.query()
+      .where({ id: String(this.params.tailor) })
+      .firstOrFail()
+
+    return this.listing(profile.userId)
+  }
+
+  /** Paginated designs matching the query filters, optionally scoped to one owner. */
+  private async listing(ownerId?: string) {
+    const userId = this.ctx.req.user?.id
     const category = String(this.query.category ?? '').toLowerCase()
     const seasons = DiasporaTags.seasonsFor(this.query.season)
     // The owner browsing their own listings sees archived ones (My listings);
     // public discovery never does.
     const ownerViewing =
-      Boolean(userId) && (this.query.userId === userId || this.query.providerId === userId)
+      Boolean(userId) &&
+      [ownerId, this.query.userId, this.query.providerId].some((owner) => owner === userId)
 
     const query = Design.query()
       .with('fashionId')
@@ -45,6 +60,7 @@ export default class DesignController extends BaseController {
       .when(category && category !== 'kids', (q) => q.whereIn('audience', [category, 'unisex']))
       .when(category && category === 'kids', (q) => q.where({ audience: 'kids' }))
       .when(this.query.tag, (q) => q.where({ tag: this.query.tag }))
+      .when(ownerId, (q) => q.where({ userId: ownerId }))
       .when(this.query.userId, (q) => q.where({ userId: this.query.userId }))
       .when(this.query.providerId, (q) => q.where({ userId: this.query.providerId }))
       .when(this.query.catalogId, (q) => q.where({ catalogId: this.query.catalogId }))

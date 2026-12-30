@@ -1,4 +1,6 @@
 import { Resource } from 'resora'
+import type { TailorProfile } from '@app/models/TailorProfile'
+import type { User } from '@app/models/User'
 import { resolveFashionId } from 'src/core/utils'
 
 /**
@@ -9,12 +11,20 @@ import { resolveFashionId } from 'src/core/utils'
  */
 export default class DirectSewRequestResource extends Resource {
   data() {
+    const provider = this.resource.getAttribute?.('provider') as User | null | undefined
+    const tailor = provider?.getAttribute('tailorProfile') as TailorProfile | null | undefined
+
     return {
       id: this.id,
       fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
       clientId: this.clientId,
       providerId: this.providerId,
+      // The tailor's profile id, what `/tailors/:tailor` takes.
+      tailorId: tailor?.id ?? null,
+      tailorName: (provider?.getAttribute('name') as string | undefined) ?? null,
+      orderId: this.orderId ?? null,
       designReference: this.designReference ?? null,
+      design: this.resource.getAttribute?.('design') ?? null,
       measurementProfileId: this.measurementProfileId ?? null,
       measurementSnapshot: {
         label: this.snapshotLabel ?? null,
