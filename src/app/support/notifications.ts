@@ -48,8 +48,14 @@ export function iconToneFor(kind: NotificationKind): IconTone {
   return NOTIFICATION_TONES[kind]
 }
 
-/** Derive a deep link from a notification's meta payload. */
-export function notificationHref(meta: Record<string, unknown> | null | undefined): string | null {
+/**
+ * Derive a deep link from a notification's meta payload. `recipientRole` picks the
+ * route of a sew request whose payload carries no `side`.
+ */
+export function notificationHref(
+  meta: Record<string, unknown> | null | undefined,
+  recipientRole?: string | null,
+): string | null {
   if (!meta) return null
 
   // `side` ('client' | 'provider') is the recipient's role for this entity, set at
@@ -76,7 +82,15 @@ export function notificationHref(meta: Record<string, unknown> | null | undefine
     return `/sew-posts/${meta.postId}`
   }
 
-  if (meta.requestId) return `/requests/${meta.requestId}`
+  if (meta.requestId) {
+    if (side === 'provider' || recipientRole === 'tailor')
+      return `/tailor/requests/${meta.requestId}`
+
+    // Clients follow a direct request from their list; it has no page of its own.
+    if (side === 'client' || recipientRole === 'client') return '/client/my-requests?tab=direct'
+
+    return `/requests/${meta.requestId}`
+  }
 
   return null
 }
