@@ -7,6 +7,7 @@ import { quoteGarmentDelivery } from 'src/app/support/garment-delivery'
 import { RequestException } from '@arkstack/common'
 import TailorInboxCollection from 'src/app/http/resources/TailorInboxCollection'
 import TailorInboxResource from 'src/app/http/resources/TailorInboxResource'
+import { RequestedDesigns } from 'src/app/support/requested-designs'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { User } from '@app/models/User'
 import { assertOwner } from 'src/app/http/authorization'
@@ -35,7 +36,11 @@ export default class TailorInboxController extends BaseController {
       .when(this.query.status, (q) => q.whereKey('status', String(this.query.status) as never))
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-    return new TailorInboxCollection(await query.paginate(perPage(this.query))).additional({
+    const paginator = await query.paginate(perPage(this.query))
+
+    await RequestedDesigns.hydrateRequests(paginator.data.all())
+
+    return new TailorInboxCollection(paginator).additional({
       status: 'success',
       message: 'OK',
       code: 200,
@@ -124,6 +129,7 @@ export default class TailorInboxController extends BaseController {
     const clientProfile = await ClientProfile.query().where({ userId: request.clientId }).first()
     const client = await User.query().find(request.clientId)
     const tailor = await User.query().find(request.providerId)
+    const design = await RequestedDesigns.forRequest(request)
     const description = request.designReference?.description
     const delivery = await quoteGarmentDelivery(
       request.clientId,
@@ -132,7 +138,7 @@ export default class TailorInboxController extends BaseController {
     )
 
     return createOrder({
-      title: description?.slice(0, 40) || 'Custom sew order',
+      title: design?.title || description?.slice(0, 40) || 'Custom sew order',
       price,
       clientProfileId: clientProfile?.id ?? null,
       tailorProfileId: tailorProfile.id,
@@ -195,7 +201,7 @@ export default class TailorInboxController extends BaseController {
       type: 'REQUEST_REPLY',
       title: 'Tailor replied to your request',
       description: String(data.message).slice(0, 140),
-      meta: { requestId: directSewRequest.id },
+      meta: { requestId: directSewRequest.id, side: 'client' },
     })
     await this.emitResponseEvents(directSewRequest, 'replied')
 
@@ -227,7 +233,9 @@ export default class TailorInboxController extends BaseController {
     return this.ctx.req.user!.id
   }
 
-  private respond(request: DirectSewRequest) {
+  private async respond(request: DirectSewRequest) {
+    await RequestedDesigns.hydrateRequests([request])
+
     return new TailorInboxResource(request).additional({
       status: 'success',
       message: 'OK',

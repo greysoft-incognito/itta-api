@@ -27,6 +27,8 @@ export default class OrderResource extends Resource {
       // Tailor's avatar URL, hydrated by the controller (null if unset).
       tailorAvatar: (this.resource.getAttribute?.('tailorAvatar') ?? null) as string | null,
       title: this.title,
+      // Picture of the requested piece, hydrated by the controller (null when it has none).
+      imageUrl: (this.resource.getAttribute?.('imageUrl') ?? null) as string | null,
       price: this.price ?? null,
       status: this.status,
       currentStage: this.currentStage ?? 'request-accepted',
