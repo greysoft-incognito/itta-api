@@ -56,7 +56,7 @@ async function acceptedOrder(
     .send({
       providerId: tailor.profileId,
       designReference: { kind: 'description', description: 'Senator suit' },
-      fabricHandling: 'provider-sources',
+      fabricHandling: 'tailor-sources',
       budget,
     })
 
@@ -199,7 +199,7 @@ describe('Sew order payments HTTP', () => {
       .send({
         providerId: tailor.profileId,
         designReference: { kind: 'description', description: 'Agbada for London' },
-        fabricHandling: 'provider-sources',
+        fabricHandling: 'tailor-sources',
         budget: { kind: 'fixed', amount: 80000 },
         shipping: { international: true, country: 'United Kingdom' },
       })

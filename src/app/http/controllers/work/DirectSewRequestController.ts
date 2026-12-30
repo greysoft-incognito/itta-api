@@ -1,4 +1,10 @@
-import { DesignReference, DirectSewRequest, SewRequestShipping } from '@app/models/DirectSewRequest'
+import {
+  DesignReference,
+  DirectSewRequest,
+  FABRIC_HANDLING,
+  FabricHandling,
+  SewRequestShipping,
+} from '@app/models/DirectSewRequest'
 import { KYC_HIGH_VALUE_REQUEST } from 'src/app/support/kyc/tier'
 
 import { Address } from '@app/models/Address'
@@ -10,15 +16,17 @@ import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestC
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
 import { Measurement } from '@app/models/Measurement'
 import { RequestException } from '@arkstack/common'
+import { RequestedDesigns } from 'src/app/support/requested-designs'
 import { StyleEventStyle } from '@app/models/StyleEventStyle'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { assertOwner } from 'src/app/http/authorization'
 import { completenessOf } from 'src/app/support/measurement-zones'
 import { notify } from 'src/app/support/events'
 import { perPage } from '@arkstack/common'
+import { syncMedia } from 'src/app/support/media'
 
-const FABRIC_HANDLING = ['market-purchase', 'own-fabric', 'provider-sources']
 const DESIGN_REFERENCE_KINDS = ['catalog', 'fashion-id', 'upload', 'description']
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 /**
  * DirectSewRequestController
@@ -32,12 +40,16 @@ export default class DirectSewRequestController extends BaseController {
   /** List the authenticated client's requests, newest first. */
   async index() {
     const query = DirectSewRequest.query()
-      .with('fashionId')
+      .with(['fashionId', 'provider.tailorProfile'])
       .whereKey('clientId', this.userId())
       .when(this.query.status, (q) => q.whereKey('status', String(this.query.status) as never))
       .orderBy([{ createdAt: 'desc' }, { id: 'desc' }])
 
-    return new DirectSewRequestCollection(await query.paginate(perPage(this.query))).additional({
+    const paginator = await query.paginate(perPage(this.query))
+
+    await RequestedDesigns.hydrateRequests(paginator.data.all())
+
+    return new DirectSewRequestCollection(paginator).additional({
       status: 'success',
       message: 'OK',
       code: 200,
@@ -50,7 +62,7 @@ export default class DirectSewRequestController extends BaseController {
   @Bind()
   async show(directSewRequest: DirectSewRequest) {
     assertOwner(directSewRequest.clientId, this.userId())
-    await directSewRequest.load('fashionId')
+    await this.loadDetails(directSewRequest)
 
     return new DirectSewRequestResource(directSewRequest).additional({
       status: 'success',
@@ -122,7 +134,7 @@ export default class DirectSewRequestController extends BaseController {
         snapshotLabel: profile?.label ?? null,
         snapshotValues: profile?.values ?? {},
         snapshotCompleteness: profile ? completenessOf(profile.values) : 0,
-        fabricHandling: data.fabricHandling,
+        fabricHandling: data.fabricHandling as FabricHandling,
         budgetKind: budget.kind,
         budgetAmount: budget.amount,
         desiredDeliveryDate: data.desiredDeliveryDate ?? null,
@@ -134,7 +146,15 @@ export default class DirectSewRequestController extends BaseController {
       })
       .save()
 
-    await request.load('fashionId')
+    // Reference photos arrive as uploaded-media ids.
+    await syncMedia({
+      attachableType: 'DirectSewRequest',
+      attachableId: request.id,
+      collection: RequestedDesigns.PHOTO_COLLECTION,
+      mediaIds: (designReference.photos ?? []).filter((photo) => UUID.test(photo)),
+      ownerId: clientId,
+    })
+    await this.loadDetails(request)
 
     // Let the targeted tailor know a request is waiting in their inbox.
     await notify({
@@ -143,7 +163,7 @@ export default class DirectSewRequestController extends BaseController {
       type: 'REQUEST_NEW',
       title: 'New sew request',
       description: 'A client sent you a direct sew request.',
-      meta: { requestId: request.id },
+      meta: { requestId: request.id, side: 'provider' },
       dedupeKey: `request-new:${request.id}`,
     })
 
@@ -171,13 +191,19 @@ export default class DirectSewRequestController extends BaseController {
     }
 
     await directSewRequest.fill({ status: 'cancelled' }).save()
-    await directSewRequest.load('fashionId')
+    await this.loadDetails(directSewRequest)
 
     return new DirectSewRequestResource(directSewRequest).additional({
       status: 'success',
       message: 'Request cancelled',
       code: 200,
     })
+  }
+
+  /** Load what the client's view of a request shows: its id, tailor and design. */
+  private async loadDetails(request: DirectSewRequest): Promise<void> {
+    await request.load(['fashionId', 'provider.tailorProfile'])
+    await RequestedDesigns.hydrateRequests([request])
   }
 
   private userId(): string {

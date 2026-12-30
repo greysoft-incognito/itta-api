@@ -16,6 +16,7 @@ import { OrderMilestone } from '@app/models/OrderMilestone'
 import OrderResource from 'src/app/http/resources/OrderResource'
 import { QueryBuilder } from 'arkormx'
 import { RequestException } from '@arkstack/common'
+import { RequestedDesigns } from 'src/app/support/requested-designs'
 import { TailorProfile } from '@app/models/TailorProfile'
 import { awardGamification } from 'src/app/support/gamification/award'
 import { createGarmentShipment } from 'src/app/support/create-shipment'
@@ -67,6 +68,7 @@ export default class OrderController extends BaseController {
     const paginator = await query.paginate(perPage(this.query))
 
     await this.hydrateTailorAvatars(paginator.data.all())
+    await RequestedDesigns.hydrateOrders(paginator.data.all())
 
     return new OrderCollection(paginator).additional({
       status: 'success',
@@ -331,6 +333,7 @@ export default class OrderController extends BaseController {
 
     await hydrateMedia(milestones, 'OrderMilestone', 'photos', 'photoUrls')
     await this.hydrateTailorAvatars([order])
+    await RequestedDesigns.hydrateOrders([order])
 
     return order
   }

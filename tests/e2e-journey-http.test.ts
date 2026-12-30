@@ -111,7 +111,7 @@ describe('End-to-end journey HTTP', () => {
       .send({
         providerId: tailorProfileId,
         designReference: { kind: 'description', description: 'Three-piece agbada, royal blue' },
-        fabricHandling: 'provider-sources',
+        fabricHandling: 'tailor-sources',
         budget: { kind: 'fixed', amount: 75000 },
         desiredDeliveryDate: '2026-09-01',
       })

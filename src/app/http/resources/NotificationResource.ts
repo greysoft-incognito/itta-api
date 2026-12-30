@@ -23,7 +23,7 @@ export default class NotificationResource extends Resource {
       recipientRole: this.recipientRole ?? null,
       title: this.title,
       body: this.description ?? null,
-      href: this.actionLink ?? notificationHref(meta),
+      href: this.actionLink ?? notificationHref(meta, this.recipientRole as string | null),
       read: Boolean(this.readAt),
       iconTone: iconToneFor(kind),
       topic: this.topic ?? this.type ?? null,

@@ -205,7 +205,7 @@ describe('Style Day events HTTP', () => {
     const body = (providerId: string) => ({
       providerId,
       designReference: { kind: 'description', description: 'Flared gown' },
-      fabricHandling: 'provider-sources',
+      fabricHandling: 'tailor-sources',
       budget: { kind: 'fixed', amount: 1 },
       styleEvent: { eventId: event.id, styleId: gown.id },
     })
