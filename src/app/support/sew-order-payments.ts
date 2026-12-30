@@ -1,5 +1,6 @@
 import { RequestException, config } from '@arkstack/common'
 
+import { DirectSewRequest } from '@app/models/DirectSewRequest'
 import { Job } from '@app/models/Job'
 import { User } from '@app/models/User'
 import { initializeTransaction } from './paystack'
@@ -151,12 +152,18 @@ export class SewOrderPayments {
     const { clientUserId, providerUserId } = await orderParticipantUserIds(order)
 
     if (clientUserId) {
+      const request = await DirectSewRequest.query().where({ orderId: order.id }).first()
+      const nextStep =
+        request?.fabricHandling === 'market-purchase'
+          ? 'Buy the fabric next so your tailor can start.'
+          : 'Your tailor can start.'
+
       await notify({
         userId: clientUserId,
         recipientRole: 'client',
         type: 'ORDER_PAID',
         title: 'Payment received',
-        description: `Your payment for "${order.title}" is secured. Your tailor can start.`,
+        description: `Your payment for "${order.title}" is secured. ${nextStep}`,
         meta: { orderId: order.id, side: 'client' },
         dedupeKey: `order-paid:${order.id}`,
       })

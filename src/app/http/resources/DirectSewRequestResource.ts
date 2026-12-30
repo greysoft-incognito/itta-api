@@ -32,6 +32,7 @@ export default class DirectSewRequestResource extends Resource {
         values: this.snapshotValues ?? {},
       },
       fabricHandling: this.fabricHandling,
+      fabric: this.fabric ?? null,
       budget: { kind: this.budgetKind, amount: this.budgetAmount ?? null },
       desiredDeliveryDate: this.desiredDeliveryDate ?? null,
       notes: this.notes ?? null,

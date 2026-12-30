@@ -1,6 +1,7 @@
 import { CastMap, Model } from 'arkormx'
 import { callTraitMethods, use } from '@arkstack/common/utils'
 
+import { DirectSewRequest } from './DirectSewRequest'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { JobFactory } from 'src/database/factories/JobFactory'
 import { MoneyCast } from './Casts/MoneyCast'
@@ -84,6 +85,19 @@ export class Job extends use(HasFashionId, Model) {
 
   review() {
     return this.hasOne(OrderReview, 'orderId', 'id')
+  }
+
+  /** The direct sew request this order was accepted from, if any. */
+  directRequest() {
+    return this.hasOne(DirectSewRequest, 'orderId', 'id')
+  }
+
+  /** Load the direct request along with the marketplace order for its fabric. */
+  async loadDirectRequest(): Promise<void> {
+    await this.load('directRequest')
+    const request = this.getAttribute('directRequest') as DirectSewRequest | null
+
+    request?.setAttribute('fabricOrder' as never, (await request.latestFabricOrder()) as never)
   }
 
   /** The profile fulfilling this order (TailorProfile today; polymorphic). */
