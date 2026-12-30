@@ -148,7 +148,7 @@ describe('Public sew posts + bidding HTTP', () => {
     expect(accepted.body.data.bid.status).toBe('accepted')
     expect(accepted.body.data.order).toBeTruthy()
     expect(accepted.body.data.order.price).toBe(60000)
-    expect(accepted.body.data.order.status).toBe('active')
+    expect(accepted.body.data.order.status).toBe('pending_payment')
     const orderId = accepted.body.data.order.id
 
     // sibling auto-declined, post closed

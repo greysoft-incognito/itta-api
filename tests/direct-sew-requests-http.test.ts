@@ -185,11 +185,20 @@ describe('Direct sew requests HTTP', () => {
 
     expect(inboxNotes).toHaveLength(1)
 
+    // an open budget has no price yet, so the tailor must quote one to accept
+    const unquoted = await apiRequest(app)
+      .patch(`/api/tailor/inbox/${requestId}/accept`)
+      .auth(tailor.token)
+
+    expect(unquoted.status).toBe(422)
+
     // tailor accepts → client is notified, and the tailor's "respond" quest is claimable
     const accepted = await apiRequest(app)
       .patch(`/api/tailor/inbox/${requestId}/accept`)
       .auth(tailor.token)
+      .send({ price: 52000 })
 
+    expect(accepted.status, accepted.text).toBe(200)
     expect(accepted.body.data.status).toBe('accepted')
 
     const clientNotes = (

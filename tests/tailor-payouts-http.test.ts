@@ -49,6 +49,7 @@ async function completedJob(providerProfileId: string, price: number, status = '
       providerId: providerProfileId,
       price,
       durationDays: 7,
+      paidAt: new Date(),
     })
     .save()
 }

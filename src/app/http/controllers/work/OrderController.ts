@@ -117,6 +117,15 @@ export default class OrderController extends BaseController {
       throw new RequestException('Only the assigned tailor can update this order', 403)
     }
 
+    if (order.status !== 'active') {
+      throw new RequestException(
+        order.status === 'pending_payment'
+          ? 'This order starts once the client has paid'
+          : `Cannot update a ${order.status} order`,
+        422,
+      )
+    }
+
     const data = await this.validate({
       stage: ['required', `in:${PROVIDER_ADVANCEABLE.join(',')}`],
       note: ['nullable', 'string'],
@@ -256,7 +265,7 @@ export default class OrderController extends BaseController {
     }
   }
 
-  /** Cancel an active order (either participant). */
+  /** Cancel an active or unpaid order (either participant). */
   async cancel() {
     const order = await this.resolveOrder()
     const { clientProfile, tailorProfile } = await this.profiles()
@@ -265,8 +274,8 @@ export default class OrderController extends BaseController {
       throw new RequestException('You are not a participant in this order', 403)
     }
 
-    if (order.status !== 'active')
-      throw new RequestException('Only active orders can be cancelled', 422)
+    if (order.status !== 'active' && order.status !== 'pending_payment')
+      throw new RequestException('Only active or unpaid orders can be cancelled', 422)
 
     await order.fill({ status: 'cancelled' }).save()
     await this.emitCancellationEvents(order)

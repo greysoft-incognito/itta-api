@@ -58,6 +58,9 @@ export default class DisputeController extends BaseController {
     const order = await this.resolveOrder()
     const role = await this.assertParticipant(order)
 
+    if (order.status === 'pending_payment')
+      throw new RequestException('An unpaid order can be cancelled instead of disputed', 422)
+
     const existing = await Dispute.query().where({ orderId: order.id }).first()
 
     if (existing) throw new RequestException('A dispute already exists for this order', 409)

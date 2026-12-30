@@ -34,5 +34,9 @@ export default () => {
        */
       deliveryFee: env('RENTAL_DELIVERY_CHARGE_AT', 'booking') as RentalDeliveryChargePoint,
     },
+    sewOrder: {
+      /** Hours an accepted sew order waits for the client's payment before it is cancelled. */
+      paymentWindowHours: Number(env('SEW_ORDER_PAYMENT_WINDOW_HOURS', 72)),
+    },
   }
 }

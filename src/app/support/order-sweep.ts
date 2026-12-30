@@ -1,19 +1,23 @@
 import { Job } from '@app/models/Job'
+import { SewOrderPayments } from './sew-order-payments'
 import { deadlineState } from './orders'
 import { recomputeProviderReliability } from './reliability'
 
 export interface SweepSummary {
   providersRecomputed: number
   overdueOrders: number
+  expiredUnpaidOrders: number
 }
 
 /**
- * Periodic maintenance pass over orders: recompute every active tailor's
- * reliability (catching any drift independent of the on-completion recompute)
- * and report how many active orders are past their hard stop. Triggered by an
+ * Periodic maintenance pass over orders: cancel sew orders left unpaid past the
+ * payment window, recompute every active tailor's reliability (catching any
+ * drift independent of the on-completion recompute) and report how many active
+ * orders are past their hard stop. Triggered by an
  * external scheduler hitting the admin sweep endpoint.
  */
 export async function sweepOrders(now: number = Date.now()): Promise<SweepSummary> {
+  const expiredUnpaidOrders = await SewOrderPayments.expireUnpaid(now)
   const completed = await Job.query().where({ status: 'completed' }).get()
   const providerIds = new Set<string>()
 
@@ -30,5 +34,5 @@ export async function sweepOrders(now: number = Date.now()): Promise<SweepSummar
       overdueOrders += 1
   }
 
-  return { providersRecomputed: providerIds.size, overdueOrders }
+  return { providersRecomputed: providerIds.size, overdueOrders, expiredUnpaidOrders }
 }

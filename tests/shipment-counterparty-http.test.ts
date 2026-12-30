@@ -12,6 +12,7 @@ import { TailorProfile } from 'src/app/models/TailorProfile'
 import { User } from 'src/app/models/User'
 import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
+import { payOrder } from './helpers/sew-order-payment'
 import { auth } from 'src/core/auth-instance'
 import { randomUUID } from 'node:crypto'
 import { verifyKyc } from './helpers/kyc'
@@ -86,6 +87,8 @@ async function orderAtSewing() {
   expect([200, 201], accepted.text).toContain(accepted.status)
 
   const orderId = accepted.body.data.order.id as string
+
+  await payOrder(client.token, orderId)
 
   // Walk the tailor up to the sewing milestone, which is what creates the run.
   for (const stage of ['fabric-received', 'cutting-started', 'sewing-in-progress']) {
@@ -261,6 +264,7 @@ describe('Shipment counterparty surface (P18E)', () => {
       .send({})
     const orderId = accepted.body.data.order.id
 
+    await payOrder(client.token, orderId)
     await apiRequest(app)
       .patch(`/api/orders/${orderId}/milestones`)
       .auth(tailor.token)

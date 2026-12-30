@@ -43,6 +43,9 @@ export default class OrderResource extends Resource {
       deliveryAddressId: this.deliveryAddressId ?? null,
       deliveryAddress: this.deliveryAddress ?? null,
       deliveryFee: this.deliveryFee ?? null,
+      // What the client pays to start the order, and when they paid it.
+      amountDue: Number(this.price ?? 0) + Number(this.deliveryFee ?? 0),
+      paidAt: this.paidAt ?? null,
       deadlineState: hardStop ? deadlineState(hardStop, delivered) : null,
       extensions: extensions.map((extension) => this.extensionData(extension)),
       createdAt: this.createdAt,

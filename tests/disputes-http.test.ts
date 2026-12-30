@@ -10,6 +10,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { createOrder } from 'src/app/support/create-order'
+import { markPaid } from './helpers/sew-order-payment'
 import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
@@ -55,15 +56,17 @@ describe('Disputes + cancellation HTTP', () => {
   })
 
   async function order(clientProfileId: string, tailorProfileId: string) {
-    const created = await createOrder({
-      title: 'Disputed agbada',
-      price: 60000,
-      clientProfileId,
-      tailorProfileId,
-      clientName: 'Chidi Dis',
-      providerName: 'Dami Dis',
-      promisedDays: 10,
-    })
+    const created = await markPaid(
+      await createOrder({
+        title: 'Disputed agbada',
+        price: 60000,
+        clientProfileId,
+        tailorProfileId,
+        clientName: 'Chidi Dis',
+        providerName: 'Dami Dis',
+        promisedDays: 10,
+      }),
+    )
 
     orderIds.push(created.id)
 

@@ -9,6 +9,7 @@ import apiRequest from 'parasito'
 import { app } from 'src/core/bootstrap'
 import { auth } from 'src/core/auth-instance'
 import { createOrder } from 'src/app/support/create-order'
+import { markPaid } from './helpers/sew-order-payment'
 import { randomUUID } from 'node:crypto'
 
 const userIds: string[] = []
@@ -63,29 +64,33 @@ describe('Order sweep HTTP', () => {
     const admin = await user('admin')
 
     // a completed order delivered early → positive reliability
-    const done = await createOrder({
-      title: 'Done',
-      price: 40000,
-      clientProfileId: client.profileId,
-      tailorProfileId: tailor.profileId!,
-      clientName: 'C',
-      providerName: 'Cr',
-      promisedDays: 10,
-    })
+    const done = await markPaid(
+      await createOrder({
+        title: 'Done',
+        price: 40000,
+        clientProfileId: client.profileId,
+        tailorProfileId: tailor.profileId!,
+        clientName: 'C',
+        providerName: 'Cr',
+        promisedDays: 10,
+      }),
+    )
 
     await done.fill({ status: 'completed', deliveredDate: new Date().toISOString() }).save()
     orderIds.push(done.id)
 
     // an active order already past its hard stop → overdue
-    const late = await createOrder({
-      title: 'Late',
-      price: 30000,
-      clientProfileId: client.profileId,
-      tailorProfileId: tailor.profileId!,
-      clientName: 'C',
-      providerName: 'Cr',
-      promisedDays: 5,
-    })
+    const late = await markPaid(
+      await createOrder({
+        title: 'Late',
+        price: 30000,
+        clientProfileId: client.profileId,
+        tailorProfileId: tailor.profileId!,
+        clientName: 'C',
+        providerName: 'Cr',
+        promisedDays: 5,
+      }),
+    )
 
     await late.fill({ hardStopDate: daysAgo(3) }).save()
     orderIds.push(late.id)
