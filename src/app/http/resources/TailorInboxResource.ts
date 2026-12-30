@@ -25,6 +25,7 @@ export default class TailorInboxResource extends Resource {
       clientInitials: this.initialsOf(name),
       designSummary: this.summarize(this.designReference as DesignReference),
       fabricHandling: this.fabricHandling,
+      fabric: this.fabric ?? null,
       budget: Number(this.budgetAmount ?? 0),
       // The tailor must send a `price` when accepting (open budget or shipped abroad).
       needsQuote: this.resource.needsQuote?.() ?? false,

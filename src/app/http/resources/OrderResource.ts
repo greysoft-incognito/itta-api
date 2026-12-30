@@ -20,6 +20,7 @@ export default class OrderResource extends Resource {
       id: this.id,
       fashionId: resolveFashionId(this.resource.getAttribute?.('fashionId') ?? this.fashionId),
       sewRequestId: this.postId ?? null,
+      directRequest: this.directRequestData(),
       clientId: this.clientId ?? null,
       providerId: this.providerId ?? null,
       providerName: this.providerName ?? null,
@@ -50,6 +51,24 @@ export default class OrderResource extends Resource {
       extensions: extensions.map((extension) => this.extensionData(extension)),
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
+    }
+  }
+
+  /** The direct request's fabric choice and its purchase, loaded on detail. */
+  directRequestData() {
+    const request = this.resource.getAttribute?.('directRequest')
+
+    if (!request) return null
+
+    const fabricOrder = this.read(request, 'fabricOrder')
+
+    return {
+      id: this.read(request, 'id'),
+      fabricHandling: this.read(request, 'fabricHandling'),
+      fabric: this.read(request, 'fabric') ?? null,
+      fabricOrder: fabricOrder
+        ? { id: this.read(fabricOrder, 'id'), status: this.read(fabricOrder, 'status') }
+        : null,
     }
   }
 

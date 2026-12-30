@@ -4,6 +4,7 @@ import { callTraitMethods, use } from '@arkstack/common/utils'
 import { HasFashionId } from '@app/traits/HasFashionId'
 import { Measurement } from './Measurement'
 import type { StyleEventOrderReference } from './StyleEventStyle'
+import { MarketplaceOrder } from './MarketplaceOrder'
 import { MoneyCast } from './Casts/MoneyCast'
 import { User } from './User'
 
@@ -20,6 +21,17 @@ export interface DesignReference {
   fashionId?: string
   photos?: string[]
   description?: string
+}
+
+/** The marketplace fabric picked for a request, as it was listed when picked. */
+export interface RequestFabricSnapshot {
+  listingId: string
+  name: string
+  imageUrl: string | null
+  unitPrice: number
+  unit: string | null
+  quantity: number
+  variant: { id: string; label: string } | null
 }
 
 export interface SewRequestShipping {
@@ -49,6 +61,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   declare snapshotValues?: Record<string, number> | null
   declare snapshotCompleteness: number
   declare fabricHandling: FabricHandling
+  declare fabric?: RequestFabricSnapshot | null
   declare budgetKind: string
   declare budgetAmount?: number | null
   declare desiredDeliveryDate?: Date | string | null
@@ -85,6 +98,7 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
   protected override casts: CastMap = {
     designReference: 'json',
     snapshotValues: 'json',
+    fabric: 'json',
     shipping: 'json',
     styleEvent: 'json',
     budgetAmount: MoneyCast,
@@ -103,6 +117,22 @@ export class DirectSewRequest extends use(HasFashionId, Model) {
       this.budgetKind !== 'fixed' ||
       this.budgetAmount == null ||
       Boolean(this.shipping?.international)
+    )
+  }
+
+  /**
+   * The client's marketplace order for this request's fabric: the latest paid
+   * one, else the latest awaiting payment.
+   */
+  async latestFabricOrder(): Promise<MarketplaceOrder | null> {
+    const placed = () =>
+      MarketplaceOrder.query()
+        .where({ sewRequestId: this.id, buyerId: this.clientId })
+        .orderBy({ createdAt: 'desc' })
+
+    return (
+      (await placed().whereIn('status', ['paid', 'fulfilling', 'shipped', 'delivered']).first()) ??
+      (await placed().where({ status: 'pending_payment' }).first())
     )
   }
 

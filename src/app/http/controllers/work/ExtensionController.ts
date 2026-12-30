@@ -220,6 +220,7 @@ export default class ExtensionController extends BaseController {
       milestones: (q: { orderBy: (o: unknown) => unknown }) => q.orderBy({ position: 'asc' }),
     } as never)
     await order.load('extensions')
+    await order.loadDirectRequest()
 
     return new OrderResource(order).additional({
       status: 'success',

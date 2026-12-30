@@ -15,6 +15,7 @@ import { Design } from '@app/models/Design'
 import DirectSewRequestCollection from 'src/app/http/resources/DirectSewRequestCollection'
 import DirectSewRequestResource from 'src/app/http/resources/DirectSewRequestResource'
 import { Measurement } from '@app/models/Measurement'
+import { RequestFabric } from 'src/app/support/request-fabric'
 import { RequestException } from '@arkstack/common'
 import { StyleEventStyle } from '@app/models/StyleEventStyle'
 import { TailorProfile } from '@app/models/TailorProfile'
@@ -71,6 +72,7 @@ export default class DirectSewRequestController extends BaseController {
       designReference: ['required', 'object'],
       measurementProfileId: ['nullable', 'string'],
       fabricHandling: ['required', `in:${FABRIC_HANDLING.join(',')}`],
+      fabric: ['nullable', 'object'],
       budget: ['required', 'object'],
       desiredDeliveryDate: ['nullable', 'string'],
       notes: ['nullable', 'string'],
@@ -100,6 +102,10 @@ export default class DirectSewRequestController extends BaseController {
 
     await this.assertDesignVisible(designReference)
     const shipping = this.parseShipping(data.shipping as Record<string, unknown> | null)
+    const fabric =
+      data.fabric && data.fabricHandling === 'market-purchase'
+        ? await RequestFabric.pick(data.fabric as Record<string, unknown>)
+        : null
     const offer = await this.styleEventOffer(
       data.styleEvent as Record<string, unknown> | null,
       data.providerId,
@@ -128,6 +134,7 @@ export default class DirectSewRequestController extends BaseController {
         snapshotValues: profile?.values ?? {},
         snapshotCompleteness: profile ? completenessOf(profile.values) : 0,
         fabricHandling: data.fabricHandling as FabricHandling,
+        fabric,
         budgetKind: budget.kind,
         budgetAmount: budget.amount,
         desiredDeliveryDate: data.desiredDeliveryDate ?? null,

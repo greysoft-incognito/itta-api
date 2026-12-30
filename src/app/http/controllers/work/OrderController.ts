@@ -325,6 +325,7 @@ export default class OrderController extends BaseController {
     } as never)
     await order.load('extensions')
     await order.load('review')
+    await order.loadDirectRequest()
 
     const milestones = ((order.getAttribute('milestones') as { all?: () => unknown[] })?.all?.() ??
       []) as never[]
